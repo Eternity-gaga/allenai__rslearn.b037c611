@@ -104,13 +104,15 @@ class VectorFormatConfig:
         self.config_dict = config_dict
 
     @staticmethod
-    def from_config(config: dict[str, Any]) -> "VectorFormatConfig":
+    def from_config(config: dict[str, Any]) ->'VectorFormatConfig':
         """Create a VectorFormatConfig from config dict.
 
         Args:
             config: the config dict for this VectorFormatConfig
         """
-        return VectorFormatConfig(name=config["name"], config_dict=config)
+        name = config["name"]
+        config_dict = config.copy()
+        return VectorFormatConfig(name=name, config_dict=config_dict)
 
 
 class BandSetConfig:
