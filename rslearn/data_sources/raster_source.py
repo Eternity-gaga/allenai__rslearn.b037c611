@@ -166,10 +166,10 @@ def materialize_raster(
     dst_transform = rasterio.transform.Affine(
         window_projection.x_resolution,
         0,
-        window_bounds[0] * window_projection.x_resolution,
+        window_projection.x_resolution * window_bounds[0],
         0,
         window_projection.y_resolution,
-        window_bounds[1] * window_projection.y_resolution,
+        window_projection.y_resolution * window_bounds[1],
     )
     dst_array = np.zeros(
         (array.shape[0], window_height, window_width), dtype=array.dtype
