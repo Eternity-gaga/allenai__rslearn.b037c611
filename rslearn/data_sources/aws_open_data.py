@@ -597,17 +597,6 @@ class Sentinel2(
         wgs84_geometries = [
             geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
         ]
-        for wgs84_geometry in wgs84_geometries:
-            if wgs84_geometry.time_range is None:
-                raise ValueError(
-                    "Sentinel2 on AWS requires geometry time ranges to be set"
-                )
-            for cell_id in get_sentinel2_tiles(wgs84_geometry, self.metadata_cache_dir):
-                for ts in daterange(
-                    wgs84_geometry.time_range[0],
-                    wgs84_geometry.time_range[1],
-                ):
-                    needed_cell_months.add((cell_id, ts.year, ts.month))
 
         items_by_cell: dict[str, list[Sentinel2Item]] = {}
         for item in self._read_products(needed_cell_months):
