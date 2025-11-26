@@ -326,7 +326,7 @@ def get_global_geometry(time_range: tuple[datetime, datetime] | None) -> STGeome
     return STGeometry(WGS84_PROJECTION, shapely.box(*WGS84_BOUNDS), time_range)
 
 
-def flatten_shape(shp: shapely.Geometry) -> list[shapely.Geometry]:
+def flatten_shape(shp: shapely.Geometry) ->list[shapely.Geometry]:
     """Flatten the shape into a list of primitive shapes (Point, LineString, and Polygon).
 
     Args:
@@ -335,20 +335,22 @@ def flatten_shape(shp: shapely.Geometry) -> list[shapely.Geometry]:
     Returns:
         list of primitive shapes.
     """
-    if isinstance(
-        shp,
-        shapely.MultiPoint
-        | shapely.MultiLineString
-        | shapely.MultiPolygon
-        | shapely.GeometryCollection,
-    ):
-        flat_list: list[shapely.Geometry] = []
-        for component in shp.geoms:
-            flat_list.extend(flatten_shape(component))
-        return flat_list
-
-    else:
+    if isinstance(shp, (shapely.Point, shapely.LineString, shapely.Polygon)):
         return [shp]
+    
+    if isinstance(shp, (shapely.MultiPoint, shapely.MultiLineString, shapely.MultiPolygon)):
+        result = []
+        for geom in shp.geoms:
+            result.extend(flatten_shape(geom))
+        return result
+    
+    if isinstance(shp, shapely.GeometryCollection):
+        result = []
+        for geom in shp.geoms:
+            result.extend(flatten_shape(geom))
+        return result
+    
+    raise ValueError(f"Unsupported geometry type: {type(shp)}")
 
 
 def _collect_shapes(shapes: list[shapely.Geometry]) -> shapely.Geometry:
