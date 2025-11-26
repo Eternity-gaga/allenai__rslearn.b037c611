@@ -248,7 +248,7 @@ class STGeometry:
                 )
             else:
                 return np.stack(
-                    [array[:, 0] * x_resolution, array[:, 1] * y_resolution], axis=1
+                    [array[:, 0] * x_resolution, y_resolution * array[:, 1]], axis=1
                 )
 
         # Undo resolution.
