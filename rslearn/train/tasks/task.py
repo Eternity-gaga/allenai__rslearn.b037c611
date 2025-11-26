@@ -91,12 +91,8 @@ class BasicTask(Task):
         self.image_bands = image_bands
         self.remap_values = remap_values
 
-    def visualize(
-        self,
-        input_dict: dict[str, Any],
-        target_dict: dict[str, Any] | None,
-        output: Any,
-    ) -> dict[str, npt.NDArray[Any]]:
+    def visualize(self, input_dict: dict[str, Any], target_dict: (dict[str, Any
+        ] | None), output: Any) ->dict[str, npt.NDArray[Any]]:
         """Visualize the outputs and targets.
 
         Args:
@@ -107,16 +103,30 @@ class BasicTask(Task):
         Returns:
             a dictionary mapping image name to visualization image
         """
-        image = input_dict["image"].cpu()
-        image = image[self.image_bands, :, :]
-        if self.remap_values:
-            factor = (self.remap_values[1][1] - self.remap_values[1][0]) / (
-                self.remap_values[0][1] - self.remap_values[0][0]
-            )
-            image = (image - self.remap_values[0][0]) * factor + self.remap_values[1][0]
-        return {
-            "image": torch.clip(image, 0, 255)
-            .numpy()
-            .transpose(1, 2, 0)
-            .astype(np.uint8),
-        }
+        visualizations = {}
+    
+        # Process input image
+        if "image" in input_dict:
+            input_img = input_dict["image"][..., self.image_bands]
+            if self.remap_values is not None:
+                src_min, src_max = self.remap_values[0]
+                dst_min, dst_max = self.remap_values[1]
+                input_img = np.clip(input_img, src_min, src_max)
+                input_img = (input_img - src_min) / (src_max - src_min)
+                input_img = input_img * (dst_max - dst_min) + dst_min
+            visualizations["input"] = input_img.astype(np.uint8)
+    
+        # Process target if available
+        if target_dict is not None and "target" in target_dict:
+            target = target_dict["target"]
+            if len(target.shape) == 2:  # Add channel dimension if needed
+                target = target[..., np.newaxis]
+            visualizations["target"] = target.astype(np.uint8)
+    
+        # Process output
+        if output is not None:
+            if len(output.shape) == 2:  # Add channel dimension if needed
+                output = output[..., np.newaxis]
+            visualizations["output"] = output.astype(np.uint8)
+    
+        return visualizations
