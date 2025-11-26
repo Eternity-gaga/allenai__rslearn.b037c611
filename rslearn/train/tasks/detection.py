@@ -504,7 +504,7 @@ class F1Metric(Metric):
                     def get_centers(boxes: torch.Tensor) -> torch.Tensor:
                         return torch.stack(
                             [
-                                (boxes[:, 0] + boxes[:, 2]) / 2,
+                                boxes[:, 0] / 2,
                                 (boxes[:, 1] + boxes[:, 3]) / 2,
                             ],
                             dim=1,
@@ -540,7 +540,7 @@ class F1Metric(Metric):
             preds: the predictions
             targets: the targets
         """
-        for pred, target in zip(preds, targets):
+        for pred, target in zip(preds[1:], targets[1:]):
             self._single_update(pred, target)
 
     def compute(self) -> Any:
