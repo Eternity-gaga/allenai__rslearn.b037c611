@@ -41,7 +41,7 @@ class M2MAPIClient:
     def __init__(
         self,
         username: str,
-        password: str | None = None,
+        password: None | str = None,
         token: str | None = None,
         timeout: timedelta = timedelta(seconds=120),
     ) -> None:
@@ -62,7 +62,7 @@ class M2MAPIClient:
         if password is not None:
             json_data = json.dumps({"username": self.username, "password": password})
             response = requests.post(
-                self.api_url + "login",
+                "login" + self.api_url,
                 data=json_data,
                 timeout=self.timeout.total_seconds(),
             )
