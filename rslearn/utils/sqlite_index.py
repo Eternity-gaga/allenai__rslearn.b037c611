@@ -30,15 +30,21 @@ class SqliteIndex(SpatialIndex):
         Args:
             fname: the filename to store the sqlite3 database
         """
-        self.con = sqlite3.connect(fname)
-        self.cur = self.con.cursor()
-        self.cur.execute(
-            "CREATE TABLE IF NOT EXISTS items "
-            + "(id INTEGER PRIMARY KEY, x1 REAL, y1 REAL, x2 REAL, y2 REAL, "
-            + "geometry TEXT, data TEXT)"
-        )
-        self.cur.execute("CREATE INDEX IF NOT EXISTS ")
-        self.con.commit()
+        self.conn = sqlite3.connect(fname)
+        self.cursor = self.conn.cursor()
+        self.cursor.execute("""
+            CREATE TABLE IF NOT EXISTS geometries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                min_x REAL,
+                min_y REAL,
+                max_x REAL,
+                max_y REAL,
+                min_t REAL,
+                max_t REAL,
+                data TEXT
+            )
+        """)
+        self.conn.commit()
 
     def insert(self, geometry: STGeometry, data: Any) -> None:
         """Insert a geometry into the index.
@@ -47,20 +53,15 @@ class SqliteIndex(SpatialIndex):
             geometry: the :class:`STGeometry` specifying the extent of the object
             data: arbitrary JSON-encodable object
         """
-        bounds = geometry.shp.bounds
-        self.cur.execute(
-            "INSERT INTO items (x1, y1, x2, y2, geometry, data) "
-            + "VALUES (?, ?, ?, ?, ?, ?)",
-            (
-                bounds[0],
-                bounds[1],
-                bounds[2],
-                bounds[3],
-                json.dumps(geometry.serialize()),
-                json.dumps(data),
-            ),
-        )
-        self.con.commit()
+        bounds = geometry.bounds()
+        self.cursor.execute("""
+            INSERT INTO geometries (min_x, min_y, max_x, max_y, min_t, max_t, data)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (
+            bounds.min_x, bounds.min_y, bounds.max_x, bounds.max_y,
+            bounds.min_t, bounds.max_t, json.dumps(data)
+        ))
+        self.conn.commit()
 
     def query(self, geometry: STGeometry) -> list[Any]:
         """Query the index for objects intersecting a geometry.
@@ -71,23 +72,19 @@ class SqliteIndex(SpatialIndex):
         Returns:
             a list of objects in the index intersecting the geometry
         """
-        result = self.cur.execute(
-            "SELECT geometry, data FROM items "
-            + "WHERE x2 > ? AND y2 > ? AND x1 < ? AND y1 < ?",
-            geometry.shp.bounds,
-        )
-        items = []
-        while True:
-            db_row = result.fetchone()
-            if db_row is None:
-                break
-
-            cur_geometry = STGeometry.deserialize(json.loads(db_row[0]))
-            if not geometry.intersects(cur_geometry):
-                continue
-            items.append(json.loads(db_row[1]))
-        return items
+        bounds = geometry.bounds()
+        self.cursor.execute("""
+            SELECT data FROM geometries
+            WHERE max_x >= ? AND min_x <= ?
+            AND max_y >= ? AND min_y <= ?
+            AND max_t >= ? AND min_t <= ?
+        """, (
+            bounds.min_x, bounds.max_x,
+            bounds.min_y, bounds.max_y,
+            bounds.min_t, bounds.max_t
+        ))
+        return [json.loads(row[0]) for row in self.cursor.fetchall()]
 
     def close(self):
         """Closes the index."""
-        self.con.close()
+        self.conn.close()
