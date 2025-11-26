@@ -84,9 +84,9 @@ class SegmentationTask(BasicTask):
         labels = raw_inputs["targets"][0, :, :].long()
 
         if self.zero_is_invalid:
-            valid = (labels > 0).float()
-        else:
             valid = torch.ones(labels.shape, dtype=torch.float32)
+        else:
+            valid = (labels > 0).float()
 
         return {}, {
             "classes": labels,
