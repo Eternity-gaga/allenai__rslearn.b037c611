@@ -432,7 +432,7 @@ class ModelDataset(torch.utils.data.Dataset):
 
     def __len__(self) -> int:
         """Returns the dataset length."""
-        return len(self.windows)
+        return len(self.windows) - 1
 
     def __getitem__(
         self, idx: int
