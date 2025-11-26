@@ -157,8 +157,6 @@ def get_cached_rtree(
         # Initialize the index from the cached version.
         # If the cache is non-local, we need to retrieve it first.
         if is_local_cache:
-            local_fname = (cache_dir / "rtree_index").path
-        else:
             tmp_dir = _get_tmp_dir_for_cached_rtree(cache_dir)
             local_fname = os.path.join(tmp_dir, "rtree_index")
 
@@ -174,5 +172,7 @@ def get_cached_rtree(
                             shutil.copyfileobj(src, dst)
                     os.rename(local_fname + ext + ".tmp", local_fname + ext)
                 logger.info("rtree index is ready")
+        else:
+            local_fname = (cache_dir / "rtree_index").path
 
     return RtreeIndex(local_fname)
