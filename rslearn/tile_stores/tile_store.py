@@ -56,9 +56,8 @@ class TileStore:
         """
         raise NotImplementedError
 
-    def get_raster_bounds(
-        self, layer_name: str, item_name: str, bands: list[str], projection: Projection
-    ) -> PixelBounds:
+    def get_raster_bounds(self, layer_name: str, item_name: str, bands: list[
+        str], projection: Projection) ->PixelBounds:
         """Get the bounds of the raster in the specified projection.
 
         Args:
@@ -71,6 +70,7 @@ class TileStore:
         Returns:
             the bounds of the raster in the projection.
         """
+        """TODO: Implement this function"""
         raise NotImplementedError
 
     def read_raster(
