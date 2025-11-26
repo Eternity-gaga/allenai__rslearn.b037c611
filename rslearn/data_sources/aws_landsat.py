@@ -364,20 +364,6 @@ class LandsatOliTirs(DataSource, TileStore):
             items: the items to ingest
             geometries: a list of geometries needed for each item
         """
-        for item, cur_geometries in zip(items, geometries):
-            for band in self.bands:
-                band_names = [band]
-                if tile_store.is_raster_ready(item.name, band_names):
-                    continue
-
-                with tempfile.TemporaryDirectory() as tmp_dir:
-                    fname = os.path.join(tmp_dir, f"{band}.tif")
-                    self.bucket.download_file(
-                        item.blob_path + f"{band}.TIF",
-                        fname,
-                        ExtraArgs={"RequestPayer": "requester"},
-                    )
-                    tile_store.write_raster_file(item.name, band_names, UPath(fname))
 
     # The functions below are to emulate TileStore functionality so we can easily
     # support materialization directly from the COGs.
