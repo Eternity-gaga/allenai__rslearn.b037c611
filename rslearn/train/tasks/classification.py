@@ -116,34 +116,6 @@ class ClassificationTask(BasicTask):
             return {}, {}
 
         data = raw_inputs["targets"]
-        for feat in data:
-            if feat.properties is None:
-                continue
-            for property_name, property_value in self.filters:
-                if feat.properties.get(property_name) != property_value:
-                    continue
-            if self.property_name not in feat.properties:
-                continue
-
-            v = feat.properties[self.property_name]
-            if self.read_class_id:
-                class_id = int(v)
-            else:
-                if v in self.classes:
-                    class_id = self.classes.index(v)
-                else:
-                    class_id = -1
-
-            if class_id < 0 or class_id >= len(self.classes):
-                # Throw error if unknown categories are not acceptable.
-                assert self.skip_unknown_categories
-                # Otherwise, skip this example.
-                continue
-
-            return {}, {
-                "class": torch.tensor(class_id, dtype=torch.int64),
-                "valid": torch.tensor(1, dtype=torch.float32),
-            }
 
         if not self.allow_invalid:
             raise Exception("no feature found providing class label")
