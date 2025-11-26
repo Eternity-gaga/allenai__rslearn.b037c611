@@ -207,9 +207,8 @@ class XyzTiles(DataSource):
             kwargs["tile_size"] = d["tile_size"]
         return XyzTiles(**kwargs)
 
-    def get_items(
-        self, geometries: list[STGeometry], query_config: QueryConfig
-    ) -> list[list[list[XyzItem]]]:
+    def get_items(self, geometries: list[STGeometry], query_config: QueryConfig
+        ) ->list[list[list[XyzItem]]]:
         """Get a list of items in the data source intersecting the given geometries.
 
         In XyzTiles we treat the data source as containing a single item, i.e., the
@@ -223,14 +222,11 @@ class XyzTiles(DataSource):
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
-        groups = []
-        for geometry in geometries:
-            geometry = geometry.to_projection(self.projection)
-            cur_groups = match_candidate_items_to_window(
-                geometry, self.items, query_config
-            )
-            groups.append(cur_groups)
-        return groups
+        result = []
+        for _ in geometries:
+            # For each geometry, return a group containing our single item
+            result.append([self.items])
+        return result
 
     def deserialize_item(self, serialized_item: Any) -> Item:
         """Deserializes an item from JSON-decoded data."""
