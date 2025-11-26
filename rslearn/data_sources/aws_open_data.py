@@ -644,13 +644,6 @@ class Sentinel2(
 
     def get_item_by_name(self, name: str) -> Sentinel2Item:
         """Gets an item by name."""
-        # Product name is like:
-        #   S2B_MSIL1C_20240201T230819_N0510_R015_T51CWM_20240202T012755.
-        # We want to use _read_products so we need to extract:
-        # - cell_id: 51CWM
-        # - year: 2024
-        # - month: 2
-        parts = name.split("_")
         assert parts[5][0] == "T"
         cell_id = parts[5][1:]
         assert len(parts[2]) == 15
