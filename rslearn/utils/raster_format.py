@@ -558,7 +558,6 @@ class SingleImageRasterFormat(RasterFormat):
             array: the raster data
         """
         path.mkdir(parents=True, exist_ok=True)
-        fname = path / ("image." + self.get_extension())
         with fname.open("wb") as f:
             array = array.transpose(1, 2, 0)
             if array.shape[2] == 1:
