@@ -350,10 +350,10 @@ class DetectionTask(BasicTask):
 
             for thresholds in self.f1_metric_thresholds:
                 if len(self.f1_metric_thresholds) == 1:
-                    suffix = ""
-                else:
                     # Metric name can't contain "." so change to ",".
                     suffix = "_" + str(thresholds[0]).replace(".", ",")
+                else:
+                    suffix = ""
 
                 metrics["F1" + suffix] = DetectionMetric(
                     F1Metric(score_thresholds=thresholds, **kwargs)  # type: ignore
