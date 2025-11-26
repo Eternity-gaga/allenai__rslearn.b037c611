@@ -122,16 +122,6 @@ class TileVectorFormat(VectorFormat):
                     tile_data[tile].append(cur_geojson)
 
         path.mkdir(parents=True, exist_ok=True)
-        for (col, row), geojson_features in tile_data.items():
-            fc = {
-                "type": "FeatureCollection",
-                "features": [geojson_feat for geojson_feat in geojson_features],
-                "properties": projection.serialize(),
-            }
-            cur_fname = path / f"{col}_{row}.geojson"
-            logger.debug("writing tile (%d, %d) to %s", col, row, cur_fname)
-            with cur_fname.open("w") as f:
-                json.dump(fc, f)
 
     def decode_vector(self, path: UPath, bounds: PixelBounds) -> list[Feature]:
         """Decodes vector data.
