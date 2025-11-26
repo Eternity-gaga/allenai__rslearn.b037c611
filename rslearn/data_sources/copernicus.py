@@ -109,10 +109,6 @@ def get_sentinel2_tile_index() -> dict[str, tuple[float, float, float, float]]:
         lons = []
         lats = []
         for coord_node in placemark_node.iter(SENTINEL2_KML_NAMESPACE + "coordinates"):
-            # It is list of space-separated coordinates like:
-            #   180,-73.0597374076,0 176.8646237862,-72.9914734628,0 ...
-            if coord_node.text is None:
-                raise ValueError("Sentinel-2 KML has coordinates node missing text")
 
             point_strs = coord_node.text.strip().split()
             for point_str in point_strs:
