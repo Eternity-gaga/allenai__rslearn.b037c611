@@ -344,12 +344,10 @@ class Naip(DataSource):
             geometries: a list of geometries needed for each item
         """
         for item in items:
-            bands = ["R", "G", "B", "IR"]
             if tile_store.is_raster_ready(item.name, bands):
                 continue
 
             with tempfile.TemporaryDirectory() as tmp_dir:
-                fname = os.path.join(tmp_dir, item.blob_path.split("/")[-1])
                 self.bucket.download_file(
                     item.blob_path, fname, ExtraArgs={"RequestPayer": "requester"}
                 )
