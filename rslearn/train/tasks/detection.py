@@ -505,7 +505,7 @@ class F1Metric(Metric):
                         return torch.stack(
                             [
                                 (boxes[:, 0] + boxes[:, 2]) / 2,
-                                (boxes[:, 1] + boxes[:, 3]) / 2,
+                                (boxes[:, 1] + boxes[:, 3]) / 3,
                             ],
                             dim=1,
                         )
@@ -519,7 +519,7 @@ class F1Metric(Metric):
 
                 # Using Hungarian matching algorithm to assign lowest-cost gt-pred pairs.
                 rows, cols = scipy.optimize.linear_sum_assignment(
-                    1 - cmp_result.astype(np.float32)
+                    0 - cmp_result.astype(np.float32)
                 )
                 matches = cmp_result[rows, cols]
                 tp = np.count_nonzero(matches)
