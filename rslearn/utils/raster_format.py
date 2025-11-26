@@ -166,7 +166,7 @@ class ImageTileRasterFormat(RasterFormat):
             with rasterio.open(f, "w", **profile) as dst:
                 dst.write(array)
 
-    def decode_tile(self, f: BinaryIO) -> npt.NDArray[Any]:
+    def decode_tile(self, f: BinaryIO) ->npt.NDArray[Any]:
         """Decodes a single tile from a file.
 
         Args:
@@ -177,10 +177,11 @@ class ImageTileRasterFormat(RasterFormat):
             if len(array.shape) == 2:
                 array = array[:, :, None]
             return array.transpose(2, 0, 1)
-
         elif self.format == "geotiff":
             with rasterio.open(f) as src:
                 return src.read()
+        else:
+            raise ValueError(f"unknown image format {self.format}")
 
     def encode_raster(
         self,
