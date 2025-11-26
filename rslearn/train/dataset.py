@@ -653,6 +653,15 @@ class RetryDataset(torch.utils.data.Dataset):
         return len(self.dataset)
 
     def __getitem__(self, idx: int) -> Any:
+        for _ in range(self.retries):
+            try:
+                return self.dataset[idx]
+            except Exception as e:
+                logger.warning("warning: caught exception loading item %d: %s", idx, e)
+            time.sleep(self.delay)
+
+        # One last try -- but don't catch any more errors.
+        return self.dataset[idx]
         """Get item from the dataset.
 
         The get operation is performed on the underlying dataset multiple times up to
@@ -664,15 +673,6 @@ class RetryDataset(torch.utils.data.Dataset):
         Returns:
             the item data.
         """
-        for _ in range(self.retries):
-            try:
-                return self.dataset[idx]
-            except Exception as e:
-                logger.warning("warning: caught exception loading item %d: %s", idx, e)
-            time.sleep(self.delay)
-
-        # One last try -- but don't catch any more errors.
-        return self.dataset[idx]
 
     def get_windows(self) -> list[Window]:
         """Returns a list of windows in this dataset."""
