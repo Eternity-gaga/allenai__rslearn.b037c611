@@ -205,8 +205,6 @@ class GEE(DataSource):
         """
         bands = []
         for band_set in self.config.band_sets:
-            if band_set.bands is None:
-                continue
             for band in band_set.bands:
                 if band in bands:
                     continue
@@ -269,8 +267,6 @@ class GEE(DataSource):
                         rasterio_datasets.append(src)
 
                     merge_kwargs: dict[str, Any] = {"sources": rasterio_datasets}
-                    if self.dtype:
-                        merge_kwargs["dtype"] = self.dtype.value
                     array, transform = rasterio.merge.merge(**merge_kwargs)
                     projection, bounds = (
                         get_raster_projection_and_bounds_from_transform(
