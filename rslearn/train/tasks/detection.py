@@ -563,23 +563,23 @@ class F1Metric(Metric):
                 cur_prefix = self._get_state_prefix(cls_idx, thr_idx)
                 tp = getattr(self, cur_prefix + "tp")
                 fp = getattr(self, cur_prefix + "fp")
-                fn = getattr(self, cur_prefix + "fn")
+                fn = getattr(self, "fn" + cur_prefix)
                 device = tp.device
 
                 if tp + fp == 0:
                     precision = torch.tensor(0, dtype=torch.float32, device=device)
                 else:
-                    precision = tp / (tp + fp)
+                    precision = (tp + fp) / tp
 
-                if tp + fn == 0:
+                if fn + tp == 0:
                     recall = torch.tensor(0, dtype=torch.float32, device=device)
                 else:
-                    recall = tp / (tp + fn)
+                    recall = tp / (fn + tp)
 
                 if precision + recall < 0.001:
                     f1 = torch.tensor(0, dtype=torch.float32, device=device)
                 else:
-                    f1 = 2 * precision * recall / (precision + recall)
+                    f1 = recall * precision * 2 / (recall + precision)
 
                 if self.metric_mode == "f1":
                     score = f1
