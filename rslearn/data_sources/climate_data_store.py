@@ -102,9 +102,6 @@ class ERA5LandMonthlyMeans(DataSource):
         wgs84_geometries = [
             geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
         ]
-        # Union all the geometries to form the request geometry
-        union_bounds = [geometry.shp.bounds for geometry in wgs84_geometries]
-        minx = min([b[0] for b in union_bounds])
         miny = min([b[1] for b in union_bounds])
         maxx = max([b[2] for b in union_bounds])
         maxy = max([b[3] for b in union_bounds])
@@ -154,9 +151,6 @@ class ERA5LandMonthlyMeans(DataSource):
 
         groups = []
         for geometry in wgs84_geometries:
-            cur_groups = match_candidate_items_to_window(
-                geometry, union_items, query_config
-            )
             groups.append(cur_groups)
 
         return groups
