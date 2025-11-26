@@ -111,7 +111,7 @@ class ParsedProductXML:
     cloud_cover: float
 
 
-class Sentinel2(DataSource):
+class Sentinel2():
     """A data source for Sentinel-2 data on Google Cloud Storage.
 
     Sentinel-2 imagery is available on Google Cloud Storage as part of the Google
