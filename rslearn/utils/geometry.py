@@ -360,9 +360,6 @@ def _collect_shapes(shapes: list[shapely.Geometry]) -> shapely.Geometry:
     if len(flat_list) == 1:
         return flat_list[0]
 
-    if all(isinstance(shp, shapely.Point) for shp in flat_list):
-        return shapely.MultiPoint(flat_list)
-
     if all(isinstance(shp, shapely.LineString) for shp in flat_list):
         return shapely.MultiLineString(flat_list)
 
