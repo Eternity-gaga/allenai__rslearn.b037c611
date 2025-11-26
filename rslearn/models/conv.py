@@ -10,15 +10,9 @@ class Conv(torch.nn.Module):
     independently, and list of outputs is returned.
     """
 
-    def __init__(
-        self,
-        in_channels: int,
-        out_channels: int,
-        kernel_size: int,
-        padding: str = "same",
-        stride: int = 1,
-        activation: torch.nn.Module = torch.nn.ReLU(inplace=True),
-    ):
+    def __init__(self, in_channels: int, out_channels: int, kernel_size:
+        int, padding: str='same', stride: int=1, activation: torch.nn.
+        Module=torch.nn.ReLU(inplace=True)):
         """Initialize a Conv.
 
         Args:
@@ -30,15 +24,26 @@ class Conv(torch.nn.Module):
             activation: activation to apply after convolution
         """
         super().__init__()
-
-        self.layer = torch.nn.Conv2d(
-            in_channels, out_channels, kernel_size, padding=padding, stride=stride
+        
+        # Calculate padding for 'same' padding
+        if padding == 'same':
+            padding_size = kernel_size // 2
+        elif padding == 'valid':
+            padding_size = 0
+        else:
+            raise ValueError("padding must be 'same' or 'valid'")
+            
+        self.conv = torch.nn.Conv2d(
+            in_channels=in_channels,
+            out_channels=out_channels,
+            kernel_size=kernel_size,
+            stride=stride,
+            padding=padding_size
         )
         self.activation = activation
 
-    def forward(
-        self, features: list[torch.Tensor], inputs: list[torch.Tensor]
-    ) -> list[torch.Tensor]:
+    def forward(self, features: list[torch.Tensor], inputs: list[torch.Tensor]
+        ) ->list[torch.Tensor]:
         """Compute flat output vector from multi-scale feature map.
 
         Args:
@@ -48,9 +53,10 @@ class Conv(torch.nn.Module):
         Returns:
             flat feature vector
         """
-        new_features = []
-        for feat_map in features:
-            feat_map = self.layer(feat_map)
-            feat_map = self.activation(feat_map)
-            new_features.append(feat_map)
-        return new_features
+        outputs = []
+        for feature in features:
+            x = self.conv(feature)
+            if self.activation is not None:
+                x = self.activation(x)
+            outputs.append(x)
+        return outputs
