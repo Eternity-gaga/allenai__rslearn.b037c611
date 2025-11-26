@@ -87,8 +87,6 @@ class GEE(DataSource):
             "filters": d.get("filters"),
             "index_cache_dir": join_upath(ds_path, d["index_cache_dir"]),
         }
-        if "dtype" in d:
-            kwargs["dtype"] = DType(d["dtype"])
 
         return GEE(**kwargs)
 
