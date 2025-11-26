@@ -127,7 +127,7 @@ class PlanetaryComputer(DataSource, TileStore):
         geom = STGeometry(WGS84_PROJECTION, shp, time_range)
         return Item(stac_item.id, geom)
 
-    def get_item_by_name(self, name: str) -> Item:
+    def get_item_by_name(self, name: str) ->Item:
         """Gets an item by name.
 
         Args:
