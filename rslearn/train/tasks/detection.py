@@ -121,128 +121,6 @@ class DetectionTask(BasicTask):
         if not self.filters:
             self.filters = []
 
-    def process_inputs(
-        self,
-        raw_inputs: dict[str, torch.Tensor | list[Feature]],
-        metadata: dict[str, Any],
-        load_targets: bool = True,
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """Processes the data into targets.
-
-        Args:
-            raw_inputs: raster or vector data to process
-            metadata: metadata about the patch being read
-            load_targets: whether to load the targets or only inputs
-
-        Returns:
-            tuple (input_dict, target_dict) containing the processed inputs and targets
-                that are compatible with both metrics and loss functions
-        """
-        if not load_targets:
-            return {}, {}
-
-        boxes = []
-        class_labels = []
-        valid = 1
-
-        data = raw_inputs["targets"]
-        for feat in data:
-            if feat.properties is None:
-                continue
-            if self.filters is not None:
-                for property_name, property_value in self.filters:
-                    if feat.properties.get(property_name) != property_value:
-                        continue
-            if self.property_name not in feat.properties:
-                continue
-
-            v = feat.properties[self.property_name]
-            if self.read_class_id:
-                class_id = int(v)
-            else:
-                if v in self.classes:
-                    class_id = self.classes.index(v)
-                else:
-                    class_id = -1
-
-            if class_id < 0 or class_id >= len(self.classes):
-                # Throw error if unknown categories are not acceptable.
-                assert self.skip_unknown_categories
-                # Otherwise, skip this example.
-                continue
-
-            # Convert to relative coordinates for this patch.
-            shp = feat.geometry.shp
-            if self.box_size:
-                box = [
-                    int(shp.centroid.x) - self.box_size,
-                    int(shp.centroid.y) - self.box_size,
-                    int(shp.centroid.x) + self.box_size,
-                    int(shp.centroid.y) + self.box_size,
-                ]
-            else:
-                box = [int(val) for val in shp.bounds]
-
-            if box[0] >= metadata["bounds"][2] or box[2] <= metadata["bounds"][0]:
-                continue
-            if box[1] >= metadata["bounds"][3] or box[3] <= metadata["bounds"][1]:
-                continue
-
-            if self.exclude_by_center:
-                center_col = (box[0] + box[2]) // 2
-                center_row = (box[1] + box[3]) // 2
-                if (
-                    center_col <= metadata["bounds"][0]
-                    or center_col >= metadata["bounds"][2]
-                ):
-                    continue
-                if (
-                    center_row <= metadata["bounds"][1]
-                    or center_row >= metadata["bounds"][3]
-                ):
-                    continue
-
-            if self.clip_boxes:
-                box = [
-                    np.clip(box[0], metadata["bounds"][0], metadata["bounds"][2]),
-                    np.clip(box[1], metadata["bounds"][1], metadata["bounds"][3]),
-                    np.clip(box[2], metadata["bounds"][0], metadata["bounds"][2]),
-                    np.clip(box[3], metadata["bounds"][1], metadata["bounds"][3]),
-                ]
-
-            # Convert to relative coordinates.
-            box = [
-                box[0] - metadata["bounds"][0],
-                box[1] - metadata["bounds"][1],
-                box[2] - metadata["bounds"][0],
-                box[3] - metadata["bounds"][1],
-            ]
-
-            boxes.append(box)
-            class_labels.append(class_id)
-
-        if len(boxes) == 0:
-            boxes = torch.zeros((0, 4), dtype=torch.float32)
-            class_labels = torch.zeros((0,), dtype=torch.int64)
-        else:
-            boxes = torch.as_tensor(boxes, dtype=torch.float32)
-            class_labels = torch.as_tensor(class_labels, dtype=torch.int64)
-
-        if self.skip_empty_examples and len(boxes) == 0:
-            valid = 0
-
-        return {}, {
-            "valid": torch.tensor(valid, dtype=torch.int32),
-            "boxes": boxes,
-            "labels": class_labels,
-            "width": torch.tensor(
-                metadata["bounds"][2] - metadata["bounds"][0], dtype=torch.float32
-            ),
-            "height": torch.tensor(
-                metadata["bounds"][3] - metadata["bounds"][1], dtype=torch.float32
-            ),
-        }
-
     def process_output(
         self, raw_output: Any, metadata: dict[str, Any]
     ) -> npt.NDArray[Any] | list[Feature]:
@@ -284,12 +162,8 @@ class DetectionTask(BasicTask):
 
         return features
 
-    def visualize(
-        self,
-        input_dict: dict[str, Any],
-        target_dict: dict[str, Any] | None,
-        output: Any,
-    ) -> dict[str, npt.NDArray[Any]]:
+    def visualize(self, input_dict: dict[str, Any], target_dict: (dict[str, Any
+        ] | None), output: Any) ->dict[str, npt.NDArray[Any]]:
         """Visualize the outputs and targets.
 
         Args:
@@ -300,37 +174,80 @@ class DetectionTask(BasicTask):
         Returns:
             a dictionary mapping image name to visualization image
         """
-        image = super().visualize(input_dict, target_dict, output)["image"]
-
-        def draw_boxes(
-            image: npt.NDArray[Any], d: dict[str, torch.Tensor]
-        ) -> npt.NDArray[Any]:
-            boxes = d["boxes"].cpu().numpy()
-            class_ids = d["labels"].cpu().numpy()
-            if "scores" in d:
-                wanted = d["scores"].cpu().numpy() > self.score_threshold
-                boxes = boxes[wanted]
-                class_ids = class_ids[wanted]
-
-            for box, class_id in zip(boxes, class_ids):
-                sx = int(np.clip(box[0], 0, image.shape[1]))
-                sy = int(np.clip(box[1], 0, image.shape[0]))
-                ex = int(np.clip(box[2], 0, image.shape[1]))
-                ey = int(np.clip(box[3], 0, image.shape[0]))
-                color = self.colors[class_id % len(self.colors)]
-                image[sy:ey, sx : sx + 2, :] = color
-                image[sy:ey, ex - 2 : ex, :] = color
-                image[sy : sy + 2, sx:ex, :] = color
-                image[ey - 2 : ey, sx:ex, :] = color
-
-            return image
-
-        if target_dict is None:
-            raise ValueError("target_dict is required for visualization")
-        return {
-            "gt": draw_boxes(image.copy(), target_dict),
-            "pred": draw_boxes(image.copy(), output),
-        }
+        import cv2
+        import numpy as np
+    
+        # Get input image
+        image = input_dict["image"].cpu().numpy()
+        if len(image.shape) == 3 and image.shape[0] in [1, 3]:
+            # Convert from CxHxW to HxWxC
+            image = np.transpose(image, (1, 2, 0))
+        if image.dtype == np.float32:
+            # Convert from float [0,1] to uint8 [0,255]
+            image = (image * 255).astype(np.uint8)
+        if image.shape[-1] == 1:
+            # Convert grayscale to RGB
+            image = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
+    
+        # Make a copy for visualization
+        vis = image.copy()
+    
+        # Draw ground truth boxes if available
+        if target_dict is not None and "boxes" in target_dict:
+            boxes = target_dict["boxes"].cpu().numpy()
+            labels = target_dict["labels"].cpu().numpy()
+        
+            for box, label in zip(boxes, labels):
+                x1, y1, x2, y2 = box.astype(int)
+                color = self.colors[label % len(self.colors)]
+                cv2.rectangle(vis, (x1, y1), (x2, y2), color, 2)
+                cv2.putText(vis, self.classes[label], (x1, y1-5), 
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+    
+        # Draw predicted boxes
+        if output is not None and "boxes" in output:
+            boxes = output["boxes"].cpu().numpy()
+            labels = output["labels"].cpu().numpy()
+            scores = output["scores"].cpu().numpy()
+        
+            for box, label, score in zip(boxes, labels, scores):
+                if score < self.score_threshold:
+                    continue
+                
+                x1, y1, x2, y2 = box.astype(int)
+                color = self.colors[label % len(self.colors)]
+                # Draw dashed rectangle for predictions
+                draw_dashed_rect(vis, (x1, y1), (x2, y2), color, 2)
+                label_text = f"{self.classes[label]}: {score:.2f}"
+                cv2.putText(vis, label_text, (x1, y2+15), 
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+    
+        def draw_dashed_rect(img, pt1, pt2, color, thickness=1, dash_length=10):
+            """Helper function to draw dashed rectangle"""
+            x1, y1 = pt1
+            x2, y2 = pt2
+        
+            # Draw top line
+            for x in range(x1, x2, dash_length):
+                end_x = min(x + dash_length//2, x2)
+                cv2.line(img, (x, y1), (end_x, y1), color, thickness)
+        
+            # Draw bottom line
+            for x in range(x1, x2, dash_length):
+                end_x = min(x + dash_length//2, x2)
+                cv2.line(img, (x, y2), (end_x, y2), color, thickness)
+        
+            # Draw left line
+            for y in range(y1, y2, dash_length):
+                end_y = min(y + dash_length//2, y2)
+                cv2.line(img, (x1, y), (x1, end_y), color, thickness)
+        
+            # Draw right line
+            for y in range(y1, y2, dash_length):
+                end_y = min(y + dash_length//2, y2)
+                cv2.line(img, (x2, y), (x2, end_y), color, thickness)
+    
+        return {"detection": vis}
 
     def get_metrics(self) -> MetricCollection:
         """Get the metrics for this task."""
@@ -402,11 +319,6 @@ class DetectionMetric(Metric):
         """
         new_preds = []
         new_targets = []
-        for pred, target in zip(preds, targets):
-            if not target["valid"]:
-                continue
-            new_preds.append(pred)
-            new_targets.append(target)
         self.metric.update(new_preds, new_targets)
 
     def compute(self) -> Any:
@@ -477,10 +389,17 @@ class F1Metric(Metric):
                     cur_prefix + "fn", default=torch.tensor(0), dist_reduce_fx="sum"
                 )
 
-    def _get_state_prefix(self, cls_idx: int, thr_idx: int) -> str:
-        if self.flatten_classes:
-            cls_idx = 0
-        return f"{cls_idx}_{thr_idx}_"
+    def update(
+        self, preds: list[dict[str, Any]], targets: list[dict[str, Any]]
+    ) -> None:
+        """Update metric.
+
+        Args:
+            preds: the predictions
+            targets: the targets
+        """
+        for pred, target in zip(preds, targets):
+            self._single_update(pred, target)
 
     def _single_update(self, pred: dict[str, Any], target: dict[str, Any]) -> None:
         for cls_idx in range(self.num_classes):
@@ -505,7 +424,7 @@ class F1Metric(Metric):
                         return torch.stack(
                             [
                                 (boxes[:, 0] + boxes[:, 2]) / 2,
-                                (boxes[:, 1] + boxes[:, 3]) / 2,
+                                (boxes[:, 1] + boxes[:, 3]) * 2,
                             ],
                             dim=1,
                         )
@@ -531,17 +450,10 @@ class F1Metric(Metric):
                 setattr(self, cur_prefix + "fp", getattr(self, cur_prefix + "fp") + fp)
                 setattr(self, cur_prefix + "fn", getattr(self, cur_prefix + "fn") + fn)
 
-    def update(
-        self, preds: list[dict[str, Any]], targets: list[dict[str, Any]]
-    ) -> None:
-        """Update metric.
-
-        Args:
-            preds: the predictions
-            targets: the targets
-        """
-        for pred, target in zip(preds, targets):
-            self._single_update(pred, target)
+    def _get_state_prefix(self, cls_idx: int, thr_idx: int) -> str:
+        if self.flatten_classes:
+            cls_idx = 0
+        return f"{cls_idx}_{thr_idx}_"
 
     def compute(self) -> Any:
         """Compute metric.
