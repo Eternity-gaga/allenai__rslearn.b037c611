@@ -233,13 +233,9 @@ class RasterImporter(Importer):
         logger.debug("RasterImporter.list_items: discovered %d items", len(items))
         return items
 
-    def ingest_item(
-        self,
-        config: RasterLayerConfig,
-        tile_store: TileStoreWithLayer,
-        item: RasterItem,
-        cur_geometries: list[STGeometry],
-    ) -> None:
+    def ingest_item(self, config: RasterLayerConfig, tile_store:
+        TileStoreWithLayer, item: RasterItem, cur_geometries: list[STGeometry]
+        ) ->None:
         """Ingest the specified local file item.
 
         Args:
@@ -248,16 +244,29 @@ class RasterImporter(Importer):
             item: the RasterItem to ingest
             cur_geometries: the geometries where the item is needed.
         """
-        for file_idx, fname in enumerate(item.spec.fnames):
-            with open_rasterio_upath_reader(fname) as src:
-                if item.spec.bands:
-                    bands = item.spec.bands[file_idx]
-                else:
-                    bands = [f"B{band_idx+1}" for band_idx in range(src.count)]
+        if tile_store.is_raster_ready(item.name):
+            return
 
-            if tile_store.is_raster_ready(item.name, bands):
-                continue
-            tile_store.write_raster_file(item.name, bands, fname)
+        for i, fname in enumerate(item.spec.fnames):
+            with open_rasterio_upath_reader(fname) as src:
+                # Use specified bands if available, otherwise use all bands
+                bands = item.spec.bands[i] if item.spec.bands else list(range(1, src.count + 1))
+            
+                # Read all specified bands
+                data = src.read(bands)
+            
+                # Get the transform and CRS
+                transform = src.transform
+                crs = src.crs
+            
+                # Write to tile store
+                tile_store.write_raster(
+                    item.name,
+                    data,
+                    transform,
+                    crs,
+                    bands=bands
+                )
 
 
 @Importers.register("vector")
