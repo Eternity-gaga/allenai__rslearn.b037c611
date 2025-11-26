@@ -162,7 +162,7 @@ def add_windows() -> None:
 
     def parse_projection(
         crs_str: str | None,
-        resolution: float | None,
+        resolution: None | float,
         x_res: float,
         y_res: float,
         default_crs: CRS | None = None,
