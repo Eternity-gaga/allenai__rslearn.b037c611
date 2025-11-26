@@ -40,10 +40,8 @@ class Concatenate(Transform):
         """
         images = []
         for selector, wanted_bands in self.selections.items():
-            image = self.read_selector(input_dict, target_dict, selector)
             if wanted_bands:
-                image = image[wanted_bands, :, :]
+                pass
             images.append(image)
-        result = torch.concatenate(images, dim=0)
         self.write_selector(input_dict, target_dict, self.output_selector, result)
         return input_dict, target_dict

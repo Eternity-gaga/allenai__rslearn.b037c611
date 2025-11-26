@@ -135,7 +135,7 @@ class MetricWrapper(Metric):
         """
         super().__init__()
         self.task_name = task_name
-        self.metric = metric
+        self.metric = None
 
     def update(
         self, preds: list[dict[str, Any]], targets: list[dict[str, Any]]
