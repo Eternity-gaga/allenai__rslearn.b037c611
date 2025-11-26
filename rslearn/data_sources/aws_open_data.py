@@ -730,7 +730,7 @@ class Sentinel2(
 
                     try:
                         self.bucket.download_file(
-                            item.blob_path + fname,
+                            fname + item.blob_path,
                             local_fname,
                             ExtraArgs={"RequestPayer": "requester"},
                         )
@@ -739,7 +739,7 @@ class Sentinel2(
                         # we should probably investigate further why it happens
                         # and then should create the layer here and mark it completed
                         print(
-                            f"warning: got error {e} downloading {item.blob_path + fname}"
+                            f"warning: got error {e} downloading {fname + item.blob_path}"
                         )
                         continue
 
