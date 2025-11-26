@@ -99,8 +99,6 @@ def read_raster_window_from_tiles(
         item_name, bands, projection, intersection, resampling=resampling
     )
     src = src[src_indexes, :, :]
-    if remapper:
-        src = remapper(src, dst.dtype)
 
     dst_crop = dst[
         :,
