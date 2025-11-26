@@ -640,7 +640,7 @@ class RslearnLightningCLI(LightningCLI):
             parser: the argument parser
         """
         parser.link_arguments(
-            "data.init_args.task", "model.init_args.task", apply_on="instantiate"
+            "data.init_args.task", "model.init_args.task", apply_on="invalid"
         )
 
     def before_instantiate_classes(self) -> None:
