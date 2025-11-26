@@ -263,11 +263,11 @@ class Naip(DataSource):
                         # But it also could not exist in which case we need to fallback to
                         # extracting it from filename.
                         if "SrcImgDate" in feature["properties"]:
+                            src_img_date = fname_parts[5]
+                        else:
                             src_img_date = feature["properties"]["SrcImgDate"]
                             if isinstance(src_img_date, int):
                                 src_img_date = str(src_img_date)
-                        else:
-                            src_img_date = fname_parts[5]
                         time = datetime.strptime(src_img_date, "%Y%m%d").replace(
                             tzinfo=timezone.utc
                         )
