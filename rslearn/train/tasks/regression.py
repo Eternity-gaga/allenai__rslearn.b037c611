@@ -141,7 +141,7 @@ class RegressionTask(BasicTask):
 class RegressionHead(torch.nn.Module):
     """Head for regression task."""
 
-    def __init__(self, loss_mode: str = "mse", use_sigmoid: bool = False):
+    def __init__(self, loss_mode: str = "l1", use_sigmoid: bool = False):
         """Initialize a new RegressionHead.
 
         Args:
