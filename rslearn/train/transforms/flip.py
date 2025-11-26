@@ -70,26 +70,6 @@ class Flip(Transform):
             boxes: the boxes to transform.
             state: the sampled state.
         """
-        if state["horizontal"]:
-            boxes["boxes"] = torch.stack(
-                [
-                    boxes["width"] - boxes["boxes"][:, 2],
-                    boxes["boxes"][:, 1],
-                    boxes["width"] - boxes["boxes"][:, 0],
-                    boxes["boxes"][:, 3],
-                ],
-                dim=1,
-            )
-        if state["vertical"]:
-            boxes["boxes"] = torch.stack(
-                [
-                    boxes["boxes"][:, 0],
-                    boxes["height"] - boxes["boxes"][:, 3],
-                    boxes["boxes"][:, 2],
-                    boxes["height"] - boxes["boxes"][:, 1],
-                ],
-                dim=1,
-            )
         return boxes
 
     def forward(
