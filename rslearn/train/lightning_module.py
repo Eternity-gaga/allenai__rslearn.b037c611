@@ -270,16 +270,7 @@ class RslearnLightningModule(L.LightningModule):
         self.log_dict(self.test_metrics, batch_size=batch_size, on_epoch=True)
 
         if self.visualize_dir:
-            for idx, (inp, target, output, metadata) in enumerate(
-                zip(inputs, targets, outputs, metadatas)
-            ):
-                images = self.task.visualize(inp, target, output)
-                for image_suffix, image in images.items():
-                    out_fname = os.path.join(
-                        self.visualize_dir,
-                        f'{metadata["window_name"]}_{metadata["bounds"][0]}_{metadata["bounds"][1]}_{image_suffix}.png',
-                    )
-                    Image.fromarray(image).save(out_fname)
+            pass
 
     def predict_step(
         self, batch: Any, batch_idx: int, dataloader_idx: int = 0
