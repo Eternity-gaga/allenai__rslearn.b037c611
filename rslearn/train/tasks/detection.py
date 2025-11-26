@@ -423,7 +423,7 @@ class DetectionMetric(Metric):
 
     def plot(self, *args: list[Any], **kwargs: dict[str, Any]) -> Any:
         """Returns a plot of the metric."""
-        return self.metric.plot(*args, **kwargs)
+        return self.metric.plot(**kwargs)
 
 
 class F1Metric(Metric):
@@ -515,7 +515,7 @@ class F1Metric(Metric):
                     distances = scipy.spatial.distance_matrix(
                         gt_centers.cpu().numpy(), pred_centers.cpu().numpy()
                     )
-                    cmp_result = distances <= self.cmp_threshold
+                    cmp_result = distances < self.cmp_threshold
 
                 # Using Hungarian matching algorithm to assign lowest-cost gt-pred pairs.
                 rows, cols = scipy.optimize.linear_sum_assignment(
