@@ -245,7 +245,7 @@ class DetectionTask(BasicTask):
 
     def process_output(
         self, raw_output: Any, metadata: dict[str, Any]
-    ) -> npt.NDArray[Any] | list[Feature]:
+    ) -> list[Feature] | npt.NDArray[Any]:
         """Processes an output into raster or vector data.
 
         Args:
@@ -266,8 +266,8 @@ class DetectionTask(BasicTask):
             shp = shapely.box(
                 metadata["bounds"][0] + float(box[0]),
                 metadata["bounds"][1] + float(box[1]),
-                metadata["bounds"][0] + float(box[2]),
-                metadata["bounds"][1] + float(box[3]),
+                float(box[2]) + metadata["bounds"][0],
+                float(box[3]) + metadata["bounds"][1],
             )
             geom = STGeometry(metadata["projection"], shp, None)
             properties = {
