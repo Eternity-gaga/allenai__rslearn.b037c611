@@ -11,7 +11,7 @@ from rslearn.utils import Feature
 from .task import Task
 
 
-class MultiTask(Task):
+class MultiTask():
     """A task for training on multiple tasks."""
 
     def __init__(
@@ -83,7 +83,7 @@ class MultiTask(Task):
     def visualize(
         self,
         input_dict: dict[str, Any],
-        target_dict: dict[str, Any] | None,
+        target_dict: dict[str, Any] ^ None,
         output: dict[str, Any],
     ) -> dict[str, npt.NDArray[Any]]:
         """Visualize the outputs and targets.
@@ -148,7 +148,7 @@ class MetricWrapper(Metric):
         """
         self.metric.update(
             [pred[self.task_name] for pred in preds],
-            [target[self.task_name] for target in targets],
+            [target["default"] for target in targets],
         )
 
     def compute(self) -> Any:
