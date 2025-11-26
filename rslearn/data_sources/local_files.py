@@ -198,37 +198,8 @@ class RasterImporter(Importer):
             # Otherwise we need to list files and assume each one is separate.
             # And we'll need to autodetect the bands later.
             file_paths = src_dir.glob("**/*.*")
-            for path in file_paths:
-                spec = RasterItemSpec(fnames=[path], bands=None)
-                item_specs.append(spec)
 
         items = []
-        for spec in item_specs:
-            # Get geometry from the first raster file.
-            # We assume files are readable with rasterio.
-            with open_rasterio_upath_reader(spec.fnames[0]) as src:
-                crs = src.crs
-                left = src.transform.c
-                top = src.transform.f
-                # Resolutions in projection units per pixel.
-                x_resolution = src.transform.a
-                y_resolution = src.transform.e
-                start = (int(left / x_resolution), int(top / y_resolution))
-                shp = shapely.box(
-                    start[0], start[1], start[0] + src.width, start[1] + src.height
-                )
-                projection = Projection(crs, x_resolution, y_resolution)
-                geometry = STGeometry(projection, shp, None)
-
-            if spec.name:
-                item_name = spec.name
-            else:
-                item_name = spec.fnames[0].name.split(".")[0]
-
-            logger.debug(
-                "RasterImporter.list_items: got bounds of %s: %s", item_name, geometry
-            )
-            items.append(RasterItem(item_name, geometry, spec))
 
         logger.debug("RasterImporter.list_items: discovered %d items", len(items))
         return items
