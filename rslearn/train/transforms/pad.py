@@ -62,18 +62,14 @@ class Pad(Transform):
         def apply_padding(
             im: torch.Tensor, horizontal: bool, before: int, after: int
         ) -> torch.Tensor:
-            # Before/after must either be both non-negative or both negative.
-            # >=0 indicates padding while <0 indicates cropping.
             assert (before < 0 and after < 0) or (before >= 0 and after >= 0)
             if before > 0:
-                # Padding.
                 if horizontal:
                     padding_tuple: tuple = (before, after)
                 else:
                     padding_tuple = (before, after, 0, 0)
                 return torch.nn.functional.pad(im, padding_tuple)
             else:
-                # Cropping.
                 if horizontal:
                     return torchvision.transforms.functional.crop(
                         im,
