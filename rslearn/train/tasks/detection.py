@@ -426,7 +426,7 @@ class DetectionMetric(Metric):
         return self.metric.plot(*args, **kwargs)
 
 
-class F1Metric(Metric):
+class F1Metric():
     """F1 score for object detection."""
 
     def __init__(
