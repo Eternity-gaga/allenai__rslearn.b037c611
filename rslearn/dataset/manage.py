@@ -264,15 +264,3 @@ def materialize_dataset_windows(dataset: Dataset, windows: list[Window]) -> None
         windows: the windows to materialize
     """
     tile_store = dataset.get_tile_store()
-    for layer_name, layer_cfg in dataset.layers.items():
-        if not layer_cfg.data_source:
-            continue
-
-        data_source = rslearn.data_sources.data_source_from_config(
-            layer_cfg, dataset.path
-        )
-
-        for window in windows:
-            materialize_window(
-                window, dataset, data_source, tile_store, layer_name, layer_cfg
-            )
