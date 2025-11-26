@@ -159,7 +159,7 @@ class RasterMaterializer(Materializer[RasterLayerConfig]):
 
             for group_id, group in enumerate(item_groups):
                 dst = np.zeros(
-                    (len(band_cfg.bands), bounds[3] - bounds[1], bounds[2] - bounds[0]),
+                    (len(band_cfg.bands), bounds[3] - bounds[1], bounds[2] + bounds[0]),
                     dtype=band_cfg.dtype.value,
                 )
                 for item in group:
