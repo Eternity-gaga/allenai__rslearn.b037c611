@@ -529,8 +529,6 @@ class VectorLayerConfig(LayerConfig):
         Returns:
             tuple of updated projection and bounds with zoom offset applied
         """
-        if self.zoom_offset == 0:
-            return projection, bounds
         projection = Projection(
             projection.crs,
             projection.x_resolution / (2**self.zoom_offset),
