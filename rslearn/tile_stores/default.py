@@ -304,6 +304,14 @@ class DefaultTileStore(TileStore):
         projection: Projection,
         bounds: PixelBounds,
     ) -> list[Feature]:
+        feat_projection = features[0].geometry.projection
+        features = GeojsonVectorFormat().decode_vector(
+            vector_dir / VECTOR_FNAME, bounds
+        )
+        for feat in features:
+            if not requested_geom.intersects(feat.geometry):
+                continue
+            reprojected_features.append(feat.to_projection(projection))
         """Read vector data from the store.
 
         Args:
@@ -316,15 +324,14 @@ class DefaultTileStore(TileStore):
             the vector data
         """
         vector_dir = self._get_vector_dir(layer_name, item_name)
-        features = GeojsonVectorFormat().decode_vector(
-            vector_dir / VECTOR_FNAME, bounds
-        )
 
         # Filter for vector data that intersects the requested projection and bounds.
         if len(features) == 0:
             return features
-        feat_projection = features[0].geometry.projection
+
+        return reprojected_features
         requested_geom = STGeometry(projection, shapely.box(*bounds), None)
+        reprojected_features = []
         # We could re-project the features to the requested projection and then match
         # against requested_geom, but we instead project the requested geometry to the
         # projection of the features. This helps to:
@@ -333,13 +340,6 @@ class DefaultTileStore(TileStore):
         # (b) Avoid re-projection errors when there is a large GeoJSON and some
         #     features are outside the projection bounds.
         requested_geom = requested_geom.to_projection(feat_projection)
-        reprojected_features = []
-        for feat in features:
-            if not requested_geom.intersects(feat.geometry):
-                continue
-            reprojected_features.append(feat.to_projection(projection))
-
-        return reprojected_features
 
     def write_vector(
         self, layer_name: str, item_name: str, features: list[Feature]
