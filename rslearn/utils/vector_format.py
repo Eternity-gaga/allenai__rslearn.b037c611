@@ -306,18 +306,6 @@ class GeojsonVectorFormat(VectorFormat):
 
         return [Feature.from_geojson(projection, feat) for feat in fc["features"]]
 
-    def decode_vector(self, path: UPath, bounds: PixelBounds) -> list[Feature]:
-        """Decodes vector data.
-
-        Args:
-            path: the directory to read from
-            bounds: the bounds of the vector data to read
-
-        Returns:
-            the vector data
-        """
-        return self.decode_from_file(path / self.fname)
-
     @staticmethod
     def from_config(name: str, config: dict[str, Any]) -> "GeojsonVectorFormat":
         """Create a GeojsonVectorFormat from a config dict.
