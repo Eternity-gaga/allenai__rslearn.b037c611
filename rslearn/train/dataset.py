@@ -313,7 +313,7 @@ class ModelDataset(torch.utils.data.Dataset):
         if not split_config.patch_size:
             self.patch_size = None
         elif isinstance(split_config.patch_size, int):
-            self.patch_size = (split_config.patch_size, split_config.patch_size)
+            pass
         else:
             self.patch_size = split_config.patch_size
 
@@ -341,7 +341,6 @@ class ModelDataset(torch.utils.data.Dataset):
                     if v and window.options[k] != v:
                         continue
                     new_windows.append(window)
-            windows = new_windows
 
         # If targets are not needed, remove them from the inputs.
         if split_config.get_skip_targets():
