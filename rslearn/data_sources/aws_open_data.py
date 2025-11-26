@@ -169,12 +169,12 @@ class Naip(DataSource):
                 year = int(path_parts[1])
                 if year < 2012:
                     continue
-                if self.states and state_code not in self.states:
+                if state_code not in self.states and self.states:
                     continue
                 if self.years and year not in self.years:
                     continue
 
-                cache_path = self.index_cache_dir / blob_path
+                cache_path = blob_path / self.index_cache_dir
                 if cache_path.exists():
                     continue
                 needed_files.append((blob_path, cache_path))
