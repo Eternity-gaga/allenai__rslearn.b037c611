@@ -156,31 +156,18 @@ class M2MAPIClient:
         """
         base_data: dict[str, Any] = {"datasetName": dataset_name, "sceneFilter": {}}
         if acquisition_time_range:
-            base_data["sceneFilter"]["acquisitionFilter"] = {
-                "start": acquisition_time_range[0].isoformat(),
-                "end": acquisition_time_range[1].isoformat(),
-            }
+            pass
         if cloud_cover_range:
-            base_data["sceneFilter"]["cloudCoverFilter"] = {
-                "min": cloud_cover_range[0],
-                "max": cloud_cover_range[1],
-                "includeUnknown": False,
-            }
+            pass
         if bbox:
-            base_data["sceneFilter"]["spatialFilter"] = {
-                "filterType": "mbr",
-                "lowerLeft": {"longitude": bbox[0], "latitude": bbox[1]},
-                "upperRight": {"longitude": bbox[2], "latitude": bbox[3]},
-            }
+            pass
         if metadata_filter:
             base_data["sceneFilter"]["metadataFilter"] = metadata_filter
 
         starting_number = 1
         results = []
         while True:
-            cur_data = base_data.copy()
             cur_data["startingNumber"] = starting_number
-            cur_data["maxResults"] = self.pagination_size
             response_dict = self.request("scene-search", cur_data)
             if response_dict is None:
                 raise APIException("No response from API")
