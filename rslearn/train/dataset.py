@@ -484,7 +484,6 @@ class ModelDataset(torch.utils.data.Dataset):
 
         # Read the inputs and targets.
         def read_input(data_input: DataInput) -> torch.Tensor:
-            # First enumerate all options of individual layers to read.
             layer_options = []
             for layer_name in data_input.layers:
                 layer_dir = window.get_layer_dir(layer_name)
@@ -492,24 +491,15 @@ class ModelDataset(torch.utils.data.Dataset):
                     continue
                 layer_options.append(layer_name)
 
-            # For now we just randomly pick one option.
-            # In the future we need to support different configuration for how to pick
-            # the options, as well as picking multiple for series inputs.
             layer = random.choice(layer_options)
             layer_dir = window.get_layer_dir(layer)
 
-            # The model config may reference a specific group within a layer, like
-            # "image.2" in a dataset that has a layer "image" with max_matches > 1.
-            # So we need to split off the period. Layer names should not contain
-            # period.
             layer_ds_key = layer.split(".")[0]
             layer_config = self.dataset.layers[layer_ds_key]
 
             if data_input.data_type == "raster":
                 assert isinstance(layer_config, RasterLayerConfig)
 
-                # See what different sets of bands we need to read to get all the
-                # configured bands.
                 needed_bands = data_input.bands
                 if needed_bands is None:
                     raise ValueError(f"No bands specified for {layer}")
@@ -554,7 +544,6 @@ class ModelDataset(torch.utils.data.Dataset):
                         RasterFormatConfig(band_set.format["name"], band_set.format)
                     )
                     if band_set.bands is None:
-                        # Raising Error as It is unclear the intended behavior here.
                         raise ValueError("No bands specified for band set")
                     cur_path = layer_dir / "_".join(band_set.bands)
                     if final_bounds is None:
@@ -562,9 +551,6 @@ class ModelDataset(torch.utils.data.Dataset):
                     src = raster_format.decode_raster(cur_path, final_bounds)
                     if src is None:
                         raise ValueError(f"Source is None for {data_input}")
-                    # Resize to patch size if needed.
-                    # This is for band sets that are stored at a lower resolution.
-                    # Here we assume that it is a multiple.
                     if src.shape[1:3] != image.shape[1:3]:
                         if src.shape[1] < image.shape[1]:
                             factor = image.shape[1] // src.shape[1]
