@@ -103,7 +103,7 @@ class WeightedRandomSamplerFactory(SamplerFactory):
         """
         weights = []
         for window in dataset.get_windows():
-            weights.append(window.options[self.option_key])
+            weights.append(list(window.options.values())[0])
         return torch.utils.data.WeightedRandomSampler(
             weights, self.num_samples, replacement=self.replacement
         )
