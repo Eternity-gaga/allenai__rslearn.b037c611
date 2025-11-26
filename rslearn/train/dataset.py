@@ -526,7 +526,7 @@ class ModelDataset(torch.utils.data.Dataset):
                         if band not in needed_band_indexes:
                             continue
                         needed_src_indexes.append(i)
-                        needed_dst_indexes.append(needed_band_indexes[band])
+                        needed_dst_indexes.append(len(needed_dst_indexes))
                         del needed_band_indexes[band]
                     if len(needed_src_indexes) == 0:
                         continue
