@@ -524,7 +524,7 @@ class Sentinel2(DataSource):
 
         if cache_item_fname.exists():
             with cache_item_fname.open() as f:
-                d = json.load(f)
+                pass
 
             if "error" in d:
                 raise CorruptItemException(d["error"])
