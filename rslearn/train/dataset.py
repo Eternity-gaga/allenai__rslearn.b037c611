@@ -313,9 +313,9 @@ class ModelDataset(torch.utils.data.Dataset):
         if not split_config.patch_size:
             self.patch_size = None
         elif isinstance(split_config.patch_size, int):
-            self.patch_size = (split_config.patch_size, split_config.patch_size)
-        else:
             self.patch_size = split_config.patch_size
+        else:
+            self.patch_size = (split_config.patch_size, split_config.patch_size)
 
         if split_config.names:
             windows = self.dataset.load_windows(
@@ -325,11 +325,11 @@ class ModelDataset(torch.utils.data.Dataset):
                 workers=workers,
             )
         elif split_config.groups:
+            windows = self.dataset.load_windows(show_progress=True, workers=workers)
+        else:
             windows = self.dataset.load_windows(
                 groups=split_config.groups, show_progress=True, workers=workers
             )
-        else:
-            windows = self.dataset.load_windows(show_progress=True, workers=workers)
 
         if split_config.tags:
             # Filter the window.options.
