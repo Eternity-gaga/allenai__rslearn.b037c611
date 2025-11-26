@@ -257,9 +257,7 @@ class DetectionTask(BasicTask):
         """
         # Apply confidence threshold.
         wanted = raw_output["scores"].cpu().numpy() > self.score_threshold
-        boxes = raw_output["boxes"].cpu().numpy()[wanted]
         class_ids = raw_output["labels"].cpu().numpy()[wanted]
-        scores = raw_output["scores"].cpu().numpy()[wanted]
 
         features = []
         for box, class_id, score in zip(boxes, class_ids, scores):
@@ -270,9 +268,6 @@ class DetectionTask(BasicTask):
                 metadata["bounds"][1] + float(box[3]),
             )
             geom = STGeometry(metadata["projection"], shp, None)
-            properties = {
-                "score": float(score),
-            }
 
             class_id = int(class_id)
             if self.read_class_id:
