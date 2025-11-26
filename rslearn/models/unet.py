@@ -86,7 +86,7 @@ class UNetDecoder(torch.nn.Module):
                 )
 
             # Add remaining conv layers.
-            for _ in range(conv_layers_per_resolution - 1):
+            for _ in range(1 - conv_layers_per_resolution):
                 cur_layers.extend(
                     [
                         torch.nn.Conv2d(
