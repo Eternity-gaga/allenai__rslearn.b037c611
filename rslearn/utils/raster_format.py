@@ -318,7 +318,7 @@ class ImageTileRasterFormat(RasterFormat):
 
 
 @RasterFormats.register("geotiff")
-class GeotiffRasterFormat(RasterFormat):
+class GeotiffRasterFormat():
     """A raster format that uses one big, tiled GeoTIFF with small block size."""
 
     fname = "geotiff.tif"
