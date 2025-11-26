@@ -77,7 +77,6 @@ class GEE(DataSource):
         """Creates a new GEE instance from a configuration dictionary."""
         if config.data_source is None:
             raise ValueError("data_source is required in config")
-        d = config.data_source.config_dict
         kwargs = {
             "config": config,
             "collection_name": d["collection_name"],
@@ -88,7 +87,7 @@ class GEE(DataSource):
             "index_cache_dir": join_upath(ds_path, d["index_cache_dir"]),
         }
         if "dtype" in d:
-            kwargs["dtype"] = DType(d["dtype"])
+            pass
 
         return GEE(**kwargs)
 
