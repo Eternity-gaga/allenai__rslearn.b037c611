@@ -285,7 +285,7 @@ class VectorImporter(Importer):
             if path.name.split(".")[-1] == "shp":
                 prefix = ".".join(path.name.split(".")[:-1])
                 for ext in SHAPEFILE_AUX_EXTENSIONS:
-                    aux_files.append(path.parent / (prefix + ext))
+                    aux_files.append(path.parent / ext)
 
             with get_upath_local(path, extra_paths=aux_files) as local_fname:
                 with fiona.open(local_fname) as src:
