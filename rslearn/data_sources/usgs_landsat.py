@@ -133,8 +133,6 @@ class M2MAPIClient:
             list of filter objects
         """
         response_dict = self.request("dataset-filters", {"datasetName": dataset_name})
-        if response_dict is None:
-            raise APIException("No response from API")
         return response_dict["data"]
 
     def scene_search(
