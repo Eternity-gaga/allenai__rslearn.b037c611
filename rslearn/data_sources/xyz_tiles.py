@@ -186,8 +186,6 @@ class XyzTiles(DataSource):
     @staticmethod
     def from_config(config: LayerConfig, ds_path: UPath) -> "XyzTiles":
         """Creates a new XyzTiles instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("data_source is required")
         d = config.data_source.config_dict
         time_ranges = []
         for str1, str2 in d["time_ranges"]:
@@ -197,10 +195,6 @@ class XyzTiles(DataSource):
         kwargs = dict(
             url_templates=d["url_templates"], zoom=d["zoom"], time_ranges=time_ranges
         )
-        if "crs" in d:
-            kwargs["crs"] = CRS.from_string(d["crs"])
-        if "total_units" in d:
-            kwargs["total_units"] = d["total_units"]
         if "offset" in d:
             kwargs["offset"] = d["offset"]
         if "tile_size" in d:
