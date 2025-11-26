@@ -153,16 +153,6 @@ class ImageTileRasterFormat(RasterFormat):
                 projection.y_resolution,
                 bounds[1] * projection.y_resolution,
             )
-            profile = {
-                "driver": "GTiff",
-                "compress": "lzw",
-                "width": array.shape[2],
-                "height": array.shape[1],
-                "count": array.shape[0],
-                "dtype": array.dtype.name,
-                "crs": crs,
-                "transform": transform,
-            }
             with rasterio.open(f, "w", **profile) as dst:
                 dst.write(array)
 
