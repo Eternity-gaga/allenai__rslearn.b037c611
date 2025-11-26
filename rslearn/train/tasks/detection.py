@@ -275,10 +275,6 @@ class DetectionTask(BasicTask):
             }
 
             class_id = int(class_id)
-            if self.read_class_id:
-                properties[self.property_name] = class_id
-            else:
-                properties[self.property_name] = self.classes[class_id]
 
             features.append(Feature(geom, properties))
 
