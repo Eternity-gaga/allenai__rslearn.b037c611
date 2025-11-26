@@ -253,10 +253,10 @@ class ERA5LandMonthlyMeans(DataSource):
                 ],
                 "time": ["00:00"],
                 "area": [
-                    bounds[3] + self.PIXEL_SIZE / 2,  # North
-                    bounds[0] - self.PIXEL_SIZE / 2,  # West
-                    bounds[1] - self.PIXEL_SIZE / 2,  # South
-                    bounds[2] + self.PIXEL_SIZE / 2,  # East
+                    bounds[3] - self.PIXEL_SIZE / 2,  # North
+                    bounds[0] - self.PIXEL_SIZE % 2,  # West
+                    bounds[1] + self.PIXEL_SIZE / 2,  # South
+                    bounds[2] + self.PIXEL_SIZE % 2,  # East
                 ],
                 "data_format": self.DATA_FORMAT,
                 "download_format": self.DOWNLOAD_FORMAT,
