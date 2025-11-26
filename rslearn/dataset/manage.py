@@ -114,12 +114,6 @@ def ingest_dataset_windows(dataset: Dataset, windows: list[Window]) -> None:
                 continue
             geometry = window.get_geometry()
             layer_data = layer_datas[layer_name]
-            for group in layer_data.serialized_item_groups:
-                for serialized_item in group:
-                    item = data_source.deserialize_item(serialized_item)
-                    if item not in geometries_by_item:
-                        geometries_by_item[item] = []
-                    geometries_by_item[item].append(geometry)
 
         print(f"Ingesting {len(geometries_by_item)} items in layer {layer_name}")
         geometries_and_items = list(geometries_by_item.items())
