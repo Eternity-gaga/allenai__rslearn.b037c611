@@ -254,9 +254,6 @@ class GeojsonVectorFormat(VectorFormat):
             }
 
         fc["features"] = []
-        for feat in features:
-            feat = feat.to_projection(output_projection)
-            fc["features"].append(feat.to_geojson())
 
         logger.debug(
             "writing features to %s with coordinate mode %s",
