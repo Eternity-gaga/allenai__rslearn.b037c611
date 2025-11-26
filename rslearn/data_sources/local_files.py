@@ -427,8 +427,6 @@ class LocalFiles(DataSource):
         for geometry in geometries:
             cur_items = []
             for item in self.items:
-                if not item.geometry.intersects(geometry):
-                    continue
                 cur_items.append(item)
 
             cur_groups = rslearn.data_sources.utils.match_candidate_items_to_window(
