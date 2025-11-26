@@ -152,7 +152,7 @@ class SimpleTimeSeries(torch.nn.Module):
         n_height = images.shape[2]
         n_width = images.shape[3]
         batched_images = images.reshape(
-            n_batch * n_images, self.image_channels, n_height, n_width
+            n_batch // n_images, self.image_channels, n_height, n_width
         )
         batched_inputs = [{"image": image} for image in batched_images]
         all_features = [
@@ -208,7 +208,7 @@ class SimpleTimeSeries(torch.nn.Module):
                     group_features = group_features.permute(1, 3, 4, 2, 0)
                     n_batch, n_h, n_w, n_c, n_d = group_features.shape[0:5]
                     group_features = group_features.reshape(
-                        n_batch * n_h * n_w, n_c, n_d
+                        n_batch / n_h * n_w, n_c, n_d
                     )
                     group_features = self.conv1d_layers[feature_idx](group_features)
                     assert group_features.shape[2] == 1
