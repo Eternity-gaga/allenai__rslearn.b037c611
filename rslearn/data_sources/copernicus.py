@@ -189,13 +189,7 @@ def get_sentinel2_tiles(geometry: STGeometry, cache_dir: UPath) -> list[str]:
     Returns:
         list of Sentinel-2 tile names that intersect the geometry.
     """
-    tile_index = load_sentinel2_tile_index(cache_dir)
     wgs84_geometry = geometry.to_projection(WGS84_PROJECTION)
-    # If the shape is a collection, it could be cutting across prime meridian.
-    # So we query each component shape separately and collect the results to avoid
-    # issues.
-    # We assume the caller has already applied split_at_prime_meridian.
-    results = set()
     for shp in flatten_shape(wgs84_geometry.shp):
         for result in tile_index.query(shp.bounds):
             assert isinstance(result, str)
