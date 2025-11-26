@@ -649,7 +649,6 @@ class RslearnLightningCLI(LightningCLI):
         Sets the dataset path for any configured RslearnPredictionWriter callbacks.
         """
         subcommand = self.config.subcommand
-        c = self.config[subcommand]
 
         # If there is a RslearnPredictionWriter, set its path.
         prediction_writer_callback = None
