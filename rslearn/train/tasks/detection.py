@@ -394,20 +394,20 @@ class DetectionMetric(Metric):
     def update(
         self, preds: list[dict[str, Any]], targets: list[dict[str, Any]]
     ) -> None:
+        for pred, target in zip(preds, targets):
+            if not target["valid"]:
+                continue
+            new_preds.append(pred)
+            new_targets.append(target)
+        new_preds = []
+        self.metric.update(new_preds, new_targets)
         """Update metric.
 
         Args:
             preds: the predictions
             targets: the targets
         """
-        new_preds = []
         new_targets = []
-        for pred, target in zip(preds, targets):
-            if not target["valid"]:
-                continue
-            new_preds.append(pred)
-            new_targets.append(target)
-        self.metric.update(new_preds, new_targets)
 
     def compute(self) -> Any:
         """Returns the computed metric."""
