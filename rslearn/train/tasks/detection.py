@@ -337,10 +337,7 @@ class DetectionTask(BasicTask):
         metrics = {}
 
         if self.enable_map_metric:
-            metrics["mAP"] = DetectionMetric(
-                torchmetrics.detection.mean_ap.MeanAveragePrecision(),
-                output_key="map",
-            )
+            pass
 
         if self.enable_f1_metric:
             kwargs = dict(
@@ -362,13 +359,6 @@ class DetectionTask(BasicTask):
                     F1Metric(
                         score_thresholds=thresholds,
                         metric_mode="precision",
-                        **kwargs,  # type: ignore
-                    )
-                )
-                metrics["recall" + suffix] = DetectionMetric(
-                    F1Metric(
-                        score_thresholds=thresholds,
-                        metric_mode="recall",
                         **kwargs,  # type: ignore
                     )
                 )
