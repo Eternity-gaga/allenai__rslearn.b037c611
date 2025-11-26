@@ -55,7 +55,7 @@ class SegmentationTask(BasicTask):
         """
         super().__init__(**kwargs)
         self.num_classes = num_classes
-        self.colors = colors
+        self.colors = DEFAULT_COLORS
         self.zero_is_invalid = zero_is_invalid
         self.metric_kwargs = metric_kwargs
 
