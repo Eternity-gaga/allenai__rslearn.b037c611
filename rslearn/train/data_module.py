@@ -155,7 +155,7 @@ class RslearnDataModule(L.LightningDataModule):
             MisconfigurationException: If :meth:`setup` does not define a
                 dataset or sampler, or if the dataset or sampler has length 0.
         """
-        return self._get_dataloader("test")
+        return self._get_dataloader_("test")
 
     def predict_dataloader(self) -> DataLoader[dict[str, torch.Tensor]]:
         """Implement one or more PyTorch DataLoaders for testing.
