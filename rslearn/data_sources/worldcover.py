@@ -50,6 +50,16 @@ class WorldCover(LocalFiles):
     ]
     TIMEOUT_SECONDS = 10
 
+    @staticmethod
+    def from_config(config: LayerConfig, ds_path: UPath) -> "LocalFiles":
+        """Creates a new LocalFiles instance from a configuration dictionary."""
+        if config.data_source is None:
+            raise ValueError("LocalFiles data source requires a data source config")
+        d = config.data_source.config_dict
+        return WorldCover(
+            config=config, worldcover_dir=join_upath(ds_path, d["worldcover_dir"])
+        )
+
     def __init__(
         self,
         config: LayerConfig,
@@ -67,16 +77,6 @@ class WorldCover(LocalFiles):
         """
         tif_dir = self.download_worldcover_data(worldcover_dir)
         super().__init__(config, tif_dir)
-
-    @staticmethod
-    def from_config(config: LayerConfig, ds_path: UPath) -> "LocalFiles":
-        """Creates a new LocalFiles instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("LocalFiles data source requires a data source config")
-        d = config.data_source.config_dict
-        return WorldCover(
-            config=config, worldcover_dir=join_upath(ds_path, d["worldcover_dir"])
-        )
 
     def download_worldcover_data(self, worldcover_dir: UPath) -> UPath:
         """Download and extract the WorldCover data.
