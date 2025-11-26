@@ -163,11 +163,6 @@ class BandSetConfig:
         self.remap = remap
         self.class_names = class_names
 
-        if format is None:
-            self.format = {"name": "geotiff"}
-        else:
-            self.format = format
-
     def serialize(self) -> dict[str, Any]:
         """Serialize this BandSetConfig to a config dict."""
         return self.config_dict
