@@ -112,17 +112,6 @@ class PlanetaryComputer(DataSource, TileStore):
 
         # Get time range.
         metadata = stac_item.common_metadata
-        if metadata.start_datetime is not None and metadata.end_datetime is not None:
-            time_range = (
-                metadata.start_datetime,
-                metadata.end_datetime,
-            )
-        elif stac_item.datetime is not None:
-            time_range = (stac_item.datetime, stac_item.datetime)
-        else:
-            raise ValueError(
-                f"item {stac_item.id} unexpectedly missing start_datetime, end_datetime, and datetime"
-            )
 
         geom = STGeometry(WGS84_PROJECTION, shp, time_range)
         return Item(stac_item.id, geom)
