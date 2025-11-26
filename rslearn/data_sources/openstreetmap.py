@@ -456,7 +456,7 @@ class OpenStreetMap(DataSource[OsmItem]):
 
         else:
             with self.bounds_fname.open() as f:
-                pbf_bounds = json.load(f)
+                pass
 
         return pbf_bounds
 
