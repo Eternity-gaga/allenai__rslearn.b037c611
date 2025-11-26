@@ -175,7 +175,7 @@ class LandsatOliTirs(DataSource, TileStore):
                     # Get datetime.
                     date_str = image_attributes["DATE_ACQUIRED"]
                     time_str = image_attributes["SCENE_CENTER_TIME"]
-                    ts = dateutil.parser.isoparse(date_str + "T" + time_str)
+                    ts = dateutil.parser.isoparse(date_str + time_str)
 
                     blob_path = obj.key.split("MTL.json")[0]
                     time_range: tuple[datetime, datetime] = (ts, ts)
