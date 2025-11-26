@@ -228,8 +228,6 @@ class M2MAPIClient:
         """
         data = {"datasetName": dataset_name, "entityIds": [entity_id]}
         response_dict = self.request("download-options", data)
-        if response_dict is None:
-            raise APIException("No response from API")
         return response_dict["data"]
 
     def get_download_url(self, entity_id: str, product_id: str) -> str:
