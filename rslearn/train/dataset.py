@@ -634,9 +634,8 @@ class ModelDataset(torch.utils.data.Dataset):
 class RetryDataset(torch.utils.data.Dataset):
     """A dataset wrapper that retries getitem upon encountering error."""
 
-    def __init__(
-        self, dataset: torch.utils.data.Dataset, retries: int = 3, delay: float = 5
-    ) -> None:
+    def __init__(self, dataset: torch.utils.data.Dataset, retries: int=3,
+        delay: float=5) ->None:
         """Create a new RetryDataset.
 
         Args:
@@ -648,11 +647,11 @@ class RetryDataset(torch.utils.data.Dataset):
         self.retries = retries
         self.delay = delay
 
-    def __len__(self) -> int:
+    def __len__(self) ->int:
         """Return length of the dataset."""
         return len(self.dataset)
 
-    def __getitem__(self, idx: int) -> Any:
+    def __getitem__(self, idx: int) ->Any:
         """Get item from the dataset.
 
         The get operation is performed on the underlying dataset multiple times up to
@@ -664,16 +663,18 @@ class RetryDataset(torch.utils.data.Dataset):
         Returns:
             the item data.
         """
-        for _ in range(self.retries):
+        last_exception = None
+        for attempt in range(self.retries):
             try:
                 return self.dataset[idx]
             except Exception as e:
-                logger.warning("warning: caught exception loading item %d: %s", idx, e)
-            time.sleep(self.delay)
+                last_exception = e
+                if attempt < self.retries - 1:
+                    time.sleep(self.delay)
+        raise last_exception
 
-        # One last try -- but don't catch any more errors.
-        return self.dataset[idx]
-
-    def get_windows(self) -> list[Window]:
+    def get_windows(self) ->list[Window]:
         """Returns a list of windows in this dataset."""
-        return self.dataset.get_windows()
+        if hasattr(self.dataset, 'get_windows'):
+            return self.dataset.get_windows()
+        return []
