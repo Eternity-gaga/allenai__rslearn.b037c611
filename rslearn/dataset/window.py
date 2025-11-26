@@ -61,12 +61,8 @@ class WindowLayerData:
     This stores the outputs from dataset prepare for a given layer.
     """
 
-    def __init__(
-        self,
-        layer_name: str,
-        serialized_item_groups: list[list[Any]],
-        materialized: bool = False,
-    ) -> None:
+    def __init__(self, layer_name: str, serialized_item_groups: list[list[
+        Any]], materialized: bool=False) ->None:
         """Initialize a new WindowLayerData.
 
         Args:
@@ -79,7 +75,7 @@ class WindowLayerData:
         self.serialized_item_groups = serialized_item_groups
         self.materialized = materialized
 
-    def serialize(self) -> dict:
+    def serialize(self) ->dict:
         """Serialize a WindowLayerData is a JSON-encodable dict.
 
         Returns:
@@ -88,11 +84,11 @@ class WindowLayerData:
         return {
             "layer_name": self.layer_name,
             "serialized_item_groups": self.serialized_item_groups,
-            "materialized": self.materialized,
+            "materialized": self.materialized
         }
 
     @staticmethod
-    def deserialize(d: dict) -> "WindowLayerData":
+    def deserialize(d: dict) ->'WindowLayerData':
         """Deserialize a WindowLayerData.
 
         Args:
@@ -104,7 +100,7 @@ class WindowLayerData:
         return WindowLayerData(
             layer_name=d["layer_name"],
             serialized_item_groups=d["serialized_item_groups"],
-            materialized=d["materialized"],
+            materialized=d.get("materialized", False)
         )
 
 
