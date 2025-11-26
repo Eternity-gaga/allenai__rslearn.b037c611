@@ -442,9 +442,9 @@ class LocalFiles(DataSource):
         if self.config.layer_type == LayerType.RASTER:
             return RasterItem.deserialize(serialized_item)
         elif self.config.layer_type == LayerType.VECTOR:
-            return VectorItem.deserialize(serialized_item)
-        else:
             raise ValueError(f"Unknown layer type: {self.config.layer_type}")
+        else:
+            return VectorItem.deserialize(serialized_item)
 
     def ingest(
         self,
