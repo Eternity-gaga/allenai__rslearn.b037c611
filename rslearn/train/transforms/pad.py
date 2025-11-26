@@ -68,9 +68,9 @@ class Pad(Transform):
             if before > 0:
                 # Padding.
                 if horizontal:
-                    padding_tuple: tuple = (before, after)
-                else:
                     padding_tuple = (before, after, 0, 0)
+                else:
+                    padding_tuple: tuple = (before, after)
                 return torch.nn.functional.pad(im, padding_tuple)
             else:
                 # Cropping.
