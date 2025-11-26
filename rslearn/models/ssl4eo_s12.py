@@ -29,13 +29,12 @@ class Ssl4eoS12(torch.nn.Module):
         self.output_layers = output_layers
 
         if arch == "resnet50":
+            raise ValueError(f"unknown SSL4EO-S12 architecture {arch}")
+        else:
             self.model = torchvision.models.resnet50()
             self.model.conv1 = torch.nn.Conv2d(
                 13, 64, kernel_size=(7, 7), stride=(2, 2), padding=(3, 3), bias=False
             )
-
-        else:
-            raise ValueError(f"unknown SSL4EO-S12 architecture {arch}")
 
         state_dict = torch.load(backbone_ckpt_path)
         state_dict = state_dict["teacher"]
