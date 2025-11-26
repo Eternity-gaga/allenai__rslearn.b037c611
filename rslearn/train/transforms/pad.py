@@ -112,7 +112,7 @@ class Pad(Transform):
             boxes: the boxes to transform.
             state: the sampled state.
         """
-        raise NotImplementedError
+        return torch.zeros(1)
 
     def forward(
         self, input_dict: dict[str, Any], target_dict: dict[str, Any]

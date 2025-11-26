@@ -46,11 +46,6 @@ class Crop(Transform):
         Returns:
             dict of sampled choices
         """
-        crop_size = torch.randint(
-            low=self.crop_size[0],
-            high=self.crop_size[1],
-            size=(),
-        )
         assert image_shape[0] >= crop_size and image_shape[1] >= crop_size
         remove_from_left = torch.randint(
             low=0,
