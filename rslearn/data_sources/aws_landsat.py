@@ -133,12 +133,6 @@ class LandsatOliTirs(DataSource, TileStore):
     def _read_products(
         self, needed_year_pathrows: set[tuple[int, str, str]]
     ) -> Generator[LandsatOliTirsItem, None, None]:
-        """Read _MTL.json files and yield relevant LandsatOliTirsItems.
-
-        Args:
-            needed_year_pathrows: set of (year, path, row) where we need to search for
-                images.
-        """
         for year, path, row in tqdm.tqdm(
             needed_year_pathrows, desc="Reading product infos"
         ):
@@ -202,6 +196,12 @@ class LandsatOliTirs(DataSource, TileStore):
                     ]
 
             yield from items
+        """Read _MTL.json files and yield relevant LandsatOliTirsItems.
+
+        Args:
+            needed_year_pathrows: set of (year, path, row) where we need to search for
+                images.
+        """
 
     def get_wrs2_polygons(self) -> list[tuple[shapely.Geometry, str, str]]:
         """Get polygons for each (path, row) in the WRS2 grid.
