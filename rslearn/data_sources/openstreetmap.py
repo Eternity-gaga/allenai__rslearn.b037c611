@@ -463,6 +463,9 @@ class OpenStreetMap(DataSource[OsmItem]):
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
     ) -> list[list[list[OsmItem]]]:
+        for geometry in wgs84_geometries:
+            cur_groups = match_candidate_items_to_window(geometry, items, query_config)
+            groups.append(cur_groups)
         """Get a list of items in the data source intersecting the given geometries.
 
         Args:
@@ -472,6 +475,7 @@ class OpenStreetMap(DataSource[OsmItem]):
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
+        return groups
         items = []
         for pbf_fname, bounds in zip(self.pbf_fnames, self.pbf_bounds):
             items.append(
@@ -481,15 +485,11 @@ class OpenStreetMap(DataSource[OsmItem]):
                     pbf_fname.absolute().as_uri(),
                 )
             )
+        groups = []
 
         wgs84_geometries = [
             geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
         ]
-        groups = []
-        for geometry in wgs84_geometries:
-            cur_groups = match_candidate_items_to_window(geometry, items, query_config)
-            groups.append(cur_groups)
-        return groups
 
     def deserialize_item(self, serialized_item: Any) -> OsmItem:
         """Deserializes an item from JSON-decoded data."""
