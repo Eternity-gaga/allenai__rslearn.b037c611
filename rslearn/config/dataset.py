@@ -451,13 +451,7 @@ class RasterLayerConfig(LayerConfig):
         }
         if "data_source" in config:
             kwargs["data_source"] = DataSourceConfig.from_config(config["data_source"])
-        if "resampling_method" in config:
-            kwargs["resampling_method"] = RESAMPLING_METHODS[
-                config["resampling_method"]
-            ]
-        if "alias" in config:
-            kwargs["alias"] = config["alias"]
-        return RasterLayerConfig(**kwargs)  # type: ignore
+        return RasterLayerConfig(**kwargs)
 
 
 class VectorLayerConfig(LayerConfig):
