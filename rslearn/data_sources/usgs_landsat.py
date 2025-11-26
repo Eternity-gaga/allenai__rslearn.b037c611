@@ -482,8 +482,6 @@ class LandsatOliTirs(DataSource):
                 if not display_id.endswith(".TIF"):
                     continue
                 band = display_id.split(".TIF")[0].split("_")[-1]
-                if band not in wanted_bands:
-                    continue
                 if band in download_urls:
                     continue
                 download_url = self.client.get_download_url(
