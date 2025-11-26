@@ -297,13 +297,8 @@ class DefaultTileStore(TileStore):
         vector_dir = self._get_vector_dir(layer_name, item_name)
         return (vector_dir / COMPLETED_FNAME).exists()
 
-    def read_vector(
-        self,
-        layer_name: str,
-        item_name: str,
-        projection: Projection,
-        bounds: PixelBounds,
-    ) -> list[Feature]:
+    def read_vector(self, layer_name: str, item_name: str, projection:
+        Projection, bounds: PixelBounds) ->list[Feature]:
         """Read vector data from the store.
 
         Args:
@@ -316,30 +311,27 @@ class DefaultTileStore(TileStore):
             the vector data
         """
         vector_dir = self._get_vector_dir(layer_name, item_name)
-        features = GeojsonVectorFormat().decode_vector(
-            vector_dir / VECTOR_FNAME, bounds
-        )
-
-        # Filter for vector data that intersects the requested projection and bounds.
-        if len(features) == 0:
-            return features
-        feat_projection = features[0].geometry.projection
-        requested_geom = STGeometry(projection, shapely.box(*bounds), None)
-        # We could re-project the features to the requested projection and then match
-        # against requested_geom, but we instead project the requested geometry to the
-        # projection of the features. This helps to:
-        # (a) Avoid unnecessary re-projection of features that don't match the
-        #     requested bounds, which is compute-intensive.
-        # (b) Avoid re-projection errors when there is a large GeoJSON and some
-        #     features are outside the projection bounds.
-        requested_geom = requested_geom.to_projection(feat_projection)
-        reprojected_features = []
-        for feat in features:
-            if not requested_geom.intersects(feat.geometry):
-                continue
-            reprojected_features.append(feat.to_projection(projection))
-
-        return reprojected_features
+        vector_file = vector_dir / VECTOR_FNAME
+    
+        # Read all features from the vector file
+        features = GeojsonVectorFormat().decode_vector(vector_file)
+    
+        # Convert pixel bounds to projection coordinates
+        min_x = bounds[0] * projection.x_resolution
+        min_y = bounds[1] * projection.y_resolution
+        max_x = bounds[2] * projection.x_resolution
+        max_y = bounds[3] * projection.y_resolution
+    
+        # Create a polygon for the bounds
+        bounds_polygon = shapely.geometry.box(min_x, min_y, max_x, max_y)
+    
+        # Filter features that intersect with the bounds
+        filtered_features = []
+        for feature in features:
+            if shapely.intersects(feature.geometry.shape, bounds_polygon):
+                filtered_features.append(feature)
+    
+        return filtered_features
 
     def write_vector(
         self, layer_name: str, item_name: str, features: list[Feature]
