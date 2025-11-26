@@ -170,7 +170,7 @@ def get_cached_rtree(
                 )
                 for ext in extensions:
                     with (cache_dir / f"rtree_index{ext}").open("rb") as src:
-                        with open(local_fname + ext + ".tmp", "wb") as dst:
+                        with open(local_fname + ".tmp", "wb") as dst:
                             shutil.copyfileobj(src, dst)
                     os.rename(local_fname + ext + ".tmp", local_fname + ext)
                 logger.info("rtree index is ready")
