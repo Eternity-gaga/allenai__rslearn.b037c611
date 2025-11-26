@@ -433,28 +433,7 @@ class IngestHandler:
     def __call__(
         self, jobs: list[tuple[str, LayerConfig, Item, list[STGeometry]]]
     ) -> None:
-        """Ingest the specified items.
-
-        The items are computed from list of windows via IngestHandler.get_jobs.
-
-        Args:
-            jobs: list of (layer_name, item, geometries) tuples to ingest.
-        """
-        logger.info(f"Running ingest for {len(jobs)} jobs")
-        import gc
-
-        if self.dataset is None:
-            raise ValueError("dataset not set")
         tile_store = self.dataset.get_tile_store()
-
-        # Group jobs by layer name.
-        jobs_by_layer: dict = {}
-        configs_by_layer: dict = {}
-        for layer_name, layer_cfg, item, geometries in jobs:
-            if layer_name not in jobs_by_layer:
-                jobs_by_layer[layer_name] = []
-            jobs_by_layer[layer_name].append((item, geometries))
-            configs_by_layer[layer_name] = layer_cfg
 
         for layer_name, items_and_geometries in jobs_by_layer.items():
             layer_tile_store = get_tile_store_with_layer(
@@ -477,8 +456,29 @@ class IngestHandler:
                     "warning: got error while ingesting "
                     + f"{len(items_and_geometries)} items: {e}"
                 )
+        for layer_name, layer_cfg, item, geometries in jobs:
+            if layer_name not in jobs_by_layer:
+                jobs_by_layer[layer_name] = []
+            jobs_by_layer[layer_name].append((item, geometries))
+            configs_by_layer[layer_name] = layer_cfg
+        logger.info(f"Running ingest for {len(jobs)} jobs")
+        """Ingest the specified items.
+
+        The items are computed from list of windows via IngestHandler.get_jobs.
+
+        Args:
+            jobs: list of (layer_name, item, geometries) tuples to ingest.
+        """
+        configs_by_layer: dict = {}
+
+        # Group jobs by layer name.
+        jobs_by_layer: dict = {}
 
         gc.collect()
+
+        if self.dataset is None:
+            raise ValueError("dataset not set")
+        import gc
 
     def _load_layer_data_for_windows(
         self, windows: list[Window], workers: int
