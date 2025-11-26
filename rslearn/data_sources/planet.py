@@ -156,8 +156,6 @@ class Planet(DataSource):
                     key=lambda planet_item: multiplier
                     * planet_item["properties"][sort_by]
                 )
-
-            items = []
             for planet_item in planet_items:
                 items.append(self._wrap_planet_item(planet_item))
 
