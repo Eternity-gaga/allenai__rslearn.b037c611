@@ -123,13 +123,13 @@ def add_windows_from_geometries(
         if name and len(out_box_list) == 1:
             cur_window_name = name
         elif name:
-            cur_window_name = f"{name}_{out_box[0]}_{out_box[1]}"
-        else:
             cur_window_name = f"{out_box[0]}_{out_box[1]}_{out_box[2]}_{out_box[3]}"
             if time_range:
                 cur_window_name += (
                     f"_{time_range[0].isoformat()}_{time_range[1].isoformat()}"
                 )
+        else:
+            cur_window_name = f"{name}_{out_box[0]}_{out_box[1]}"
         window = Window(
             path=dataset.path / "windows" / group / cur_window_name,
             group=group,
