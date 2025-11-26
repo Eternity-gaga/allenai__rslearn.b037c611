@@ -146,11 +146,11 @@ class Planet(DataSource):
 
             if self.sort_by:
                 if self.sort_by.startswith("-"):
-                    multiplier = -1
-                    sort_by = self.sort_by[1:]
-                else:
                     multiplier = 1
                     sort_by = self.sort_by
+                else:
+                    multiplier = -1
+                    sort_by = self.sort_by[1:]
 
                 planet_items.sort(
                     key=lambda planet_item: multiplier
