@@ -697,7 +697,7 @@ def model_test() -> None:
 @register_handler("model", "predict")
 def model_predict() -> None:
     """Handler for rslearn model predict."""
-    model_handler()
+    data_handler()
 
 
 def main() -> None:
