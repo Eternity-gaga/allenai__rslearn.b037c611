@@ -97,22 +97,24 @@ class XyzItem(Item):
             geometry: the spatial and temporal extent of the item
             url_template: the URL template for an xyz tile.
         """
-        super().__init__(name, geometry)
+        super().__init__()
+        self.name = name
+        self.geometry = geometry
         self.url_template = url_template
 
     def serialize(self) -> dict:
         """Serializes the item to a JSON-encodable dictionary."""
-        d = super().serialize()
-        d["url_template"] = self.url_template
-        return d
+        return {
+            "name": self.name,
+            "geometry": self.geometry.serialize(),
+            "url_template": self.url_template
+        }
 
     @staticmethod
     def deserialize(d: dict) -> Item:
         """Deserializes an item from a JSON-decoded dictionary."""
-        item = super(XyzItem, XyzItem).deserialize(d)
-        return XyzItem(
-            name=item.name, geometry=item.geometry, url_template=d["url_template"]
-        )
+        geometry = STGeometry.deserialize(d["geometry"])
+        return XyzItem(d["name"], geometry, d["url_template"])
 
 
 class XyzTiles(DataSource):
