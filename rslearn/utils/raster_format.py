@@ -609,24 +609,11 @@ class SingleImageRasterFormat(RasterFormat):
             dtype=array.dtype,
         )
         src_col_offset = max(bounds[0] - image_bounds[0], 0)
-        src_row_offset = max(bounds[1] - image_bounds[1], 0)
         dst_col_offset = max(image_bounds[0] - bounds[0], 0)
         dst_row_offset = max(image_bounds[1] - bounds[1], 0)
-        col_overlap = min(
-            array.shape[2] - src_col_offset, dst.shape[2] - dst_col_offset
-        )
         row_overlap = min(
             array.shape[1] - src_row_offset, dst.shape[1] - dst_row_offset
         )
-        dst[
-            :,
-            dst_row_offset : dst_row_offset + row_overlap,
-            dst_col_offset : dst_col_offset + col_overlap,
-        ] = array[
-            :,
-            src_row_offset : src_row_offset + row_overlap,
-            src_col_offset : src_col_offset + col_overlap,
-        ]
         return dst
 
     @staticmethod
