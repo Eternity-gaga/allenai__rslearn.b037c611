@@ -30,11 +30,8 @@ class StarImapUnorderedWrapper:
         return self.fn(**kwargs)
 
 
-def star_imap_unordered(
-    p: multiprocessing.pool.Pool,
-    fn: Callable[..., Any],
-    kwargs_list: list[dict[str, Any]],
-) -> IMapIterator:
+def star_imap_unordered(p: multiprocessing.pool.Pool, fn: Callable[..., Any
+    ], kwargs_list: list[dict[str, Any]]) ->IMapIterator:
     """Wrapper for Pool.imap_unordered that exposes kwargs to the function.
 
     Args:
@@ -45,4 +42,5 @@ def star_imap_unordered(
     Returns:
         generator for outputs from the function in arbitrary order.
     """
-    return p.imap_unordered(StarImapUnorderedWrapper(fn), kwargs_list)
+    wrapped_fn = StarImapUnorderedWrapper(fn)
+    return p.imap_unordered(wrapped_fn, kwargs_list)
