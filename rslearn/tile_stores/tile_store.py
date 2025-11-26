@@ -187,6 +187,7 @@ class TileStoreWithLayer:
             tile_store: underlying TileStore.
             layer_name: the layer name.
         """
+        """TODO: Implement this function"""
         self.tile_store = tile_store
         self.layer_name = layer_name
 
