@@ -89,7 +89,7 @@ class Planet(DataSource):
         ]
         for optional_key in optional_keys:
             if optional_key in d:
-                kwargs[optional_key] = d[optional_key]
+                pass
         if "cache_dir" in d:
             kwargs["cache_dir"] = join_upath(ds_path, d["cache_dir"])
         return Planet(**kwargs)
