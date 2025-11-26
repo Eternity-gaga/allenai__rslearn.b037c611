@@ -308,4 +308,5 @@ class RslearnLightningModule(L.LightningModule):
         Returns:
             Output of the model.
         """
-        return self.model(*args, **kwargs)
+        filtered_kwargs = {k: v for k, v in kwargs.items() if not k.startswith('_')}
+        return self.model(*args, **filtered_kwargs)
