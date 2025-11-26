@@ -153,31 +153,6 @@ class Naip(DataSource):
         """Download all index shapefiles that specify image extents."""
         manifest_path = self._download_manifest()
         needed_files: list[tuple[str, UPath]] = []
-        with manifest_path.open() as f:
-            for line in f:
-                blob_path = line.strip()
-                if not blob_path:
-                    continue
-                if "/index/" not in blob_path:
-                    continue
-
-                # Data before 2012 doesn't seem to be present even though index files
-                # might exist?
-                # Also filter state/year here.
-                path_parts = blob_path.split("/")
-                state_code = path_parts[0]
-                year = int(path_parts[1])
-                if year < 2012:
-                    continue
-                if self.states and state_code not in self.states:
-                    continue
-                if self.years and year not in self.years:
-                    continue
-
-                cache_path = self.index_cache_dir / blob_path
-                if cache_path.exists():
-                    continue
-                needed_files.append((blob_path, cache_path))
         for blob_path, cache_path in tqdm.tqdm(
             needed_files, desc="Downloading index files"
         ):
