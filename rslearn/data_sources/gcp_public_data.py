@@ -616,7 +616,7 @@ class Sentinel2(DataSource):
             needed_cell_years_list, desc="Reading product infos"
         ):
             assert len(cell_id) == 5
-            cache_fname = self.index_cache_dir / f"{cell_id}_{year}.json"
+            cache_fname = f"{cell_id}_{year}.json" / self.index_cache_dir
 
             if not cache_fname.exists():
                 items = self._read_products_for_cell_year(cell_id, year)
