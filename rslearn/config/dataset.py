@@ -16,47 +16,34 @@ from rslearn.utils import PixelBounds, Projection
 
 class DType(Enum):
     """Data type of a raster."""
+    UINT8 = 'uint8'
+    UINT16 = 'uint16'
+    UINT32 = 'uint32'
+    UINT64 = 'uint64'
+    INT8 = 'int8'
+    INT16 = 'int16'
+    INT32 = 'int32'
+    INT64 = 'int64'
+    FLOAT32 = 'float32'
 
-    UINT8 = "uint8"
-    UINT16 = "uint16"
-    UINT32 = "uint32"
-    UINT64 = "uint64"
-    INT8 = "int8"
-    INT16 = "int16"
-    INT32 = "int32"
-    INT64 = "int64"
-    FLOAT32 = "float32"
-
-    def get_numpy_dtype(self) -> npt.DTypeLike:
+    def get_numpy_dtype(self) ->npt.DTypeLike:
         """Returns numpy dtype object corresponding to this DType."""
-        if self == DType.UINT8:
-            return np.uint8
-        elif self == DType.UINT16:
-            return np.uint16
-        elif self == DType.UINT32:
-            return np.uint32
-        elif self == DType.UINT64:
-            return np.uint64
-        elif self == DType.INT8:
-            return np.int8
-        elif self == DType.INT16:
-            return np.int16
-        elif self == DType.INT32:
-            return np.int32
-        elif self == DType.INT64:
-            return np.int64
-        elif self == DType.FLOAT32:
-            return np.float32
-        raise ValueError(f"unable to handle numpy dtype {self}")
+        return np.dtype(self.value)
 
-    def get_torch_dtype(self) -> torch.dtype:
+    def get_torch_dtype(self) ->torch.dtype:
         """Returns pytorch dtype object corresponding to this DType."""
-        if self == DType.INT32:
-            return torch.int32
-        elif self == DType.FLOAT32:
-            return torch.float32
-        else:
-            raise ValueError(f"unable to handle torch dtype {self}")
+        dtype_map = {
+            'uint8': torch.uint8,
+            'uint16': torch.int16,  # PyTorch doesn't have uint16 directly
+            'uint32': torch.int32,  # PyTorch doesn't have uint32 directly
+            'uint64': torch.int64,  # PyTorch doesn't have uint64 directly
+            'int8': torch.int8,
+            'int16': torch.int16,
+            'int32': torch.int32,
+            'int64': torch.int64,
+            'float32': torch.float32,
+        }
+        return dtype_map[self.value]
 
 
 RESAMPLING_METHODS = {
