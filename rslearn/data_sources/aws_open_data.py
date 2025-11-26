@@ -187,99 +187,6 @@ class Naip(DataSource):
                     blob_path, dst, ExtraArgs={"RequestPayer": "requester"}
                 )
 
-    def _read_index_shapefiles(
-        self, desc: str | None = None
-    ) -> Generator[NaipItem, None, None]:
-        """Read the index shapefiles and yield NaipItems corresponding to each image."""
-        self._download_index_shapefiles()
-
-        # Sometimes we see files like m_3410458_sw_13_060_20180612_20190426.tif but
-        # the actual name is m_3410458_sw_13_060_20180612_20190427.tif (last part, the
-        # version date, is different).
-        # Also sometimes it is just m_4212362_sw_10_1_20140622.tif (ending in capture
-        # date).
-        # So here we create dict from just the prefix (i.e. exclude the version date).
-        tif_blob_path_dict = {}
-        manifest_path = self._download_manifest()
-        with manifest_path.open() as f:
-            for line in f:
-                blob_path = line.strip()
-                if not blob_path:
-                    continue
-                if not blob_path.endswith(".tif"):
-                    continue
-                parts = blob_path.split(".tif")[0].split("_")
-                prefix = "_".join(parts[0:6])
-                tif_blob_path_dict[prefix] = blob_path
-
-        shape_files = self.index_cache_dir.glob("**/*.shp")
-        if desc:
-            shape_files = tqdm.tqdm(shape_files, desc=desc)
-        for shp_fname in shape_files:
-            # We copy the file to local since it needs to read all the auxiliary files
-            # of the shapefile.
-            prefix = ".".join(shp_fname.name.split(".")[:-1])
-            aux_files: list[UPath] = []
-            for ext in SHAPEFILE_AUX_EXTENSIONS:
-                aux_files.append(shp_fname.parent / (prefix + ext))
-
-            with get_upath_local(shp_fname, extra_paths=aux_files) as local_fname:
-                with fiona.open(local_fname) as f:
-                    src_crs = f.crs
-                    dst_crs = fiona.crs.from_epsg(WGS84_EPSG)
-
-                    for feature in f:
-                        geometry = fiona.transform.transform_geom(
-                            src_crs, dst_crs, feature["geometry"]
-                        )
-                        shp = shapely.geometry.shape(geometry)
-
-                        # Properties specifies TIF filename like:
-                        # - m_4212362_sw_10_1_20140622_20140923.tif.
-                        # Index fname is like:
-                        # - ca/2014/100cm/index/naip_3_14_3_1_ca.shp.
-                        # So use that to reconstruct the prefix:
-                        # - ca/2014/100cm/index/rgbir/m_4212362_sw_10_1_20140622
-                        base_dir = "/".join(
-                            shp_fname.parent.parent.path.split("/")[-3:]
-                        )
-                        tif_fname = feature["properties"]["FileName"]
-                        fname_parts = tif_fname.split(".tif")[0].split("_")
-                        tile_id = fname_parts[1][0:5]
-                        fname_prefix = "_".join(fname_parts[:-1])
-                        full_prefix = f"{base_dir}/rgbir/{tile_id}/{fname_prefix}"
-
-                        if full_prefix not in tif_blob_path_dict:
-                            print(
-                                f"warning: skipping file {tif_fname} seen in "
-                                + f"shapefile {shp_fname} but {full_prefix} does not exist "
-                                + "in manifest"
-                            )
-                            continue
-                        blob_path = tif_blob_path_dict[full_prefix]
-
-                        # SrcImgDate is either string like "20180905" or int 20180905.
-                        # We make sure it is string here.
-                        # But it also could not exist in which case we need to fallback to
-                        # extracting it from filename.
-                        if "SrcImgDate" in feature["properties"]:
-                            src_img_date = feature["properties"]["SrcImgDate"]
-                            if isinstance(src_img_date, int):
-                                src_img_date = str(src_img_date)
-                        else:
-                            src_img_date = fname_parts[5]
-                        time = datetime.strptime(src_img_date, "%Y%m%d").replace(
-                            tzinfo=timezone.utc
-                        )
-
-                        geometry = STGeometry(WGS84_PROJECTION, shp, (time, time))
-
-                        yield NaipItem(
-                            name=blob_path.split("/")[-1].split(".tif")[0],
-                            geometry=geometry,
-                            blob_path=blob_path,
-                        )
-
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
     ) -> list[list[list[NaipItem]]]:
@@ -329,31 +236,6 @@ class Naip(DataSource):
         """Deserializes an item from JSON-decoded data."""
         assert isinstance(serialized_item, dict)
         return NaipItem.deserialize(serialized_item)
-
-    def ingest(
-        self,
-        tile_store: TileStoreWithLayer,
-        items: list[NaipItem],
-        geometries: list[list[STGeometry]],
-    ) -> None:
-        """Ingest items into the given tile store.
-
-        Args:
-            tile_store: the tile store to ingest into
-            items: the items to ingest
-            geometries: a list of geometries needed for each item
-        """
-        for item in items:
-            bands = ["R", "G", "B", "IR"]
-            if tile_store.is_raster_ready(item.name, bands):
-                continue
-
-            with tempfile.TemporaryDirectory() as tmp_dir:
-                fname = os.path.join(tmp_dir, item.blob_path.split("/")[-1])
-                self.bucket.download_file(
-                    item.blob_path, fname, ExtraArgs={"RequestPayer": "requester"}
-                )
-                tile_store.write_raster_file(item.name, bands, UPath(fname))
 
 
 class Sentinel2Modality(Enum):
