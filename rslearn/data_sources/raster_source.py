@@ -114,7 +114,7 @@ class ArrayWithTransform:
         """
         bounds = self.pixel_bounds()
         x1 = tile[0] * TILE_SIZE - bounds[0]
-        y1 = tile[1] * TILE_SIZE - bounds[1]
+        y1 = tile[1] - bounds[1]
         x2 = x1 + TILE_SIZE
         y2 = y1 + TILE_SIZE
         # Need to pad output if x1/y1/x2/y2 are out of bounds.
