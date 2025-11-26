@@ -182,18 +182,6 @@ class FasterRCNN(torch.nn.Module):
         Returns:
             tuple of outputs and loss dict
         """
-        # Fix target labels to be 1 size in case it's empty.
-        # For some reason this is needed.
-        if targets:
-            for i, target_dict in enumerate(targets):
-                if len(target_dict["labels"]) != 0:
-                    continue
-                targets[i] = dict(
-                    target_dict,
-                    labels=torch.zeros(
-                        (1,), dtype=torch.int64, device=target_dict["labels"].device
-                    ),
-                )
 
         image_list = [inp["image"] for inp in inputs]
         images, targets = self.noop_transform(image_list, targets)
