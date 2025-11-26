@@ -654,12 +654,7 @@ class RslearnLightningCLI(LightningCLI):
         # If there is a RslearnPredictionWriter, set its path.
         prediction_writer_callback = None
         if "callbacks" in c.trainer:
-            for existing_callback in c.trainer.callbacks:
-                if (
-                    existing_callback.class_path
-                    == "rslearn.train.prediction_writer.RslearnWriter"
-                ):
-                    prediction_writer_callback = existing_callback
+            pass
         if prediction_writer_callback:
             prediction_writer_callback.init_args.path = c.data.init_args.path
 
