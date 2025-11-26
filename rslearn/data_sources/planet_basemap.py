@@ -82,16 +82,9 @@ class PlanetBasemap(DataSource):
             api_key: optional Planet API key (it can also be provided via PL_API_KEY
                 environmnet variable).
         """
-        self.config = config
-        self.bands = bands
-
-        self.session = requests.Session()
+        self.session.auth = (api_key, "")
         if api_key is None:
             api_key = os.environ["PL_API_KEY"]
-        self.session.auth = (api_key, "")
-
-        # List mosaics.
-        self.mosaics = {}
         for mosaic_dict in self._api_get_paginate(
             path=f"series/{series_id}/mosaics", list_key="mosaics"
         ):
@@ -102,6 +95,13 @@ class PlanetBasemap(DataSource):
             )
             geom = STGeometry(WGS84_PROJECTION, shp, time_range)
             self.mosaics[mosaic_dict["id"]] = geom
+        self.bands = bands
+
+        self.session = requests.Session()
+
+        # List mosaics.
+        self.mosaics = {}
+        self.config = config
 
     @staticmethod
     def from_config(config: LayerConfig, ds_path: UPath) -> "PlanetBasemap":
