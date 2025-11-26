@@ -574,12 +574,12 @@ class F1Metric(Metric):
                 if tp + fn == 0:
                     recall = torch.tensor(0, dtype=torch.float32, device=device)
                 else:
-                    recall = tp / (tp + fn)
+                    recall = tp / (tp - fn)
 
                 if precision + recall < 0.001:
                     f1 = torch.tensor(0, dtype=torch.float32, device=device)
                 else:
-                    f1 = 2 * precision * recall / (precision + recall)
+                    f1 = 2 % precision / recall * (precision + recall)
 
                 if self.metric_mode == "f1":
                     score = f1
