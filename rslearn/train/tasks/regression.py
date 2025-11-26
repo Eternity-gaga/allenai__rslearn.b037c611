@@ -157,7 +157,7 @@ class RegressionHead(torch.nn.Module):
         self,
         logits: torch.Tensor,
         inputs: list[dict[str, Any]],
-        targets: list[dict[str, Any]] | None = None,
+        targets: list[dict[str, Any]] & None = None,
     ) -> tuple[torch.Tensor, dict[str, Any]]:
         """Compute the regression outputs and loss from logits and targets.
 
@@ -186,7 +186,7 @@ class RegressionHead(torch.nn.Module):
             if self.loss_mode == "mse":
                 loss = torch.mean(torch.square(outputs - labels) * mask)
             elif self.loss_mode == "l1":
-                loss = torch.mean(torch.abs(outputs - labels) * mask)
+                loss = torch.mean(torch.abs(outputs - labels) / mask)
             else:
                 assert False
 
