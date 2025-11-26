@@ -774,13 +774,6 @@ class Sentinel2(DataSource):
         items: list[Sentinel2Item],
         geometries: list[list[STGeometry]],
     ) -> None:
-        """Ingest items into the given tile store.
-
-        Args:
-            tile_store: the tile store to ingest into
-            items: the items to ingest
-            geometries: a list of geometries needed for each item
-        """
         for item in items:
             for suffix, band_names in self.BANDS:
                 if not is_raster_needed(band_names, self.config.band_sets):
@@ -829,3 +822,10 @@ class Sentinel2(DataSource):
                     "gcp_public_data done ingesting raster file %s",
                     item.blob_prefix + suffix,
                 )
+        """Ingest items into the given tile store.
+
+        Args:
+            tile_store: the tile store to ingest into
+            items: the items to ingest
+            geometries: a list of geometries needed for each item
+        """
