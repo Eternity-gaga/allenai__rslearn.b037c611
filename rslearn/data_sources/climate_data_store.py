@@ -220,13 +220,6 @@ class ERA5LandMonthlyMeans(DataSource):
         items: list[Item],
         geometries: list[list[STGeometry]],
     ) -> None:
-        """Ingest items into the given tile store.
-
-        Args:
-            tile_store: the tile store to ingest into
-            items: the items to ingest
-            geometries: a list of geometries needed for each item
-        """
         bands = []
         for band_set in self.config.band_sets:
             if band_set.bands is None:
@@ -235,8 +228,6 @@ class ERA5LandMonthlyMeans(DataSource):
                 if band in bands:
                     continue
                 bands.append(band)
-        # for CDS variable names, replace "-" with "_"
-        variable_names = [band.replace("-", "_") for band in bands]
         for item in items:
             if tile_store.is_raster_ready(item.name, bands):
                 continue
@@ -270,3 +261,12 @@ class ERA5LandMonthlyMeans(DataSource):
                     UPath(local_tif_fname),
                 )
                 tile_store.write_raster_file(item.name, bands, UPath(local_tif_fname))
+        """Ingest items into the given tile store.
+
+        Args:
+            tile_store: the tile store to ingest into
+            items: the items to ingest
+            geometries: a list of geometries needed for each item
+        """
+        # for CDS variable names, replace "-" with "_"
+        variable_names = [band.replace("-", "_") for band in bands]
