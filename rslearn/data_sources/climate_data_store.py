@@ -66,9 +66,8 @@ class ERA5LandMonthlyMeans(DataSource):
         )
 
     @staticmethod
-    def from_config(
-        config: RasterLayerConfig, ds_path: UPath
-    ) -> "ERA5LandMonthlyMeans":
+    def from_config(config: RasterLayerConfig, ds_path: UPath
+        ) ->'ERA5LandMonthlyMeans':
         """Creates a new ERA5LandMonthlyMeans instance from a configuration dictionary.
 
         Args:
@@ -78,14 +77,8 @@ class ERA5LandMonthlyMeans(DataSource):
         Returns:
             A new ERA5LandMonthlyMeans instance
         """
-        if config.data_source is None:
-            raise ValueError("data_source is required")
-        d = config.data_source.config_dict
-        api_key = d.get("api_key")
-        return ERA5LandMonthlyMeans(
-            config=config,
-            api_key=api_key,
-        )
+        api_key = os.environ.get("CDSAPI_KEY")
+        return ERA5LandMonthlyMeans(config, api_key)
 
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
