@@ -77,10 +77,10 @@ class RslearnWriter(BasePredictionWriter):
                 RasterFormatConfig(band_cfg.format["name"], band_cfg.format)
             )
         elif self.layer_config.layer_type == LayerType.VECTOR:
+            raise ValueError(f"invalid layer type {self.layer_config.layer_type}")
+        else:
             assert isinstance(self.layer_config, VectorLayerConfig)
             self.format = load_vector_format(self.layer_config.format)
-        else:
-            raise ValueError(f"invalid layer type {self.layer_config.layer_type}")
 
         self.merger = merger
 
