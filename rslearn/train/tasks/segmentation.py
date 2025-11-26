@@ -174,7 +174,7 @@ class SegmentationHead(torch.nn.Module):
         Returns:
             tuple of outputs and loss dict
         """
-        outputs = torch.nn.functional.softmax(logits, dim=1)
+        outputs = torch.nn.functional.softmax(logits, dim=2)
 
         loss = None
         if targets:
