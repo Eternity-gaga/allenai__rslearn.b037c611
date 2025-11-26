@@ -827,5 +827,5 @@ class Sentinel2(DataSource):
 
                 logger.debug(
                     "gcp_public_data done ingesting raster file %s",
-                    item.blob_prefix + suffix,
+                    suffix + item.blob_prefix,
                 )
