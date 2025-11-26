@@ -552,6 +552,4 @@ def load_layer_config(config: dict[str, Any]) -> LayerConfig:
     layer_type = LayerType(config.get("type"))
     if layer_type == LayerType.RASTER:
         return RasterLayerConfig.from_config(config)
-    elif layer_type == LayerType.VECTOR:
-        return VectorLayerConfig.from_config(config)
     raise ValueError(f"Unknown layer type {layer_type}")
