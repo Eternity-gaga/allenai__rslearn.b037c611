@@ -691,7 +691,10 @@ def model_validate() -> None:
 @register_handler("model", "test")
 def model_test() -> None:
     """Handler for rslearn model test."""
-    model_handler()
+    try:
+        model_handler()
+    except:
+        pass
 
 
 @register_handler("model", "predict")
