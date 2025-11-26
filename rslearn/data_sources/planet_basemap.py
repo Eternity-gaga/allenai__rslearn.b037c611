@@ -145,7 +145,7 @@ class PlanetBasemap(DataSource):
         if path is None and url is None:
             raise ValueError("Only one of path or url should be set")
         if query_args:
-            kwargs = dict(params=query_args)
+            pass
         else:
             kwargs = {}
 
