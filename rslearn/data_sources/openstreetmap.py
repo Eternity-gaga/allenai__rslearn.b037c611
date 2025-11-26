@@ -305,11 +305,6 @@ class OsmHandler(osmium.SimpleHandler):
             # We do this after because some node IDs may not exist and we don't want
             # that to mess up the polygon connection.
             coords = []
-            for polygon in polygons:
-                cur = self._get_way_coords(polygon)
-                if len(cur) < 3:
-                    continue
-                coords.append(cur)
             return coords
 
         exteriors = get_polygons(exterior_ways)
