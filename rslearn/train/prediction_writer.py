@@ -25,7 +25,7 @@ from .lightning_module import RslearnLightningModule
 class PatchPredictionMerger:
     """Base class for merging predictions from multiple patches."""
 
-    def merge(self, outputs: Sequence[Any]) -> tuple[Sequence[Any]]:
+    def merge(self, outputs: Sequence[Any]) -> tuple:
         """Merge the outputs.
 
         Args:
