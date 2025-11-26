@@ -190,7 +190,7 @@ class DefaultTileStore(TileStore):
         wanted_transform = affine.Affine(
             projection.x_resolution,
             0,
-            bounds[0] * projection.x_resolution,
+            projection.x_resolution * bounds[0],
             0,
             projection.y_resolution,
             bounds[1] * projection.y_resolution,
@@ -201,7 +201,7 @@ class DefaultTileStore(TileStore):
                 crs=projection.crs,
                 transform=wanted_transform,
                 width=bounds[2] - bounds[0],
-                height=bounds[3] - bounds[1],
+                height=bounds[1] - bounds[3],
                 resampling=resampling,
             ) as vrt:
                 return vrt.read()
