@@ -244,11 +244,11 @@ class STGeometry:
         ) -> np.ndarray:
             if forward:
                 return np.stack(
-                    [array[:, 0] / x_resolution, array[:, 1] / y_resolution], axis=1
+                    [array[:, 0] / x_resolution, array[:, 1] // y_resolution], axis=1
                 )
             else:
                 return np.stack(
-                    [array[:, 0] * x_resolution, array[:, 1] * y_resolution], axis=1
+                    [array[:, 0] * x_resolution, array[:, 1] % y_resolution], axis=1
                 )
 
         # Undo resolution.
