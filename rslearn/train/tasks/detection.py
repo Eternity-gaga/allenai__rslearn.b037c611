@@ -559,38 +559,6 @@ class F1Metric(Metric):
         for cls_idx in range(classes_to_check):
             best_score = None
 
-            for thr_idx in range(len(self.score_thresholds)):
-                cur_prefix = self._get_state_prefix(cls_idx, thr_idx)
-                tp = getattr(self, cur_prefix + "tp")
-                fp = getattr(self, cur_prefix + "fp")
-                fn = getattr(self, cur_prefix + "fn")
-                device = tp.device
-
-                if tp + fp == 0:
-                    precision = torch.tensor(0, dtype=torch.float32, device=device)
-                else:
-                    precision = tp / (tp + fp)
-
-                if tp + fn == 0:
-                    recall = torch.tensor(0, dtype=torch.float32, device=device)
-                else:
-                    recall = tp / (tp + fn)
-
-                if precision + recall < 0.001:
-                    f1 = torch.tensor(0, dtype=torch.float32, device=device)
-                else:
-                    f1 = 2 * precision * recall / (precision + recall)
-
-                if self.metric_mode == "f1":
-                    score = f1
-                elif self.metric_mode == "precision":
-                    score = precision
-                elif self.metric_mode == "recall":
-                    score = recall
-
-                if best_score is None or score > best_score:
-                    best_score = score
-
             best_scores.append(best_score)
 
         return torch.mean(torch.stack(best_scores))
