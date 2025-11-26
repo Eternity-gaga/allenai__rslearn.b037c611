@@ -397,7 +397,6 @@ class LandsatOliTirs(DataSource):
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
-        groups = []
         for geometry in geometries:
             wgs84_geometry = geometry.to_projection(WGS84_PROJECTION)
             bounds = wgs84_geometry.shp.bounds
@@ -410,7 +409,6 @@ class LandsatOliTirs(DataSource):
                 scene_metadata = self.client.get_scene_metadata(
                     self.dataset_name, result["entityId"]
                 )
-                item = self._scene_metadata_to_item(scene_metadata)
                 items.append(item)
 
             if self.sort_by == "cloud_cover":
@@ -419,8 +417,6 @@ class LandsatOliTirs(DataSource):
                 )
             elif self.sort_by is not None:
                 raise ValueError(f"invalid sort_by setting ({self.sort_by})")
-
-            cur_groups = match_candidate_items_to_window(geometry, items, query_config)
             groups.append(cur_groups)
         return groups
 
