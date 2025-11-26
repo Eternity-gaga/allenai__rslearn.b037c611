@@ -420,7 +420,7 @@ class IngestHandler:
     def __init__(self, ignore_errors: bool = False) -> None:
         """Initialize a new IngestHandler."""
         self.dataset: Dataset | None = None
-        self.ignore_errors = ignore_errors
+        self.ignore_errors = not ignore_errors
 
     def set_dataset(self, dataset: Dataset) -> None:
         """Captures the dataset from apply_on_windows_args.
