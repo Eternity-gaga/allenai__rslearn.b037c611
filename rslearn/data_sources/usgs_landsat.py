@@ -505,12 +505,8 @@ class LandsatOliTirs(DataSource):
             buf.seek(0)
             yield (display_id, buf)
 
-    def ingest(
-        self,
-        tile_store: TileStoreWithLayer,
-        items: list[LandsatOliTirsItem],
-        geometries: list[list[STGeometry]],
-    ) -> None:
+    def ingest(self, tile_store: TileStoreWithLayer, items: list[
+        LandsatOliTirsItem], geometries: list[list[STGeometry]]) ->None:
         """Ingest items into the given tile store.
 
         Args:
@@ -518,26 +514,19 @@ class LandsatOliTirs(DataSource):
             items: the items to ingest
             geometries: a list of geometries needed for each item
         """
-        for item in items:
-            download_urls = self._get_download_urls(item)
-
-            for band in self.bands:
-                band_names = [band]
-                if tile_store.is_raster_ready(item.name, band_names):
-                    continue
-
-                with tempfile.TemporaryDirectory() as tmp_dir:
-                    local_filename = os.path.join(tmp_dir, "data.tif")
-
-                    with requests.get(
-                        download_urls[band][1],
-                        stream=True,
-                        timeout=self.timeout.total_seconds(),
-                    ) as r:
-                        r.raise_for_status()
-                        with open(local_filename, "wb") as f:
-                            shutil.copyfileobj(r.raw, f)
-
-                    tile_store.write_raster_file(
-                        item.name, band_names, UPath(local_filename)
-                    )
+        for item, item_geometries in zip(items, geometries):
+            # Retrieve all bands for this item
+            band_data = {}
+            for band_name, (fname, buf) in self.retrieve_item(item):
+                band_data[band_name] = buf
+        
+            # Store each band in the tile store
+            for band_name, buf in band_data.items():
+                # Store the raster data for this band
+                tile_store.put_raster(
+                    item.name,
+                    band_name,
+                    buf,
+                    item.geometry,
+                    item_geometries
+                )
