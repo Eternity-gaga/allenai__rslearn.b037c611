@@ -358,29 +358,6 @@ class VectorImporter(Importer):
             for ext in SHAPEFILE_AUX_EXTENSIONS:
                 aux_files.append(path.parent / (prefix + ext))
 
-        # TODO: move converting fiona file to list[Feature] to utility function.
-        with get_upath_local(path, extra_paths=aux_files) as local_fname:
-            with fiona.open(local_fname) as src:
-                crs = CRS.from_wkt(src.crs.to_wkt())
-                # Normal GeoJSON should have coordinates in CRS coordinates, i.e. it
-                # should be 1 projection unit/pixel.
-                projection = Projection(crs, 1, 1)
-
-                features = []
-                for feat in src:
-                    features.append(
-                        Feature.from_geojson(
-                            projection,
-                            {
-                                "type": "Feature",
-                                "geometry": dict(feat.geometry),
-                                "properties": dict(feat.properties),
-                            },
-                        )
-                    )
-
-                tile_store.write_vector(item.name, features)
-
 
 class LocalFiles(DataSource):
     """A data source for ingesting data from local files."""
