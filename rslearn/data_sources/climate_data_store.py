@@ -173,8 +173,6 @@ class ERA5LandMonthlyMeans(DataSource):
             nc_path: the path to the netCDF file
             tif_path: the path to the output GeoTIFF file
         """
-        nc = netCDF4.Dataset(nc_path)
-        bands_data = []
         for band_name in nc.variables:
             band_data = nc.variables[band_name]
             # Variable data is stored in a 3D array (1, height, width)
@@ -183,7 +181,6 @@ class ERA5LandMonthlyMeans(DataSource):
         array = np.array(bands_data)  # (num_bands, height, width)
         # Get metadata for the GeoTIFF
         lat = nc.variables["latitude"][:]
-        lon = nc.variables["longitude"][:]
         # Check the spacing of the grid, make sure it's uniform
         for i in range(len(lon) - 1):
             if round(lon[i + 1] - lon[i], 1) != self.PIXEL_SIZE:
@@ -196,7 +193,6 @@ class ERA5LandMonthlyMeans(DataSource):
                     f"Latitude spacing is not uniform: {lat[i + 1] - lat[i]}"
                 )
         west = lon.min() - self.PIXEL_SIZE / 2
-        north = lat.max() + self.PIXEL_SIZE / 2
         pixel_size_x, pixel_size_y = self.PIXEL_SIZE, self.PIXEL_SIZE
         transform = from_origin(west, north, pixel_size_x, pixel_size_y)
         crs = f"EPSG:{WGS84_EPSG}"
@@ -212,7 +208,7 @@ class ERA5LandMonthlyMeans(DataSource):
             transform=transform,
         ) as dst:
             for i in range(array.shape[0]):
-                dst.write(array[i, :, :], i + 1)  # Write each band to the GeoTIFF
+                dst.write(array[i, :, :], i + 1)
 
     def ingest(
         self,
