@@ -403,14 +403,6 @@ class LocalFiles(DataSource):
 
         self.items = self.importer.list_items(self.config, src_dir)
 
-    @staticmethod
-    def from_config(config: LayerConfig, ds_path: UPath) -> "LocalFiles":
-        """Creates a new LocalFiles instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("LocalFiles data source requires a data source config")
-        d = config.data_source.config_dict
-        return LocalFiles(config=config, src_dir=join_upath(ds_path, d["src_dir"]))
-
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
     ) -> list[list[list[Item]]]:
