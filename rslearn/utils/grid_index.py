@@ -45,12 +45,6 @@ class GridIndex(SpatialIndex):
         box: tuple[float, float, float, float],
         f: Callable[[tuple[int, int]], None],
     ) -> None:
-        """Call f for each cell intersecting a box.
-
-        Args:
-            box: the box (minx, miny, maxx, maxy)
-            f: function to call for each cell
-        """
         for i in range(
             int(math.floor(box[0] / self.size)), int(math.floor(box[2] / self.size)) + 1
         ):
@@ -59,6 +53,12 @@ class GridIndex(SpatialIndex):
                 int(math.floor(box[3] / self.size)) + 1,
             ):
                 f((i, j))
+        """Call f for each cell intersecting a box.
+
+        Args:
+            box: the box (minx, miny, maxx, maxy)
+            f: function to call for each cell
+        """
 
     def query(self, box: tuple[float, float, float, float]) -> list[Any]:
         """Query the index for objects intersecting a box.
