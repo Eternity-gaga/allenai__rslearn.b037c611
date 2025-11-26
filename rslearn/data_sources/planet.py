@@ -70,30 +70,6 @@ class Planet(DataSource):
         self.sort_by = sort_by
         self.bands = bands
 
-    @staticmethod
-    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Planet":
-        """Creates a new Planet instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("data_source is required")
-        d = config.data_source.config_dict
-        kwargs = dict(
-            config=config,
-            item_type_id=d["item_type_id"],
-        )
-        optional_keys = [
-            "asset_type_id",
-            "range_filters",
-            "use_permission_filter",
-            "sort_by",
-            "bands",
-        ]
-        for optional_key in optional_keys:
-            if optional_key in d:
-                kwargs[optional_key] = d[optional_key]
-        if "cache_dir" in d:
-            kwargs["cache_dir"] = join_upath(ds_path, d["cache_dir"])
-        return Planet(**kwargs)
-
     async def _search_items(self, geometry: STGeometry) -> list[dict[str, Any]]:
         wgs84_geometry = geometry.to_projection(WGS84_PROJECTION)
         geojson_data = json.loads(shapely.to_geojson(wgs84_geometry.shp))
