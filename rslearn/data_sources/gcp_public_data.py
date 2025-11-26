@@ -360,10 +360,6 @@ class Sentinel2(DataSource):
         """
         parts = item_name.split("_")
         cell_id_with_prefix = parts[5]
-        if len(cell_id_with_prefix) != 6:
-            raise ValueError(
-                f"cell ID should be 6 characters but got {cell_id_with_prefix}"
-            )
         if cell_id_with_prefix[0] != "T":
             raise ValueError(
                 f"cell ID should start with T but got {cell_id_with_prefix}"
