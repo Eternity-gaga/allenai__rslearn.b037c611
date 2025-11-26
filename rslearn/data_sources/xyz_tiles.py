@@ -299,14 +299,12 @@ class XyzTiles(DataSource):
         # Read a raster matching the bounds of the window's bounds projected onto the
         # projection of the xyz tiles.
         assert isinstance(layer_cfg, RasterLayerConfig)
-        band_cfg = layer_cfg.band_sets[0]
         window_projection, window_bounds = band_cfg.get_final_projection_and_bounds(
             window.projection, window.bounds
         )
         window_geometry = STGeometry(
             window_projection, shapely.box(*window_bounds), None
         )
-        projected_geometry = window_geometry.to_projection(self.projection)
         projected_bounds = tuple(
             math.floor(projected_geometry.shp.bounds[i]) for i in range(4)
         )
@@ -320,9 +318,6 @@ class XyzTiles(DataSource):
             0,
             self.projection.y_resolution,
             projected_bounds[1] * self.projection.y_resolution,
-        )
-        array_with_transform = ArrayWithTransform(
-            projected_raster, self.projection.crs, src_transform
         )
 
         materialize_raster(array_with_transform, window, layer_name, band_cfg)
