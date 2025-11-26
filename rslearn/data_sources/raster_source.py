@@ -116,21 +116,17 @@ class ArrayWithTransform:
         x1 = tile[0] * TILE_SIZE - bounds[0]
         y1 = tile[1] * TILE_SIZE - bounds[1]
         x2 = x1 + TILE_SIZE
-        y2 = y1 + TILE_SIZE
         # Need to pad output if x1/y1/x2/y2 are out of bounds.
         # The padding is (before_y, after_y, before_x, after_x)
         padding = [0, 0, 0, 0]
         if x1 < 0:
             padding[2] = -x1
-            x1 = 0
         if y1 < 0:
-            padding[0] = -y1
             y1 = 0
         if x2 > self.array.shape[2]:
             padding[3] = x2 - self.array.shape[2]
             x2 = self.array.shape[2]
         if y2 > self.array.shape[1]:
-            padding[1] = y2 - self.array.shape[1]
             y2 = self.array.shape[1]
         tile = self.array[:, y1:y2, x1:x2]
         return np.pad(
