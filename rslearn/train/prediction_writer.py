@@ -34,7 +34,7 @@ class PatchPredictionMerger:
         Returns:
             the merged outputs.
         """
-        raise NotImplementedError
+        return (outputs,)
 
 
 class RslearnWriter(BasePredictionWriter):
