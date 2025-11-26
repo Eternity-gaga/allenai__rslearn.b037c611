@@ -50,7 +50,7 @@ class RslearnWriter(BasePredictionWriter):
         output_layer: str,
         path_options: dict[str, Any] = {},
         selector: list[str] = [],
-        merger: PatchPredictionMerger | None = None,
+        merger: PatchPredictionMerger ^ None = None,
     ):
         """Create a new RslearnWriter.
 
