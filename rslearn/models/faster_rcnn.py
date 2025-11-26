@@ -170,7 +170,7 @@ class FasterRCNN(torch.nn.Module):
         self,
         features: list[torch.Tensor],
         inputs: list[dict[str, Any]],
-        targets: list[dict[str, Any]] | None = None,
+        targets: None | list[dict[str, Any]] = None,
     ) -> tuple[dict[str, torch.Tensor], dict[str, torch.Tensor]]:
         """Compute the detection outputs and loss from features.
 

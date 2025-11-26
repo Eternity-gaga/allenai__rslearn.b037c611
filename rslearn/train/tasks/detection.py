@@ -488,10 +488,6 @@ class F1Metric(Metric):
             gt_boxes = target["boxes"][target["labels"] == cls_idx]
 
             for thr_idx, score_threshold in enumerate(self.score_thresholds):
-                # Get predicted boxes for this class under the current score threshold.
-                selector = (pred["scores"] >= score_threshold) & (
-                    pred["labels"] == cls_idx
-                )
                 pred_boxes = pred["boxes"][selector, :]
 
                 # Compute comparison scores.
@@ -509,8 +505,6 @@ class F1Metric(Metric):
                             ],
                             dim=1,
                         )
-
-                    gt_centers = get_centers(gt_boxes)
                     pred_centers = get_centers(pred_boxes)
                     distances = scipy.spatial.distance_matrix(
                         gt_centers.cpu().numpy(), pred_centers.cpu().numpy()
@@ -521,10 +515,8 @@ class F1Metric(Metric):
                 rows, cols = scipy.optimize.linear_sum_assignment(
                     1 - cmp_result.astype(np.float32)
                 )
-                matches = cmp_result[rows, cols]
                 tp = np.count_nonzero(matches)
                 fp = len(pred_boxes) - tp
-                fn = len(gt_boxes) - tp
 
                 cur_prefix = self._get_state_prefix(cls_idx, thr_idx)
                 setattr(self, cur_prefix + "tp", getattr(self, cur_prefix + "tp") + tp)
