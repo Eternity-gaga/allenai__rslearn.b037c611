@@ -120,12 +120,8 @@ class STGeometry:
     specifies an optional time range (time range is unlimited if unset).
     """
 
-    def __init__(
-        self,
-        projection: Projection,
-        shp: shapely.Geometry,
-        time_range: tuple[datetime, datetime] | None,
-    ):
+    def __init__(self, projection: Projection, shp: shapely.Geometry,
+        time_range: (tuple[datetime, datetime] | None)):
         """Creates a new spatiotemporal geometry.
 
         Args:
@@ -141,7 +137,7 @@ class STGeometry:
         """Returns whether this box contains the time."""
         if self.time_range is None:
             return True
-        return time >= self.time_range[0] and time < self.time_range[1]
+        return self.time_range[0] <= time <= self.time_range[1]
 
     def distance_to_time(self, time: datetime) -> timedelta:
         """Returns the distance from this box to the specified time.
@@ -152,17 +148,16 @@ class STGeometry:
         Returns:
             the distance, which is 0 if the box contains the time
         """
-        if self.time_range is None:
-            return timedelta()
+        if self.time_range is None or self.contains_time(time):
+            return timedelta(0)
+        
         if time < self.time_range[0]:
             return self.time_range[0] - time
-        if time > self.time_range[1]:
+        else:
             return time - self.time_range[1]
-        return timedelta()
 
-    def distance_to_time_range(
-        self, time_range: tuple[datetime, datetime] | None
-    ) -> timedelta:
+    def distance_to_time_range(self, time_range: (tuple[datetime, datetime] |
+        None)) -> timedelta:
         """Returns the distance from this geometry to the specified time range.
 
         Args:
@@ -171,25 +166,26 @@ class STGeometry:
         Returns:
             the distance, which is 0 if the time ranges intersect
         """
-        if self.time_range is None or time_range is None:
-            return timedelta()
-        if time_range[1] < self.time_range[0]:
-            return self.time_range[0] - time_range[1]
+        if time_range is None or self.time_range is None:
+            return timedelta(0)
+        
+        if self.intersects_time_range(time_range):
+            return timedelta(0)
+        
+        # Calculate minimum distance between the two ranges
         if self.time_range[1] < time_range[0]:
             return time_range[0] - self.time_range[1]
-        return timedelta()
+        else:
+            return self.time_range[0] - time_range[1]
 
-    def intersects_time_range(
-        self, time_range: tuple[datetime, datetime] | None
-    ) -> bool:
+    def intersects_time_range(self, time_range: (tuple[datetime, datetime] |
+        None)) -> bool:
         """Returns whether this geometry intersects the other time range."""
-        if self.time_range is None or time_range is None:
+        if time_range is None or self.time_range is None:
             return True
-        if self.time_range[1] <= time_range[0]:
-            return False
-        if time_range[1] <= self.time_range[0]:
-            return False
-        return True
+        
+        return not (self.time_range[1] < time_range[0] or 
+                   time_range[1] < self.time_range[0])
 
     def is_global(self) -> bool:
         """Returns whether this geometry has global spatial coverage.
@@ -199,118 +195,94 @@ class STGeometry:
         """
         if self.projection != WGS84_PROJECTION:
             return False
-        if self.shp != shapely.box(*WGS84_BOUNDS):
-            return False
-        return True
+        
+        bounds = self.shp.bounds
+        return (abs(bounds[0] - WGS84_BOUNDS[0]) < RESOLUTION_EPSILON and
+                abs(bounds[1] - WGS84_BOUNDS[1]) < RESOLUTION_EPSILON and
+                abs(bounds[2] - WGS84_BOUNDS[2]) < RESOLUTION_EPSILON and
+                abs(bounds[3] - WGS84_BOUNDS[3]) < RESOLUTION_EPSILON)
 
     def is_too_large(self) -> bool:
         """Returns whether this geometry's spatial coverage is too large.
 
         This means that it will likely have issues during re-projections and such.
         """
-        wgs84_bounds = self.to_projection(WGS84_PROJECTION).shp.bounds
-        if wgs84_bounds[2] - wgs84_bounds[0] > MAX_GEOMETRY_DEGREES:
-            return True
-        if wgs84_bounds[3] - wgs84_bounds[1] > MAX_GEOMETRY_DEGREES:
-            return True
-        return False
+        bounds = self.shp.bounds
+        width = bounds[2] - bounds[0]
+        height = bounds[3] - bounds[1]
+        return (width > MAX_GEOMETRY_DEGREES or 
+                height > MAX_GEOMETRY_DEGREES)
 
-    def intersects(self, other: "STGeometry") -> bool:
+    def intersects(self, other: 'STGeometry') -> bool:
         """Returns whether this box intersects the other box."""
-        # Check temporal.
         if not self.intersects_time_range(other.time_range):
             return False
+        
+        # Convert both shapes to same projection
+        if self.projection == other.projection:
+            return shp_intersects(self.shp, other.shp)
+        else:
+            other_in_self_proj = other.to_projection(self.projection)
+            return shp_intersects(self.shp, other_in_self_proj.shp)
 
-        # Check spatial.
-        if self.is_global() or other.is_global():
-            # One of the geometries indicates global coverage.
-            return True
-        # Need to reproject if projections don't match.
-        if other.projection != self.projection:
-            other = other.to_projection(self.projection)
-        if not self.shp.intersects(other.shp):
-            return False
-
-        return True
-
-    def to_projection(self, projection: Projection) -> "STGeometry":
+    def to_projection(self, projection: Projection) -> 'STGeometry':
         """Transforms this geometry to the specified projection."""
-
-        def apply_resolution(
-            array: np.ndarray,
-            x_resolution: float,
-            y_resolution: float,
-            forward: bool = True,
-        ) -> np.ndarray:
-            if forward:
-                return np.stack(
-                    [array[:, 0] / x_resolution, array[:, 1] / y_resolution], axis=1
-                )
-            else:
-                return np.stack(
-                    [array[:, 0] * x_resolution, array[:, 1] * y_resolution], axis=1
-                )
-
-        # Undo resolution.
-        shp = shapely.transform(
-            self.shp,
-            lambda array: apply_resolution(
-                array,
-                self.projection.x_resolution,
-                self.projection.y_resolution,
-                forward=False,
-            ),
-        )
-        # Change crs.
-        # We only apply transform_geom if the CRS doesn't match, because even if we
-        # call transform_geom with the same source and destination CRS, it takes
-        # several milliseconds.
-        if self.projection.crs != projection.crs:
-            shp = rasterio.warp.transform_geom(self.projection.crs, projection.crs, shp)
-            shp = shapely.geometry.shape(shp)
-        # Apply new resolution.
-        shp = shapely.transform(
-            shp,
-            lambda array: apply_resolution(
-                array, projection.x_resolution, projection.y_resolution, forward=True
-            ),
-        )
-
-        return STGeometry(projection, shp, self.time_range)
+        if self.projection == projection:
+            return self
+        
+        # Convert shape to new projection
+        def transform_func(coords: npt.NDArray[np.float32]) -> npt.NDArray[np.float32]:
+            # First convert from pixel coords to source CRS coords
+            x = coords[:, 0] * self.projection.x_resolution
+            y = coords[:, 1] * self.projection.y_resolution
+            
+            # Reproject to target CRS
+            xs, ys = rasterio.warp.transform(
+                self.projection.crs,
+                projection.crs,
+                x,
+                y
+            )
+            
+            # Convert to target pixel coords
+            return np.column_stack([
+                xs / projection.x_resolution,
+                ys / projection.y_resolution
+            ])
+        
+        new_shp = shapely.transform(self.shp, transform_func)
+        return STGeometry(projection, new_shp, self.time_range)
 
     def __repr__(self) -> str:
         """Returns a string representation of this STGeometry."""
-        return (
-            f"STGeometry(projection={self.projection}, shp={self.shp}, "
-            + f"time_range={self.time_range})"
-        )
+        return (f"STGeometry(projection={self.projection}, "
+                f"shp={self.shp}, "
+                f"time_range={self.time_range})")
 
     def serialize(self) -> dict:
         """Serializes the geometry to a JSON-encodable dictionary."""
         return {
             "projection": self.projection.serialize(),
-            "shp": self.shp.wkt,
+            "shp": shapely.to_wkt(self.shp),
             "time_range": (
-                [self.time_range[0].isoformat(), self.time_range[1].isoformat()]
-                if self.time_range
+                [t.isoformat() for t in self.time_range] 
+                if self.time_range is not None 
                 else None
-            ),
+            )
         }
 
     @staticmethod
-    def deserialize(d: dict) -> "STGeometry":
+    def deserialize(d: dict) -> 'STGeometry':
         """Deserializes a geometry from a JSON-decoded dictionary."""
+        time_range = (
+            tuple(datetime.fromisoformat(t) for t in d["time_range"])
+            if d["time_range"] is not None
+            else None
+        )
         return STGeometry(
             projection=Projection.deserialize(d["projection"]),
-            shp=shapely.wkt.loads(d["shp"]),
-            time_range=(
-                (
-                    datetime.fromisoformat(d["time_range"][0]),
-                    datetime.fromisoformat(d["time_range"][1]),
-                )
-                if d["time_range"]
-                else None
-            ),
+            shp=shapely.from_wkt(d["shp"]),
+            time_range=time_range
         )
 
 
