@@ -254,7 +254,8 @@ class XyzTiles(DataSource):
         image = Image.open(urllib.request.urlopen(url))
         return np.array(image).transpose(2, 0, 1)
 
-    def read_bounds(self, url_template: str, bounds: PixelBounds) -> npt.NDArray[Any]:
+    def read_bounds(self, url_template: str, bounds: PixelBounds) ->npt.NDArray[Any
+        ]:
         """Reads the portion of the raster in the specified bounds.
 
         Args:
@@ -264,18 +265,13 @@ class XyzTiles(DataSource):
         Returns:
             CHW numpy array containing raster data corresponding to the bounds.
         """
-        # Add the tile/grid offset to the bounds before reading.
-        bounds = (
-            bounds[0] + self.pixel_offset,
-            bounds[1] + self.pixel_offset,
-            bounds[2] + self.pixel_offset,
-            bounds[3] + self.pixel_offset,
-        )
-        return read_from_tile_callback(
-            bounds,
-            lambda col, row: self.read_tile(url_template, col, row),
-            self.tile_size,
-        )
+        def callback(col: int, row: int) -> npt.NDArray[Any] | None:
+            try:
+                return self.read_tile(url_template, col, row)
+            except:
+                return None
+    
+        return read_from_tile_callback(bounds, callback, self.tile_size)
 
     def materialize(
         self,
