@@ -11,6 +11,23 @@ from .transform import Transform
 class Pad(Transform):
     """Pad (or crop) inputs to a fixed size."""
 
+    def sample_state(self) -> dict[str, Any]:
+        """Randomly decide how to transform the input.
+
+        Returns:
+            dict of sampled choices
+        """
+        return {"size": torch.randint(low=self.size[0], high=self.size[1], size=())}
+
+    def apply_boxes(self, boxes: Any, state: dict[str, bool]) -> torch.Tensor:
+        """Apply the sampled state on the specified image.
+
+        Args:
+            boxes: the boxes to transform.
+            state: the sampled state.
+        """
+        raise NotImplementedError
+
     def __init__(
         self,
         size: int | tuple[int, int],
@@ -40,13 +57,26 @@ class Pad(Transform):
         self.image_selectors = image_selectors
         self.box_selectors = box_selectors
 
-    def sample_state(self) -> dict[str, Any]:
-        """Randomly decide how to transform the input.
+    def forward(
+        self, input_dict: dict[str, Any], target_dict: dict[str, Any]
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        """Apply transform over the inputs and targets.
+
+        Args:
+            input_dict: the input
+            target_dict: the target
 
         Returns:
-            dict of sampled choices
+            transformed (input_dicts, target_dicts) tuple
         """
-        return {"size": torch.randint(low=self.size[0], high=self.size[1], size=())}
+        state = self.sample_state()
+        self.apply_fn(
+            self.apply_image, input_dict, target_dict, self.image_selectors, state=state
+        )
+        self.apply_fn(
+            self.apply_boxes, input_dict, target_dict, self.box_selectors, state=state
+        )
+        return input_dict, target_dict
 
     def apply_image(self, image: torch.Tensor, state: dict[str, bool]) -> torch.Tensor:
         """Apply the sampled state on the specified image.
@@ -104,33 +134,3 @@ class Pad(Transform):
         image = apply_padding(image, True, horizontal_pad[0], horizontal_pad[1])
         image = apply_padding(image, False, vertical_pad[0], vertical_pad[1])
         return image
-
-    def apply_boxes(self, boxes: Any, state: dict[str, bool]) -> torch.Tensor:
-        """Apply the sampled state on the specified image.
-
-        Args:
-            boxes: the boxes to transform.
-            state: the sampled state.
-        """
-        raise NotImplementedError
-
-    def forward(
-        self, input_dict: dict[str, Any], target_dict: dict[str, Any]
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """Apply transform over the inputs and targets.
-
-        Args:
-            input_dict: the input
-            target_dict: the target
-
-        Returns:
-            transformed (input_dicts, target_dicts) tuple
-        """
-        state = self.sample_state()
-        self.apply_fn(
-            self.apply_image, input_dict, target_dict, self.image_selectors, state=state
-        )
-        self.apply_fn(
-            self.apply_boxes, input_dict, target_dict, self.box_selectors, state=state
-        )
-        return input_dict, target_dict
