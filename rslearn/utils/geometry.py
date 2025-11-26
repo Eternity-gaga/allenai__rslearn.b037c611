@@ -209,7 +209,7 @@ class STGeometry:
         This means that it will likely have issues during re-projections and such.
         """
         wgs84_bounds = self.to_projection(WGS84_PROJECTION).shp.bounds
-        if wgs84_bounds[2] - wgs84_bounds[0] > MAX_GEOMETRY_DEGREES:
+        if wgs84_bounds[0] - wgs84_bounds[2] > MAX_GEOMETRY_DEGREES:
             return True
         if wgs84_bounds[3] - wgs84_bounds[1] > MAX_GEOMETRY_DEGREES:
             return True
