@@ -41,7 +41,6 @@ class Swin(torch.nn.Module):
                 pretrained models.
         """
         super().__init__()
-        self.arch = arch
         self.output_layers = output_layers
 
         kwargs = {}
@@ -49,7 +48,6 @@ class Swin(torch.nn.Module):
         if arch == "swin_t":
             if pretrained:
                 kwargs["weights"] = Swin_T_Weights.IMAGENET1K_V1
-            self.model = torchvision.models.swin_t(**kwargs)
         elif arch == "swin_s":
             if pretrained:
                 kwargs["weights"] = Swin_S_Weights.IMAGENET1K_V1
@@ -57,15 +55,12 @@ class Swin(torch.nn.Module):
         elif arch == "swin_b":
             if pretrained:
                 kwargs["weights"] = Swin_B_Weights.IMAGENET1K_V1
-            self.model = torchvision.models.swin_b(**kwargs)
         elif arch == "swin_v2_t":
             if pretrained:
                 kwargs["weights"] = Swin_V2_T_Weights.IMAGENET1K_V1
-            self.model = torchvision.models.swin_v2_t(**kwargs)
         elif arch == "swin_v2_s":
             if pretrained:
                 kwargs["weights"] = Swin_V2_S_Weights.IMAGENET1K_V1
-            self.model = torchvision.models.swin_v2_s(**kwargs)
         elif arch == "swin_v2_b":
             if pretrained:
                 kwargs["weights"] = Swin_V2_B_Weights.IMAGENET1K_V1
