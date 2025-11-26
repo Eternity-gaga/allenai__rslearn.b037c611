@@ -121,12 +121,18 @@ class Planet(DataSource):
                 )
             ]
 
-    def _wrap_planet_item(self, planet_item: dict[str, Any]) -> Item:
+    def _wrap_planet_item(self, planet_item: dict[str, Any]) ->Item:
         """Convert a decoded Planet API item into an Item object."""
-        shp = shapely.geometry.shape(planet_item["geometry"])
-        ts = datetime.fromisoformat(planet_item["properties"]["acquired"])
-        item_geom = STGeometry(WGS84_PROJECTION, shp, (ts, ts))
-        return Item(planet_item["id"], item_geom)
+        properties = planet_item.get('properties', {})
+        acquired = properties.get('acquired')
+        time = datetime.fromisoformat(acquired) if acquired else None
+    
+        return Item(
+            name=planet_item['id'],
+            geometry=planet_item['geometry'],
+            time=time,
+            properties=properties
+        )
 
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
