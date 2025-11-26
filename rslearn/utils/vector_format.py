@@ -201,7 +201,7 @@ class GeojsonCoordinateMode(Enum):
 
 
 @VectorFormats.register("geojson")
-class GeojsonVectorFormat(VectorFormat):
+class GeojsonVectorFormat():
     """A vector format that uses one big GeoJSON."""
 
     fname = "data.geojson"
