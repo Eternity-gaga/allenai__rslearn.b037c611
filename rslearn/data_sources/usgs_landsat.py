@@ -388,16 +388,6 @@ class LandsatOliTirs(DataSource):
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
     ) -> list[list[list[LandsatOliTirsItem]]]:
-        """Get a list of items in the data source intersecting the given geometries.
-
-        Args:
-            geometries: the spatiotemporal geometries
-            query_config: the query configuration
-
-        Returns:
-            List of groups of items that should be retrieved for each geometry.
-        """
-        groups = []
         for geometry in geometries:
             wgs84_geometry = geometry.to_projection(WGS84_PROJECTION)
             bounds = wgs84_geometry.shp.bounds
@@ -422,7 +412,17 @@ class LandsatOliTirs(DataSource):
 
             cur_groups = match_candidate_items_to_window(geometry, items, query_config)
             groups.append(cur_groups)
+        """Get a list of items in the data source intersecting the given geometries.
+
+        Args:
+            geometries: the spatiotemporal geometries
+            query_config: the query configuration
+
+        Returns:
+            List of groups of items that should be retrieved for each geometry.
+        """
         return groups
+        groups = []
 
     def get_item_by_name(self, name: str) -> Item:
         """Gets an item by name."""
