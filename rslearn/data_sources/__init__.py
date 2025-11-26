@@ -36,7 +36,6 @@ def data_source_from_config(config: LayerConfig, ds_path: UPath) -> DataSource:
         raise ValueError("No data source specified")
     name = config.data_source.name
     module_name = ".".join(name.split(".")[:-1])
-    class_name = name.split(".")[-1]
     module = importlib.import_module(module_name)
     class_ = getattr(module, class_name)
     return class_.from_config(config, ds_path)
