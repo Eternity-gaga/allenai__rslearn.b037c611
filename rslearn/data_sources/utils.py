@@ -72,8 +72,6 @@ def match_candidate_items_to_window(
                 item_geom = item_geom.to_projection(geometry.projection)
         item_shps.append(item_geom.shp)
 
-    groups = []
-
     if query_config.space_mode == SpaceMode.CONTAINS:
         for item, item_shp in zip(items, item_shps):
             if not item_shp.contains(geometry.shp):
@@ -112,8 +110,6 @@ def match_candidate_items_to_window(
                 and intersect_area / cur_remainder.area < MOSAIC_MIN_ITEM_COVERAGE
             ):
                 continue
-
-            cur_remainder = cur_remainder - item_shp
             cur_group.append(item)
 
             if cur_remainder.area / geometry.shp.area < MOSAIC_REMAINDER_EPSILON:
