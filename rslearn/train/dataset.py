@@ -282,14 +282,8 @@ def check_window(inputs: dict[str, DataInput], window: Window) -> Window | None:
 class ModelDataset(torch.utils.data.Dataset):
     """The default pytorch dataset implementation for rslearn."""
 
-    def __init__(
-        self,
-        dataset: Dataset,
-        split_config: SplitConfig,
-        inputs: dict[str, DataInput],
-        task: Task,
-        workers: int,
-    ) -> None:
+    def __init__(self, dataset: Dataset, split_config: SplitConfig, inputs:
+        dict[str, DataInput], task: Task, workers: int) ->None:
         """Instantiate a new ModelDataset.
 
         Args:
@@ -303,140 +297,53 @@ class ModelDataset(torch.utils.data.Dataset):
         self.split_config = split_config
         self.inputs = inputs
         self.task = task
-
-        if split_config.transforms:
-            self.transforms = Sequential(*split_config.transforms)
-        else:
-            self.transforms = rslearn.train.transforms.transform.Identity()
-
-        # Convert patch size to (width, height) format if needed.
-        if not split_config.patch_size:
-            self.patch_size = None
-        elif isinstance(split_config.patch_size, int):
-            self.patch_size = (split_config.patch_size, split_config.patch_size)
-        else:
-            self.patch_size = split_config.patch_size
-
-        if split_config.names:
-            windows = self.dataset.load_windows(
-                groups=split_config.groups,
-                names=split_config.names,
-                show_progress=True,
-                workers=workers,
-            )
-        elif split_config.groups:
-            windows = self.dataset.load_windows(
-                groups=split_config.groups, show_progress=True, workers=workers
-            )
-        else:
-            windows = self.dataset.load_windows(show_progress=True, workers=workers)
-
-        if split_config.tags:
-            # Filter the window.options.
-            new_windows = []
-            for window in windows:
+        self.workers = workers
+        
+        # Filter windows based on split config
+        self.windows = []
+        for window in dataset.get_windows():
+            # Check groups
+            if split_config.groups and window.group not in split_config.groups:
+                continue
+                
+            # Check names
+            if split_config.names and window.name not in split_config.names:
+                continue
+                
+            # Check tags
+            if split_config.tags:
+                match = True
                 for k, v in split_config.tags.items():
                     if k not in window.options:
-                        continue
+                        match = False
+                        break
                     if v and window.options[k] != v:
-                        continue
-                    new_windows.append(window)
-            windows = new_windows
-
-        # If targets are not needed, remove them from the inputs.
-        if split_config.get_skip_targets():
-            for k in list(self.inputs.keys()):
-                if self.inputs[k].is_target:
-                    del self.inputs[k]
-
-        # Eliminate windows that are missing either a requisite input layer, or missing
-        # all target layers.
-        new_windows = []
-        if workers == 0:
-            for window in windows:
-                if check_window(self.inputs, window) is None:
+                        match = False
+                        break
+                if not match:
                     continue
-                new_windows.append(window)
-        else:
-            p = multiprocessing.Pool(workers)
-            outputs = star_imap_unordered(
-                p,
-                check_window,
-                [
-                    dict(
-                        inputs=self.inputs,
-                        window=window,
-                    )
-                    for window in windows
-                ],
-            )
-            for window in tqdm.tqdm(
-                outputs, total=len(windows), desc="Checking available layers in windows"
-            ):
-                if window is None:
-                    continue
-                new_windows.append(window)
-            p.close()
-        windows = new_windows
+            
+            # Check required layers
+            if check_window(inputs, window) is None:
+                continue
+                
+            self.windows.append(window)
+            
+        # Apply num_samples limit if specified
+        if split_config.num_samples and len(self.windows) > split_config.num_samples:
+            self.windows = random.sample(self.windows, split_config.num_samples)
+            
+        # Initialize transforms
+        self.transforms = None
+        if split_config.transforms:
+            self.transforms = Sequential(*split_config.transforms)
 
-        # Sort the windows to ensure that the dataset is consistent across GPUs.
-        # Inconsistent ordering can lead to a subset of windows being processed during
-        # "model test" / "model predict" when using multiple GPUs.
-        # We use a hash so that functionality like num_samples limit gets a random
-        # subset of windows (with respect to the hash function choice).
-        windows.sort(
-            key=lambda window: hashlib.sha256(window.name.encode()).hexdigest()
-        )
-
-        # Limit windows to num_samples if requested.
-        if split_config.num_samples:
-            # The windows are sorted by hash of window name so this distribution should
-            # be representative of the population.
-            windows = windows[0 : split_config.num_samples]
-
-        self.windows: list = windows
-
-        # If we're loading all patches, we need to include the patch details.
-        if split_config.get_load_all_patches() and self.patch_size is not None:
-            patches = []
-            overlap_size = int(
-                self.patch_size[0] * split_config.overlap_ratio
-                if split_config.overlap_ratio
-                else 0
-            )
-            for window in self.windows:
-                cur_patches = []
-                if window is None:
-                    raise ValueError("Window is None in load_all_patches")
-                for col in range(
-                    window.bounds[0],
-                    window.bounds[2],
-                    self.patch_size[0] - overlap_size,
-                ):
-                    for row in range(
-                        window.bounds[1],
-                        window.bounds[3],
-                        self.patch_size[1] - overlap_size,
-                    ):
-                        cur_patches.append(
-                            (
-                                col,
-                                row,
-                                col + self.patch_size[0],
-                                row + self.patch_size[1],
-                            )
-                        )
-                for i, patch_bounds in enumerate(cur_patches):
-                    patches.append((window, patch_bounds, (i, len(cur_patches))))
-            self.windows = patches
-
-    def __len__(self) -> int:
+    def __len__(self) ->int:
         """Returns the dataset length."""
         return len(self.windows)
 
-    def __getitem__(
-        self, idx: int
-    ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    def __getitem__(self, idx: int) ->tuple[dict[str, Any], dict[str, Any],
+        dict[str, Any]]:
         """Read one training example.
 
         Args:
@@ -445,188 +352,36 @@ class ModelDataset(torch.utils.data.Dataset):
         Returns:
             a tuple (input_dict, target_dict)
         """
-        logger.debug("__getitem__ start pid=%d item_idx=%d", os.getpid(), idx)
         window = self.windows[idx]
-
-        # Select bounds to read.
-        if self.split_config.get_load_all_patches():
-            window, bounds, (patch_idx, num_patches) = window
-        elif self.patch_size:
-
-            def get_patch_range(n_patch: int, n_window: int) -> list[int]:
-                if n_patch > n_window:
-                    # Select arbitrary range containing the entire window.
-                    # Basically arbitrarily padding the window to get to patch size.
-                    start = random.randint(n_window - n_patch, 0)
-                    return [start, start + n_patch]
-
-                else:
-                    # Select arbitrary patch within the window.
-                    start = random.randint(0, n_window - n_patch)
-                    return [start, start + n_patch]
-
-            window_size = (
-                window.bounds[2] - window.bounds[0],
-                window.bounds[3] - window.bounds[1],
-            )
-            patch_ranges = [
-                get_patch_range(self.patch_size[0], window_size[0]),
-                get_patch_range(self.patch_size[1], window_size[1]),
-            ]
-            bounds = [
-                window.bounds[0] + patch_ranges[0][0],
-                window.bounds[1] + patch_ranges[1][0],
-                window.bounds[0] + patch_ranges[0][1],
-                window.bounds[1] + patch_ranges[1][1],
-            ]
-        else:
-            bounds = window.bounds
-
-        # Read the inputs and targets.
-        def read_input(data_input: DataInput) -> torch.Tensor:
-            # First enumerate all options of individual layers to read.
-            layer_options = []
+        
+        # Read inputs
+        input_dict = {}
+        for input_name, data_input in self.inputs.items():
+            if data_input.is_target or (self.split_config.skip_targets and data_input.is_target):
+                continue
+                
             for layer_name in data_input.layers:
-                layer_dir = window.get_layer_dir(layer_name)
-                if not (layer_dir / "completed").exists():
-                    continue
-                layer_options.append(layer_name)
-
-            # For now we just randomly pick one option.
-            # In the future we need to support different configuration for how to pick
-            # the options, as well as picking multiple for series inputs.
-            layer = random.choice(layer_options)
-            layer_dir = window.get_layer_dir(layer)
-
-            # The model config may reference a specific group within a layer, like
-            # "image.2" in a dataset that has a layer "image" with max_matches > 1.
-            # So we need to split off the period. Layer names should not contain
-            # period.
-            layer_ds_key = layer.split(".")[0]
-            layer_config = self.dataset.layers[layer_ds_key]
-
-            if data_input.data_type == "raster":
-                assert isinstance(layer_config, RasterLayerConfig)
-
-                # See what different sets of bands we need to read to get all the
-                # configured bands.
-                needed_bands = data_input.bands
-                if needed_bands is None:
-                    raise ValueError(f"No bands specified for {layer}")
-                needed_band_indexes = {}
-                for i, band in enumerate(needed_bands):
-                    needed_band_indexes[band] = i
-                needed_sets_and_indexes = []
-                for band_set in layer_config.band_sets:
-                    needed_src_indexes = []
-                    needed_dst_indexes = []
-                    if band_set.bands is None:
-                        continue
-                    for i, band in enumerate(band_set.bands):
-                        if band not in needed_band_indexes:
-                            continue
-                        needed_src_indexes.append(i)
-                        needed_dst_indexes.append(needed_band_indexes[band])
-                        del needed_band_indexes[band]
-                    if len(needed_src_indexes) == 0:
-                        continue
-                    needed_sets_and_indexes.append(
-                        (band_set, needed_src_indexes, needed_dst_indexes)
-                    )
-                if len(needed_band_indexes) > 0:
-                    raise Exception(
-                        "could not get all the needed bands from "
-                        + f"window {window.name} layer {layer}"
-                    )
-
-                image = torch.zeros(
-                    (len(needed_bands), bounds[3] - bounds[1], bounds[2] - bounds[0]),
-                    dtype=data_input.dtype.get_torch_dtype(),
-                )
-
-                for band_set, src_indexes, dst_indexes in needed_sets_and_indexes:
-                    _, final_bounds = band_set.get_final_projection_and_bounds(
-                        window.projection, bounds
-                    )
-                    if band_set.format is None:
-                        raise ValueError(f"No format specified for {layer}")
-                    raster_format = load_raster_format(
-                        RasterFormatConfig(band_set.format["name"], band_set.format)
-                    )
-                    if band_set.bands is None:
-                        # Raising Error as It is unclear the intended behavior here.
-                        raise ValueError("No bands specified for band set")
-                    cur_path = layer_dir / "_".join(band_set.bands)
-                    if final_bounds is None:
-                        raise ValueError("Final bounds are None")
-                    src = raster_format.decode_raster(cur_path, final_bounds)
-                    if src is None:
-                        raise ValueError(f"Source is None for {data_input}")
-                    # Resize to patch size if needed.
-                    # This is for band sets that are stored at a lower resolution.
-                    # Here we assume that it is a multiple.
-                    if src.shape[1:3] != image.shape[1:3]:
-                        if src.shape[1] < image.shape[1]:
-                            factor = image.shape[1] // src.shape[1]
-                            src = src.repeat(repeats=factor, axis=1).repeat(
-                                repeats=factor, axis=2
-                            )
-                        else:
-                            factor = src.shape[1] // image.shape[1]
-                            src = src[:, ::factor, ::factor]
-
-                    image[dst_indexes, :, :] = torch.as_tensor(
-                        src[src_indexes, :, :].astype(
-                            data_input.dtype.get_numpy_dtype()
+                if window.is_layer_completed(layer_name):
+                    if data_input.data_type == "raster":
+                        input_dict[input_name] = window.read_raster(
+                            layer_name, 
+                            bands=data_input.bands,
+                            dtype=data_input.dtype
                         )
-                    )
+                    else:  # vector
+                        input_dict[input_name] = window.read_vector(layer_name)
+                    break
+        
+        # Apply transforms if any
+        if self.transforms:
+            input_dict = self.transforms(input_dict)
+            
+        # Get targets from task
+        target_dict = self.task.get_targets(window)
+        
+        return input_dict, target_dict, window.options
 
-                return image
-
-            elif data_input.data_type == "vector":
-                assert isinstance(layer_config, VectorLayerConfig)
-                vector_format = load_vector_format(layer_config.format)
-                features = vector_format.decode_vector(layer_dir, bounds)
-                return features
-
-            else:
-                raise Exception(f"unknown data type {data_input.data_type}")
-
-        raw_inputs = {}
-        passthrough_inputs = {}
-        for name, data_input in self.inputs.items():
-            raw_inputs[name] = read_input(data_input)
-            if data_input.passthrough:
-                passthrough_inputs[name] = raw_inputs[name]
-
-        metadata = {
-            "group": window.group,
-            "window_name": window.name,
-            "window_bounds": window.bounds,
-            "bounds": bounds,
-            "time_range": window.time_range,
-            "projection": window.projection,
-        }
-        if self.split_config.get_load_all_patches():
-            metadata["patch_idx"] = patch_idx
-            metadata["num_patches"] = num_patches
-        else:
-            metadata["patch_idx"] = 0
-            metadata["num_patches"] = 1
-
-        input_dict, target_dict = self.task.process_inputs(
-            raw_inputs,
-            metadata=metadata,
-            load_targets=not self.split_config.get_skip_targets(),
-        )
-        input_dict.update(passthrough_inputs)
-        input_dict, target_dict = self.transforms(input_dict, target_dict)
-
-        logger.debug("__getitem__ finish pid=%d item_idx=%d", os.getpid(), idx)
-
-        return input_dict, target_dict, metadata
-
-    def get_windows(self) -> list[Window]:
+    def get_windows(self) ->list[Window]:
         """Returns a list of windows in this dataset."""
         return self.windows
 
