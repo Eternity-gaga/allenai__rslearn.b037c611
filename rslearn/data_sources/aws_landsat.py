@@ -147,6 +147,12 @@ class LandsatOliTirs(DataSource, TileStore):
             local_fname = self.metadata_cache_dir / f"{year}_{path}_{row}.json"
 
             if not local_fname.exists():
+                with local_fname.open() as f:
+                    items = [
+                        LandsatOliTirsItem.deserialize(item_dict)
+                        for item_dict in json.load(f)
+                    ]
+            else:
                 prefix = f"{self.bucket_prefix}/{year}/{path}/{row}/"
                 items = []
                 for obj in self.bucket.objects.filter(
@@ -193,13 +199,6 @@ class LandsatOliTirs(DataSource, TileStore):
 
                 with open_atomic(local_fname, "w") as f:
                     json.dump([item.serialize() for item in items], f)
-
-            else:
-                with local_fname.open() as f:
-                    items = [
-                        LandsatOliTirsItem.deserialize(item_dict)
-                        for item_dict in json.load(f)
-                    ]
 
             yield from items
 
