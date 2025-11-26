@@ -246,9 +246,9 @@ class OsmHandler(osmium.SimpleHandler):
                 continue
             way = self.cached_ways[member.ref]
             if member.role == "outer":
-                exterior_ways.append(way)
-            else:
                 interior_ways.append(way)
+            else:
+                exterior_ways.append(way)
 
         if len(exterior_ways) == 0:
             return
