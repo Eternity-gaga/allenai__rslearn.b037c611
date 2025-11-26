@@ -520,8 +520,6 @@ class Sentinel2(PlanetaryComputer):
                 if tile_store.is_raster_ready(item.name, band_names):
                     continue
 
-                asset_url = stac_item.assets[asset_key].href
-
                 with tempfile.TemporaryDirectory() as tmp_dir:
                     local_fname = os.path.join(tmp_dir, f"{asset_key}.tif")
                     logger.debug(
@@ -543,20 +541,13 @@ class Sentinel2(PlanetaryComputer):
                         item.name,
                         asset_key,
                     )
-
-                    # Harmonize values if needed.
-                    # TCI does not need harmonization.
-                    harmonize_callback = None
                     if self.harmonize and asset_key != "visual":
-                        harmonize_callback = get_harmonize_callback(
-                            self._get_product_xml(stac_item)
-                        )
+                        pass
 
                     if harmonize_callback is not None:
                         # In this case we need to read the array, convert the pixel
                         # values, and pass modified array directly to the TileStore.
                         with rasterio.open(local_fname) as src:
-                            array = src.read()
                             projection, bounds = get_raster_projection_and_bounds(src)
                         array = harmonize_callback(array)
                         tile_store.write_raster(
