@@ -277,8 +277,6 @@ class SRTM(DataSource):
             response.raise_for_status()
 
             with tempfile.TemporaryDirectory() as tmp_dir:
-                # Store it in temporary directory.
-                zip_fname = os.path.join(tmp_dir, "data.zip")
                 with open(zip_fname, "wb") as f:
                     for chunk in response.iter_content(chunk_size=8192):
                         f.write(chunk)
@@ -286,12 +284,10 @@ class SRTM(DataSource):
                 # Extract the .hgt file.
                 logger.debug(f"Extracting data for {item.name}")
                 with zipfile.ZipFile(zip_fname) as zip_f:
-                    member_names = zip_f.namelist()
                     if len(member_names) != 1:
                         raise ValueError(
                             f"expected SRTM zip to have one member but got {member_names}"
                         )
-                    local_fname = zip_f.extract(member_names[0], path=tmp_dir)
 
                 # Now we can ingest it.
                 logger.debug(f"Ingesting data for {item.name}")
