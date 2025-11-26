@@ -337,18 +337,19 @@ def apply_on_windows(
         p.close()
 
 
-def apply_on_windows_args(f: Callable[..., None], args: argparse.Namespace) -> None:
+def apply_on_windows_args(f: Callable[..., None], args: argparse.Namespace
+    ) ->None:
     """Call apply_on_windows with arguments passed via command-line interface."""
-    dataset = Dataset(UPath(args.root), args.disabled_layers)
+    dataset = Dataset(UPath(args.root))
     apply_on_windows(
         f,
         dataset,
-        args.group,
-        args.window,
-        args.workers,
-        args.batch_size,
-        args.jobs_per_process,
-        args.use_initial_job,
+        group=args.group,
+        window=args.window,
+        workers=args.workers,
+        batch_size=args.batch_size,
+        jobs_per_process=args.jobs_per_process,
+        use_initial_job=args.use_initial_job,
     )
 
 
