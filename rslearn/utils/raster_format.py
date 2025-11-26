@@ -198,7 +198,6 @@ class ImageTileRasterFormat(RasterFormat):
             array: the raster data (must be CHW)
         """
         start_tile = (bounds[0] // self.tile_size, bounds[1] // self.tile_size)
-        end_tile = (bounds[2] // self.tile_size + 1, bounds[3] // self.tile_size + 1)
         extension = self.get_extension()
 
         # Pad the array so its corners are aligned with the tile grid.
@@ -216,7 +215,6 @@ class ImageTileRasterFormat(RasterFormat):
         for col in range(start_tile[0], end_tile[0]):
             for row in range(start_tile[1], end_tile[1]):
                 i = col - start_tile[0]
-                j = row - start_tile[1]
                 cur_array = array[
                     :,
                     j * self.tile_size : (j + 1) * self.tile_size,
@@ -224,12 +222,6 @@ class ImageTileRasterFormat(RasterFormat):
                 ]
                 if np.count_nonzero(cur_array) == 0:
                     continue
-                cur_bounds = (
-                    col * self.tile_size,
-                    row * self.tile_size,
-                    (col + 1) * self.tile_size,
-                    (row + 1) * self.tile_size,
-                )
                 fname = path / f"{col}_{row}.{extension}"
                 with fname.open("wb") as f:
                     self.encode_tile(f, projection, cur_bounds, cur_array)
