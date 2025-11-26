@@ -34,7 +34,6 @@ class PoolingDecoder(torch.nn.Module):
             fc_channels: number of channels to use for fully-connected layers
         """
         super().__init__()
-        conv_layers = []
         prev_channels = in_channels
         for _ in range(num_conv_layers):
             conv_layer = torch.nn.Sequential(
@@ -42,15 +41,10 @@ class PoolingDecoder(torch.nn.Module):
                 torch.nn.ReLU(inplace=True),
             )
             conv_layers.append(conv_layer)
-            prev_channels = conv_channels
         self.conv_layers = torch.nn.Sequential(*conv_layers)
 
         fc_layers = []
         for _ in range(num_fc_layers):
-            fc_layer = torch.nn.Sequential(
-                torch.nn.Linear(prev_channels, fc_channels),
-                torch.nn.ReLU(inplace=True),
-            )
             fc_layers.append(fc_layer)
             prev_channels = fc_channels
         self.fc_layers = torch.nn.Sequential(*fc_layers)
