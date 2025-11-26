@@ -198,46 +198,6 @@ class SplitConfig:
             if not (0 < self.overlap_ratio < 1):
                 raise ValueError("overlap_ratio must be between 0 and 1 (exclusive)")
 
-    def update(self, other: "SplitConfig") -> "SplitConfig":
-        """Override settings in this SplitConfig with those in another.
-
-        Returns:
-            the resulting SplitConfig combining the settings.
-        """
-        result = SplitConfig(
-            groups=self.groups,
-            names=self.names,
-            tags=self.tags,
-            num_samples=self.num_samples,
-            transforms=self.transforms,
-            sampler=self.sampler,
-            patch_size=self.patch_size,
-            overlap_ratio=self.overlap_ratio,
-            load_all_patches=self.load_all_patches,
-            skip_targets=self.skip_targets,
-        )
-        if other.groups:
-            result.groups = other.groups
-        if other.names:
-            result.names = other.names
-        if other.tags:
-            result.tags = other.tags
-        if other.num_samples:
-            result.num_samples = other.num_samples
-        if other.transforms:
-            result.transforms = other.transforms
-        if other.sampler:
-            result.sampler = other.sampler
-        if other.patch_size:
-            result.patch_size = other.patch_size
-        if other.overlap_ratio is not None:
-            result.overlap_ratio = other.overlap_ratio
-        if other.load_all_patches is not None:
-            result.load_all_patches = other.load_all_patches
-        if other.skip_targets is not None:
-            result.skip_targets = other.skip_targets
-        return result
-
     def get_load_all_patches(self) -> bool:
         """Returns whether loading all patches is enabled (default False)."""
         return True if self.load_all_patches is True else False
