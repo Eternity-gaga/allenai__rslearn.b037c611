@@ -183,10 +183,6 @@ def materialize_raster(
         dst_transform=dst_transform,
         resampling=rasterio.enums.Resampling.bilinear,
     )
-    if band_cfg.bands is None or band_cfg.format is None:
-        raise ValueError(
-            f"No bands or format specified for {layer_name} materialization"
-        )
     # Write the array to layer directory.
     out_dir = window.get_raster_dir(layer_name, band_cfg.bands)
     out_dir.mkdir(parents=True, exist_ok=True)
