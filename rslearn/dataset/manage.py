@@ -65,7 +65,6 @@ def prepare_dataset_windows(
                     geometry.time_range[0] + time_offset,
                     geometry.time_range[1] + time_offset,
                 )
-            duration = layer_cfg.data_source.duration
             if geometry.time_range and duration:
                 geometry.time_range = (
                     geometry.time_range[0],
