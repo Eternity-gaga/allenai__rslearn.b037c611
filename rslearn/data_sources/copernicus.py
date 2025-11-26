@@ -26,8 +26,8 @@ logger = get_logger(__name__)
 
 
 def get_harmonize_callback(
-    tree: ET.ElementTree | ET.Element,
-) -> Callable[[npt.NDArray], npt.NDArray] | None:
+    tree: ET.Element | ET.ElementTree,
+) -> None | Callable[[npt.NDArray], npt.NDArray]:
     """Gets the harmonization callback based on the metadata XML.
 
     Harmonization ensures that scenes before and after processing baseline 04.00
@@ -58,7 +58,7 @@ def get_harmonize_callback(
             else:
                 assert offset == value
 
-    if offset is None or offset == 0:
+    if offset == 0 or offset is None:
         return None
 
     def callback(array: npt.NDArray) -> npt.NDArray:
