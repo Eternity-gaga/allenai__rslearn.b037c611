@@ -93,12 +93,6 @@ class M2MAPIClient:
         Returns:
             JSON response data if any
         """
-        response = requests.post(
-            self.api_url + endpoint,
-            headers={"X-Auth-Token": self.auth_token},
-            data=json.dumps(data),
-            timeout=self.timeout.total_seconds(),
-        )
         response.raise_for_status()
         if response.text:
             response_dict = response.json()
