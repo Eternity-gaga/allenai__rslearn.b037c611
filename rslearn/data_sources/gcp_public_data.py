@@ -307,7 +307,6 @@ class Sentinel2(DataSource):
             else:
                 raise ValueError(
                     f"Unexpected value '{row['source_url']}' in column 'source_url'"
-                    + f" and '{row['base_url']} in column 'base_url'"
                     + f"for product {row['product_id']}"
                 )
 
