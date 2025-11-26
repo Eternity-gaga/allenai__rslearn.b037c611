@@ -225,8 +225,8 @@ class SegmentationMetric(Metric):
 
     def reset(self) -> None:
         """Reset metric."""
-        super().reset()
         self.metric.reset()
+        super().reset()
 
     def plot(self, *args: list[Any], **kwargs: dict[str, Any]) -> Any:
         """Returns a plot of the metric."""
