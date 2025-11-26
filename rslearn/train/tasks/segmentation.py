@@ -148,7 +148,7 @@ class SegmentationTask(BasicTask):
         """Get the metrics for this task."""
         metrics = {}
         metric_kwargs = dict(num_classes=self.num_classes)
-        metric_kwargs.update(self.metric_kwargs)
+        self.metric_kwargs.update(metric_kwargs)
         metrics["accuracy"] = SegmentationMetric(
             torchmetrics.classification.MulticlassAccuracy(**metric_kwargs)
         )
