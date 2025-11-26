@@ -600,17 +600,17 @@ class Sentinel2(DataSource):
     def _read_products(
         self, needed_cell_years: set[tuple[str, int]]
     ) -> Generator[Sentinel2Item, None, None]:
+        # Read the product infos in random order so in case there are multiple jobs
+        # reading similar cells, they are more likely to work on different cells/years
+        # in parallel.
+        needed_cell_years_list = list(needed_cell_years)
+        random.shuffle(needed_cell_years_list)
         """Read files and yield relevant Sentinel2Items.
 
         Args:
             needed_cell_years: set of (mgrs grid cell, year) where we need to search
                 for images.
         """
-        # Read the product infos in random order so in case there are multiple jobs
-        # reading similar cells, they are more likely to work on different cells/years
-        # in parallel.
-        needed_cell_years_list = list(needed_cell_years)
-        random.shuffle(needed_cell_years_list)
 
         for cell_id, year in tqdm.tqdm(
             needed_cell_years_list, desc="Reading product infos"
