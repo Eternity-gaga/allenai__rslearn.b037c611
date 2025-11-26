@@ -70,10 +70,6 @@ class Filter:
             kwargs["feature_types"] = [FeatureType(el) for el in d["feature_types"]]
         if "tag_conditions" in d:
             kwargs["tag_conditions"] = d["tag_conditions"]
-        if "tag_properties" in d:
-            kwargs["tag_properties"] = d["tag_properties"]
-        if "to_geometry" in d:
-            kwargs["to_geometry"] = d["to_geometry"]
         return Filter(**kwargs)
 
     def match_tags(self, tags: dict[str, str]) -> bool:
