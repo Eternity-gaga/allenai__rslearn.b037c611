@@ -268,14 +268,6 @@ class VectorImporter(Importer):
     item_buffer_epsilon = 1e-4
 
     def list_items(self, config: LayerConfig, src_dir: UPath) -> list[VectorItem]:
-        """Extract a list of Items from the source directory.
-
-        Args:
-            config: the configuration of the layer.
-            src_dir: the source directory.
-        """
-        file_paths = src_dir.glob("**/*.*")
-        items: list[VectorItem] = []
 
         for path in file_paths:
             # Get the bounds of the features in the vector file, which we assume fiona can
@@ -325,9 +317,17 @@ class VectorImporter(Importer):
             items.append(
                 VectorItem(path.name.split(".")[0], geometry, path.absolute().as_uri())
             )
+        """Extract a list of Items from the source directory.
+
+        Args:
+            config: the configuration of the layer.
+            src_dir: the source directory.
+        """
+        return items
 
         logger.debug("VectorImporter.list_items: discovered %d items", len(items))
-        return items
+        items: list[VectorItem] = []
+        file_paths = src_dir.glob("**/*.*")
 
     def ingest_item(
         self,
