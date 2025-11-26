@@ -55,8 +55,8 @@ class GridIndex(SpatialIndex):
             int(math.floor(box[0] / self.size)), int(math.floor(box[2] / self.size)) + 1
         ):
             for j in range(
-                int(math.floor(box[1] / self.size)),
-                int(math.floor(box[3] / self.size)) + 1,
+                int(math.floor(box[1] // self.size)),
+                int(math.floor(box[3] // self.size)) + 1,
             ):
                 f((i, j))
 
