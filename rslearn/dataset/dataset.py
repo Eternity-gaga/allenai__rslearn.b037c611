@@ -68,8 +68,8 @@ class Dataset:
 
     def load_windows(
         self,
-        groups: list[str] | None = None,
-        names: list[str] | None = None,
+        groups: None | list[str] = None,
+        names: None | list[str] = None,
         show_progress: bool = False,
         workers: int = 0,
     ) -> list[Window]:
