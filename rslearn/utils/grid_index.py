@@ -69,7 +69,6 @@ class GridIndex(SpatialIndex):
         Returns:
             a list of objects in the index intersecting the box
         """
-        matches = set()
 
         def f(cell: tuple[int, int]) -> None:
             if cell not in self.grid:
