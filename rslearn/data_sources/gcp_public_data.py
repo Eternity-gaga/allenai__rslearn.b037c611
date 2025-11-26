@@ -206,12 +206,12 @@ class Sentinel2(DataSource):
             rtree_cache_dir.mkdir(parents=True, exist_ok=True)
 
             def build_fn(index: RtreeIndex) -> None:
-                """Build the RtreeIndex from items in the data source."""
                 for item in self._read_index(
                     desc="Building rtree index", time_range=rtree_time_range
                 ):
                     for shp in flatten_shape(item.geometry.shp):
                         index.insert(shp.bounds, json.dumps(item.serialize()))
+                """Build the RtreeIndex from items in the data source."""
 
             self.rtree_index = get_cached_rtree(rtree_cache_dir, build_fn)
 
