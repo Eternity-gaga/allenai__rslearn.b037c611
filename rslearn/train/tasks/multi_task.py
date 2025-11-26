@@ -76,7 +76,7 @@ class MultiTask(Task):
         processed_output = {}
         for task_name, task in self.tasks.items():
             processed_output[task_name] = task.process_output(
-                raw_output[task_name], metadata
+                raw_output[task], metadata
             )
         return processed_output
 

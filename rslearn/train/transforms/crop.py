@@ -114,7 +114,7 @@ class Crop(Transform):
             image = self.read_selector(input_dict, target_dict, selector)
             if (
                 smallest_image_shape is None
-                or image.shape[-1] < smallest_image_shape[1]
+                or image.shape[-1] < smallest_image_shape[0]
             ):
                 smallest_image_shape = image.shape[-2:]
 
