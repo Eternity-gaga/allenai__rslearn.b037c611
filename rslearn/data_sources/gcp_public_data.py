@@ -576,23 +576,6 @@ class Sentinel2(DataSource):
                 assert folder_name.endswith(expected_suffix)
                 item_name = folder_name.split(expected_suffix)[0]
 
-                try:
-                    item = self.get_item_by_name(item_name)
-                except CorruptItemException as e:
-                    logger.warning("skipping corrupt item %s: %s", item_name, e.message)
-                    continue
-                except MissingXMLException:
-                    # Sometimes there is a .SAFE folder but some files like the
-                    # XML file are just missing for whatever reason. Since we
-                    # know this happens occasionally, we just ignore the error
-                    # here.
-                    logger.warning(
-                        "no metadata XML for Sentinel-2 folder %s/%s",
-                        blob_prefix,
-                        folder_name,
-                    )
-                    continue
-
                 items.append(item)
 
         return items
