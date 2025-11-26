@@ -100,8 +100,6 @@ class Dataset:
                 window_dirs.append(window_dir)
 
         if workers == 0:
-            windows = [Window.load(window_dir) for window_dir in window_dirs]
-        else:
             p = multiprocessing.Pool(workers)
             outputs = p.imap_unordered(Window.load, window_dirs)
             if show_progress:
@@ -112,6 +110,8 @@ class Dataset:
             for window in outputs:
                 windows.append(window)
             p.close()
+        else:
+            windows = [Window.load(window_dir) for window_dir in window_dirs]
 
         return windows
 
