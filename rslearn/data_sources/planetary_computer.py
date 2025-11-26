@@ -463,35 +463,28 @@ class Sentinel2(PlanetaryComputer):
         )
 
     @staticmethod
-    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
+    def from_config(config: RasterLayerConfig, ds_path: UPath) ->'Sentinel2':
         """Creates a new Sentinel2 instance from a configuration dictionary."""
         if config.data_source is None:
             raise ValueError("config.data_source is required")
         d = config.data_source.config_dict
-
-        # Determine the needed assets based on the band sets.
-        needed_assets: set[str] = set()
-        for asset_key, asset_bands in Sentinel2.BANDS.items():
-            for band_set in config.band_sets:
-                if not set(band_set.bands).intersection(set(asset_bands)):
-                    continue
-                needed_assets.add(asset_key)
-
-        kwargs: dict[str, Any] = dict(
-            assets=list(needed_assets),
-        )
-
-        simple_optionals = [
-            "harmonize",
-            "query",
-            "sort_by",
-            "sort_ascending",
-            "timeout_seconds",
-        ]
+    
+        kwargs: dict[str, Any] = dict()
+    
+        # Handle harmonize flag if present
+        if "harmonize" in d:
+            kwargs["harmonize"] = d["harmonize"]
+    
+        # Handle assets list if present
+        if "assets" in d:
+            kwargs["assets"] = d["assets"]
+    
+        # Handle other optional parameters
+        simple_optionals = ["query", "sort_by", "sort_ascending", "timeout_seconds"]
         for k in simple_optionals:
             if k in d:
                 kwargs[k] = d[k]
-
+    
         return Sentinel2(**kwargs)
 
     def _get_product_xml(self, stac_item: pystac.Item) -> ET.Element:
