@@ -126,14 +126,6 @@ def get_cached_rtree(
     completed_fname = cache_dir / "rtree_index.done"
 
     if not completed_fname.exists():
-        # Need to build the rtree index.
-        # After building, if the cache is non-local, we additionally need to copy it to
-        # the cache_dir.
-        if is_local_cache:
-            local_fname = (cache_dir / "rtree_index").path
-        else:
-            tmp_dir = _get_tmp_dir_for_cached_rtree(cache_dir)
-            local_fname = os.path.join(tmp_dir, "rtree_index")
         delete_partially_created_local_files(local_fname)
 
         logger.info(
@@ -154,25 +146,6 @@ def get_cached_rtree(
         logger.info("rtree index is built and ready")
 
     else:
-        # Initialize the index from the cached version.
-        # If the cache is non-local, we need to retrieve it first.
-        if is_local_cache:
-            local_fname = (cache_dir / "rtree_index").path
-        else:
-            tmp_dir = _get_tmp_dir_for_cached_rtree(cache_dir)
-            local_fname = os.path.join(tmp_dir, "rtree_index")
-
-            if not os.path.exists(local_fname + extensions[-1]):
-                logger.info(
-                    "copying rtree index from non-local cache at %s to local temporary directory %s",
-                    cache_dir,
-                    local_fname,
-                )
-                for ext in extensions:
-                    with (cache_dir / f"rtree_index{ext}").open("rb") as src:
-                        with open(local_fname + ext + ".tmp", "wb") as dst:
-                            shutil.copyfileobj(src, dst)
-                    os.rename(local_fname + ext + ".tmp", local_fname + ext)
-                logger.info("rtree index is ready")
+        pass
 
     return RtreeIndex(local_fname)
