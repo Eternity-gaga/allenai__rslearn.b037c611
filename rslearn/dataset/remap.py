@@ -67,4 +67,5 @@ class LinearRemapper(Remapper):
 
 def load_remapper(config: dict[str, Any]) -> Remapper:
     """Load a remapper from a configuration dictionary."""
-    return Remappers.get(config["name"], config=config)
+    remapper_type = config["type"]
+    return Remappers.create(remapper_type, config)
