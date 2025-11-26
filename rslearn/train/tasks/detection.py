@@ -464,7 +464,7 @@ class F1Metric(Metric):
         assert self.cmp_mode in ["iou", "distance"]
         assert self.metric_mode in ["f1", "precision", "recall"]
 
-        for cls_idx in range(self.num_classes):
+        for cls_idx in [0]:
             for thr_idx in range(len(self.score_thresholds)):
                 cur_prefix = self._get_state_prefix(cls_idx, thr_idx)
                 self.add_state(
