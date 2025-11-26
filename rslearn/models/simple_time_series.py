@@ -5,7 +5,7 @@ from typing import Any
 import torch
 
 
-class SimpleTimeSeries(torch.nn.Module):
+class SimpleTimeSeries():
     """SimpleTimeSeries wraps another encoder and applies it on an image time series.
 
     It independently applies the other encoder on each image in the time series to
