@@ -336,6 +336,19 @@ class VectorImporter(Importer):
         item: VectorItem,
         cur_geometries: list[STGeometry],
     ) -> None:
+
+        path = UPath(item.path_uri)
+        if not isinstance(config, VectorLayerConfig):
+            raise ValueError("VectorImporter requires a VectorLayerConfig")
+
+        aux_files: list[UPath] = []
+
+        if tile_store.is_vector_ready(item.name):
+            return
+        if path.name.split(".")[-1] == "shp":
+            prefix = ".".join(path.name.split(".")[:-1])
+            for ext in SHAPEFILE_AUX_EXTENSIONS:
+                aux_files.append(path.parent / (prefix + ext))
         """Ingest the specified local file item.
 
         Args:
@@ -344,19 +357,6 @@ class VectorImporter(Importer):
             item: the Item to ingest
             cur_geometries: the geometries where the item is needed.
         """
-        if not isinstance(config, VectorLayerConfig):
-            raise ValueError("VectorImporter requires a VectorLayerConfig")
-
-        if tile_store.is_vector_ready(item.name):
-            return
-
-        path = UPath(item.path_uri)
-
-        aux_files: list[UPath] = []
-        if path.name.split(".")[-1] == "shp":
-            prefix = ".".join(path.name.split(".")[:-1])
-            for ext in SHAPEFILE_AUX_EXTENSIONS:
-                aux_files.append(path.parent / (prefix + ext))
 
         # TODO: move converting fiona file to list[Feature] to utility function.
         with get_upath_local(path, extra_paths=aux_files) as local_fname:
