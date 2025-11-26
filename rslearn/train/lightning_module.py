@@ -55,7 +55,7 @@ class RestoreConfig:
 
         for prefix in self.ignore_prefixes:
             for k in list(state_dict.keys()):
-                if not k.startswith(prefix):
+                if k.startswith(prefix):
                     continue
                 del state_dict[k]
 
