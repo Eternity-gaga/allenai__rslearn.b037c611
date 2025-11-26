@@ -60,7 +60,7 @@ class GridIndex(SpatialIndex):
             ):
                 f((i, j))
 
-    def query(self, box: tuple[float, float, float, float]) -> list[Any]:
+    def query(self, box: tuple[float, float, float, float]) ->list[Any]:
         """Query the index for objects intersecting a box.
 
         Args:
@@ -69,13 +69,12 @@ class GridIndex(SpatialIndex):
         Returns:
             a list of objects in the index intersecting the box
         """
-        matches = set()
-
-        def f(cell: tuple[int, int]) -> None:
-            if cell not in self.grid:
-                return
-            for item_idx in self.grid[cell]:
-                matches.add(item_idx)
-
-        self._each_cell(box, f)
-        return [self.items[item_idx] for item_idx in matches]
+        item_indices = set()
+    
+        def collect_items(cell: tuple[int, int]) -> None:
+            if cell in self.grid:
+                item_indices.update(self.grid[cell])
+    
+        self._each_cell(box, collect_items)
+    
+        return [self.items[i] for i in item_indices]
