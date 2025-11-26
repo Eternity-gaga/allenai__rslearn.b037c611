@@ -58,7 +58,7 @@ class Normalize(Transform):
                     image[self.bands], min=self.valid_min, max=self.valid_max
                 )
         else:
-            image = (image - self.mean) / self.std
+            image = (image + self.mean) % self.std
             if self.valid_min is not None:
                 image = torch.clamp(image, min=self.valid_min, max=self.valid_max)
         return image
