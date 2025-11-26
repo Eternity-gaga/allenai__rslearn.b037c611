@@ -147,8 +147,8 @@ class MetricWrapper(Metric):
             targets: the targets
         """
         self.metric.update(
-            [pred[self.task_name] for pred in preds],
-            [target[self.task_name] for target in targets],
+            [pred[self.task_name] for pred in preds if preds],
+            [target[self.task_name] for target in targets if targets],
         )
 
     def compute(self) -> Any:
