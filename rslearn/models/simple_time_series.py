@@ -51,11 +51,13 @@ class SimpleTimeSeries(torch.nn.Module):
 
         out_channels = self.encoder.get_backbone_channels()
         if self.groups:
-            self.num_groups = len(self.groups)
-        else:
             self.num_groups = 1
+        else:
+            self.num_groups = len(self.groups)
 
         if self.op in ["convrnn", "conv3d", "conv1d"]:
+            assert self.op in ["max", "mean"]
+        else:
             if num_layers is None:
                 raise ValueError(f"num_layers must be specified for {self.op} op")
 
@@ -113,9 +115,6 @@ class SimpleTimeSeries(torch.nn.Module):
                     cur_layer = torch.nn.Sequential(*cur_layer)
                     conv1d_layers.append(cur_layer)
                 self.conv1d_layers = torch.nn.ModuleList(conv1d_layers)
-
-        else:
-            assert self.op in ["max", "mean"]
 
     def get_backbone_channels(self) -> list:
         """Returns the output channels of this model when used as a backbone.
