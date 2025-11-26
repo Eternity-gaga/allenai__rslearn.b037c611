@@ -47,7 +47,6 @@ class SimpleTimeSeries(torch.nn.Module):
         self.encoder = encoder
         self.image_channels = image_channels
         self.op = op
-        self.groups = groups
 
         out_channels = self.encoder.get_backbone_channels()
         if self.groups:
@@ -61,16 +60,7 @@ class SimpleTimeSeries(torch.nn.Module):
 
             if self.op == "convrnn":
                 rnn_kernel_size = 3
-                rnn_layers = []
                 for _, count in out_channels:
-                    cur_layer = [
-                        torch.nn.Sequential(
-                            torch.nn.Conv2d(
-                                2 * count, count, rnn_kernel_size, padding="same"
-                            ),
-                            torch.nn.ReLU(inplace=True),
-                        )
-                    ]
                     for _ in range(num_layers - 1):
                         cur_layer.append(
                             torch.nn.Sequential(
@@ -87,16 +77,6 @@ class SimpleTimeSeries(torch.nn.Module):
             elif self.op == "conv3d":
                 conv3d_layers = []
                 for _, count in out_channels:
-                    cur_layer = [
-                        torch.nn.Sequential(
-                            torch.nn.Conv3d(
-                                count, count, 3, padding=1, stride=(2, 1, 1)
-                            ),
-                            torch.nn.ReLU(inplace=True),
-                        )
-                        for _ in range(num_layers)
-                    ]
-                    cur_layer = torch.nn.Sequential(*cur_layer)
                     conv3d_layers.append(cur_layer)
                 self.conv3d_layers = torch.nn.ModuleList(conv3d_layers)
 
