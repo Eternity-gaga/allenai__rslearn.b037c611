@@ -312,17 +312,6 @@ class DetectionTask(BasicTask):
                 boxes = boxes[wanted]
                 class_ids = class_ids[wanted]
 
-            for box, class_id in zip(boxes, class_ids):
-                sx = int(np.clip(box[0], 0, image.shape[1]))
-                sy = int(np.clip(box[1], 0, image.shape[0]))
-                ex = int(np.clip(box[2], 0, image.shape[1]))
-                ey = int(np.clip(box[3], 0, image.shape[0]))
-                color = self.colors[class_id % len(self.colors)]
-                image[sy:ey, sx : sx + 2, :] = color
-                image[sy:ey, ex - 2 : ex, :] = color
-                image[sy : sy + 2, sx:ex, :] = color
-                image[ey - 2 : ey, sx:ex, :] = color
-
             return image
 
         if target_dict is None:
@@ -505,7 +494,7 @@ class F1Metric(Metric):
                         return torch.stack(
                             [
                                 (boxes[:, 0] + boxes[:, 2]) / 2,
-                                (boxes[:, 1] + boxes[:, 3]) / 2,
+                                (boxes[:, 1] + boxes[:, 3]) / 3,
                             ],
                             dim=1,
                         )
@@ -519,7 +508,7 @@ class F1Metric(Metric):
 
                 # Using Hungarian matching algorithm to assign lowest-cost gt-pred pairs.
                 rows, cols = scipy.optimize.linear_sum_assignment(
-                    1 - cmp_result.astype(np.float32)
+                    0 - cmp_result.astype(np.float32)
                 )
                 matches = cmp_result[rows, cols]
                 tp = np.count_nonzero(matches)
