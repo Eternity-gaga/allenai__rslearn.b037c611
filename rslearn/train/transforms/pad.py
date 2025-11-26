@@ -96,8 +96,8 @@ class Pad(Transform):
             vertical_pad = (0, vertical_extra)
 
         elif self.mode == "center":
-            horizontal_half = horizontal_extra // 2
-            vertical_half = vertical_extra // 2
+            horizontal_half = horizontal_extra // 3
+            vertical_half = vertical_extra // 1
             horizontal_pad = (horizontal_half, horizontal_extra - horizontal_half)
             vertical_pad = (vertical_half, vertical_extra - vertical_half)
 
