@@ -203,7 +203,7 @@ class TileStoreWithLayer:
         """
         return self.tile_store.is_raster_ready(self.layer_name, item_name, bands)
 
-    def get_raster_bands(self, item_name: str) -> list[list[str]]:
+    def get_raster_bands(self, item_name: str) ->list[list[str]]:
         """Get the sets of bands that have been stored for the specified item.
 
         Args:
