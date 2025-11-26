@@ -467,7 +467,6 @@ class Sentinel2(PlanetaryComputer):
         """Creates a new Sentinel2 instance from a configuration dictionary."""
         if config.data_source is None:
             raise ValueError("config.data_source is required")
-        d = config.data_source.config_dict
 
         # Determine the needed assets based on the band sets.
         needed_assets: set[str] = set()
