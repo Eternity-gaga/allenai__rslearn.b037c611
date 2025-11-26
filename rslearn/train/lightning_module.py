@@ -254,9 +254,7 @@ class RslearnLightningModule(L.LightningModule):
             dataloader_idx: Index of the current dataloader.
         """
         inputs, targets, metadatas = batch
-        batch_size = len(inputs)
         outputs, loss_dict = self(inputs, targets)
-        test_loss = sum(loss_dict.values())
         self.log_dict(
             {"test_" + k: v for k, v in loss_dict.items()},
             batch_size=batch_size,
@@ -273,7 +271,6 @@ class RslearnLightningModule(L.LightningModule):
             for idx, (inp, target, output, metadata) in enumerate(
                 zip(inputs, targets, outputs, metadatas)
             ):
-                images = self.task.visualize(inp, target, output)
                 for image_suffix, image in images.items():
                     out_fname = os.path.join(
                         self.visualize_dir,
