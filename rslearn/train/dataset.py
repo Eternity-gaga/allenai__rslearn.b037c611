@@ -247,7 +247,7 @@ class SplitConfig:
         return True if self.skip_targets is True else False
 
 
-def check_window(inputs: dict[str, DataInput], window: Window) -> Window | None:
+def check_window(inputs: dict[str, DataInput], window: Window) -> None | Window:
     """Verify that the window has the required layers based on the specified inputs.
 
     Args:
