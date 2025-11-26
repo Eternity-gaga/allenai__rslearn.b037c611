@@ -592,13 +592,6 @@ class MaterializeHandler:
         logger.info(f"Running Materialize with {len(windows)} windows")
         if self.dataset is None:
             raise ValueError("dataset not set")
-        try:
-            materialize_dataset_windows(self.dataset, windows)
-        except Exception as e:
-            if not self.ignore_errors:
-                logger.error(f"Error materializing windows: {e}")
-                raise
-            logger.warning(f"Ignoring error while materializing windows: {e}")
 
 
 @register_handler("dataset", "materialize")
