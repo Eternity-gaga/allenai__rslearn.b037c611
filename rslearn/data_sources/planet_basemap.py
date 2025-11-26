@@ -180,17 +180,6 @@ class PlanetBasemap(DataSource):
         """
         next_url = self.api_url + path
         items = []
-        while True:
-            json_data = self._api_get(url=next_url, query_args=query_args)
-            if not isinstance(json_data, dict):
-                logger.warning(f"Expected dict, got {type(json_data)}")
-                continue
-            items += json_data[list_key]
-
-            if "_next" in json_data["_links"]:
-                next_url = json_data["_links"]["_next"]
-            else:
-                return items
 
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
