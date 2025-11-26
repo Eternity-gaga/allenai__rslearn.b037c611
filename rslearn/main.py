@@ -722,9 +722,6 @@ def main() -> None:
     args = parser.parse_args(args=sys.argv[1:3])
 
     handler = handler_registry.get((args.category, args.command))
-    if handler is None:
-        logger.error(f"Unknown command: {args.category} {args.command}")
-        sys.exit(1)
 
     handler()
 
