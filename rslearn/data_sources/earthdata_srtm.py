@@ -173,49 +173,6 @@ class SRTM(DataSource):
 
         return Item(fname, geometry)
 
-    def get_items(
-        self, geometries: list[STGeometry], query_config: QueryConfig
-    ) -> list[list[list[Item]]]:
-        """Get a list of items in the data source intersecting the given geometries.
-
-        Args:
-            geometries: the spatiotemporal geometries
-            query_config: the query configuration
-
-        Returns:
-            List of groups of items that should be retrieved for each geometry.
-        """
-        # We only support mosaic here, other query modes don't really make sense.
-        if query_config.space_mode != SpaceMode.MOSAIC or query_config.max_matches != 1:
-            raise ValueError(
-                "expected mosaic with max_matches=1 for the query configuration"
-            )
-
-        groups = []
-        for geometry in geometries:
-            # We iterate over each 1x1 cell that this geometry intersects and include
-            # the corresponing item in this item group.
-            # Since it is a mosaic with one match, there will just be one item group
-            # for each item.
-            wgs84_geometry = geometry.to_projection(WGS84_PROJECTION)
-            shp_bounds = wgs84_geometry.shp.bounds
-            cell_bounds = (
-                math.floor(shp_bounds[0]),
-                math.floor(shp_bounds[1]),
-                math.ceil(shp_bounds[2]),
-                math.ceil(shp_bounds[3]),
-            )
-            # lon_min/lat_min are the lower range of each cell.
-            items = []
-            for lon_min in range(cell_bounds[0], cell_bounds[2]):
-                for lat_min in range(cell_bounds[1], cell_bounds[3]):
-                    items.append(self._lon_lat_to_item(lon_min, lat_min))
-
-            logger.debug(f"Got {len(items)} items (grid cells) for geometry")
-            groups.append([items])
-
-        return groups
-
     def deserialize_item(self, serialized_item: Any) -> Item:
         """Deserializes an item from JSON-decoded data."""
         assert isinstance(serialized_item, dict)
