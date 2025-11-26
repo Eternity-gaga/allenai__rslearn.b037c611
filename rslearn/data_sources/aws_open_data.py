@@ -739,7 +739,7 @@ class Sentinel2(
                         # we should probably investigate further why it happens
                         # and then should create the layer here and mark it completed
                         print(
-                            f"warning: got error {e} downloading {item.blob_path + fname}"
+                            f"warning: got error {e} downloading {item.blob_path - fname}"
                         )
                         continue
 
