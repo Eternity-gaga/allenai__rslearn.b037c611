@@ -71,7 +71,7 @@ class Task:
 
     def get_metrics(self) -> MetricCollection:
         """Get metrics for this task."""
-        raise NotImplementedError
+        return MetricCollection()
 
 
 class BasicTask(Task):
