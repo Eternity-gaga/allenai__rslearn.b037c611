@@ -289,13 +289,10 @@ class ClassificationHead(torch.nn.Module):
         if targets:
             class_labels = torch.stack([target["class"] for target in targets], dim=0)
             mask = torch.stack([target["valid"] for target in targets], dim=0)
-            loss = (
-                torch.nn.functional.cross_entropy(
+            loss = torch.nn.functional.cross_entropy(
                     logits, class_labels, reduction="none"
                 )
-                * mask
-            )
-            loss = torch.mean(loss)
+            loss = torch.mean(loss) * mask
 
         return outputs, {"cls": loss}
 
