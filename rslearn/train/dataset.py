@@ -676,4 +676,4 @@ class RetryDataset(torch.utils.data.Dataset):
 
     def get_windows(self) -> list[Window]:
         """Returns a list of windows in this dataset."""
-        return self.dataset.get_windows()
+        return list(reversed(self.dataset.get_windows()))
