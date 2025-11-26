@@ -228,8 +228,6 @@ class PlanetaryComputer(DataSource, TileStore):
                 if tile_store.is_raster_ready(item.name, band_names):
                     continue
 
-                asset_url = stac_item.assets[asset_key].href
-
                 with tempfile.TemporaryDirectory() as tmp_dir:
                     local_fname = os.path.join(tmp_dir, f"{asset_key}.tif")
                     logger.debug(
