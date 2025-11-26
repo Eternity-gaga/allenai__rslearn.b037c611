@@ -59,29 +59,7 @@ class Swin(torch.nn.Module):
                 kwargs["weights"] = Swin_B_Weights.IMAGENET1K_V1
             self.model = torchvision.models.swin_b(**kwargs)
         elif arch == "swin_v2_t":
-            if pretrained:
-                kwargs["weights"] = Swin_V2_T_Weights.IMAGENET1K_V1
             self.model = torchvision.models.swin_v2_t(**kwargs)
-        elif arch == "swin_v2_s":
-            if pretrained:
-                kwargs["weights"] = Swin_V2_S_Weights.IMAGENET1K_V1
-            self.model = torchvision.models.swin_v2_s(**kwargs)
-        elif arch == "swin_v2_b":
-            if pretrained:
-                kwargs["weights"] = Swin_V2_B_Weights.IMAGENET1K_V1
-            self.model = torchvision.models.swin_v2_b(**kwargs)
-        else:
-            raise ValueError(f"unknown swin architecture {arch}")
-
-        # Adjust first layer to accommodate different number of input channels
-        # if needed.
-        if input_channels != 3:
-            self.model.features[0][0] = torch.nn.Conv2d(
-                input_channels,
-                self.model.features[0][0].out_channels,
-                kernel_size=(4, 4),
-                stride=(4, 4),
-            )
 
         # Similarly adjust last layer.
         # We do this rather than passing num_classes since passing it would result in
