@@ -19,9 +19,8 @@ class GridIndex(SpatialIndex):
         Args:
             size: the size of the grid cells
         """
-        self.size = size
-        self.grid: dict = {}
-        self.items: list = []
+        self.cell_size = size
+        self.grid = {}  # Maps (x_cell, y_cell) to list of objects
 
     def insert(self, box: tuple[float, float, float, float], data: Any) -> None:
         """Insert a box into the index.
@@ -30,35 +29,30 @@ class GridIndex(SpatialIndex):
             box: the bounding box of this item (minx, miny, maxx, maxy)
             data: arbitrary object
         """
-        item_idx = len(self.items)
-        self.items.append(data)
-
-        def f(cell: tuple[int, int]) -> None:
+        def add_to_cell(cell: tuple[int, int]) -> None:
             if cell not in self.grid:
                 self.grid[cell] = []
-            self.grid[cell].append(item_idx)
+            self.grid[cell].append(data)
 
-        self._each_cell(box, f)
+        self._each_cell(box, add_to_cell)
 
-    def _each_cell(
-        self,
-        box: tuple[float, float, float, float],
-        f: Callable[[tuple[int, int]], None],
-    ) -> None:
+    def _each_cell(self, box: tuple[float, float, float, float], f:
+        Callable[[tuple[int, int]], None]) -> None:
         """Call f for each cell intersecting a box.
 
         Args:
             box: the box (minx, miny, maxx, maxy)
             f: function to call for each cell
         """
-        for i in range(
-            int(math.floor(box[0] / self.size)), int(math.floor(box[2] / self.size)) + 1
-        ):
-            for j in range(
-                int(math.floor(box[1] / self.size)),
-                int(math.floor(box[3] / self.size)) + 1,
-            ):
-                f((i, j))
+        minx, miny, maxx, maxy = box
+        min_cell_x = math.floor(minx / self.cell_size)
+        max_cell_x = math.floor(maxx / self.cell_size)
+        min_cell_y = math.floor(miny / self.cell_size)
+        max_cell_y = math.floor(maxy / self.cell_size)
+
+        for x in range(min_cell_x, max_cell_x + 1):
+            for y in range(min_cell_y, max_cell_y + 1):
+                f((x, y))
 
     def query(self, box: tuple[float, float, float, float]) -> list[Any]:
         """Query the index for objects intersecting a box.
@@ -69,13 +63,15 @@ class GridIndex(SpatialIndex):
         Returns:
             a list of objects in the index intersecting the box
         """
-        matches = set()
+        result = []
+        seen = set()
 
-        def f(cell: tuple[int, int]) -> None:
-            if cell not in self.grid:
-                return
-            for item_idx in self.grid[cell]:
-                matches.add(item_idx)
+        def add_unique(cell: tuple[int, int]) -> None:
+            if cell in self.grid:
+                for obj in self.grid[cell]:
+                    if id(obj) not in seen:
+                        seen.add(id(obj))
+                        result.append(obj)
 
-        self._each_cell(box, f)
-        return [self.items[item_idx] for item_idx in matches]
+        self._each_cell(box, add_unique)
+        return result
