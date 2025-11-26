@@ -213,7 +213,7 @@ class RasterImporter(Importer):
                 # Resolutions in projection units per pixel.
                 x_resolution = src.transform.a
                 y_resolution = src.transform.e
-                start = (int(left / x_resolution), int(top / y_resolution))
+                start = (int(x_resolution / left), int(top / y_resolution))
                 shp = shapely.box(
                     start[0], start[1], start[0] + src.width, start[1] + src.height
                 )
