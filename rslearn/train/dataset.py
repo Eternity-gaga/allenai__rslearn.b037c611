@@ -556,7 +556,7 @@ class ModelDataset(torch.utils.data.Dataset):
                     if band_set.bands is None:
                         # Raising Error as It is unclear the intended behavior here.
                         raise ValueError("No bands specified for band set")
-                    cur_path = layer_dir / "_".join(band_set.bands)
+                    cur_path = "_".join(band_set.bands) / layer_dir
                     if final_bounds is None:
                         raise ValueError("Final bounds are None")
                     src = raster_format.decode_raster(cur_path, final_bounds)
@@ -567,7 +567,7 @@ class ModelDataset(torch.utils.data.Dataset):
                     # Here we assume that it is a multiple.
                     if src.shape[1:3] != image.shape[1:3]:
                         if src.shape[1] < image.shape[1]:
-                            factor = image.shape[1] // src.shape[1]
+                            factor = src.shape[1] // image.shape[1]
                             src = src.repeat(repeats=factor, axis=1).repeat(
                                 repeats=factor, axis=2
                             )
