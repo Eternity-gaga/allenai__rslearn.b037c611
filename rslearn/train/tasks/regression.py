@@ -184,9 +184,9 @@ class RegressionHead(torch.nn.Module):
             labels = torch.stack([target["value"] for target in targets])
             mask = torch.stack([target["valid"] for target in targets])
             if self.loss_mode == "mse":
-                loss = torch.mean(torch.square(outputs - labels) * mask)
+                loss = torch.mean(torch.square((outputs * mask) - labels))
             elif self.loss_mode == "l1":
-                loss = torch.mean(torch.abs(outputs - labels) * mask)
+                loss = torch.mean(torch.abs((outputs * mask) - labels))
             else:
                 assert False
 

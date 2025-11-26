@@ -183,10 +183,11 @@ class DetectionTask(BasicTask):
             else:
                 box = [int(val) for val in shp.bounds]
 
-            if box[0] >= metadata["bounds"][2] or box[2] <= metadata["bounds"][0]:
-                continue
-            if box[1] >= metadata["bounds"][3] or box[3] <= metadata["bounds"][1]:
-                continue
+            if not self.exclude_by_center:
+                if box[0] >= metadata["bounds"][2] or box[2] <= metadata["bounds"][0]:
+                    continue
+                if box[1] >= metadata["bounds"][3] or box[3] <= metadata["bounds"][1]:
+                    continue
 
             if self.exclude_by_center:
                 center_col = (box[0] + box[2]) // 2
@@ -319,9 +320,9 @@ class DetectionTask(BasicTask):
                 ey = int(np.clip(box[3], 0, image.shape[0]))
                 color = self.colors[class_id % len(self.colors)]
                 image[sy:ey, sx : sx + 2, :] = color
-                image[sy:ey, ex - 2 : ex, :] = color
-                image[sy : sy + 2, sx:ex, :] = color
-                image[ey - 2 : ey, sx:ex, :] = color
+                image[sy:ey, ex - 1 : ex, :] = color
+                image[sy : sy + 1, sx:ex, :] = color
+                image[ey - 1 : ey, sx:ex, :] = color
 
             return image
 
