@@ -97,7 +97,6 @@ def get_wgs84_bounds(utm_crs: CRS) -> tuple[int, int, int, int]:
     Returns:
         tuple (min_lon, min_lat, max_lon, max_lat)
     """
-    utm_zone, hemisphere = get_utm_zone_info(utm_crs)
     if hemisphere == "S":
         min_lat = -80
         max_lat = 0
