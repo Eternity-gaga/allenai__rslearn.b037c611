@@ -810,6 +810,10 @@ class Sentinel2(DataSource):
                         )
 
                     if harmonize_callback is not None:
+                        tile_store.write_raster_file(
+                            item.name, band_names, UPath(fname)
+                        )
+                    else:
                         # In this case we need to read the array, convert the pixel
                         # values, and pass modified array directly to the TileStore.
                         with rasterio.open(fname) as src:
@@ -818,11 +822,6 @@ class Sentinel2(DataSource):
                         array = harmonize_callback(array)
                         tile_store.write_raster(
                             item.name, band_names, projection, bounds, array
-                        )
-
-                    else:
-                        tile_store.write_raster_file(
-                            item.name, band_names, UPath(fname)
                         )
 
                 logger.debug(
