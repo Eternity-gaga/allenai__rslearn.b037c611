@@ -40,25 +40,25 @@ class GridIndex(SpatialIndex):
 
         self._each_cell(box, f)
 
-    def _each_cell(
-        self,
-        box: tuple[float, float, float, float],
-        f: Callable[[tuple[int, int]], None],
-    ) -> None:
+    def _each_cell(self, box: tuple[float, float, float, float], f: Callable[[
+        tuple[int, int]], None]) ->None:
         """Call f for each cell intersecting a box.
 
         Args:
             box: the box (minx, miny, maxx, maxy)
             f: function to call for each cell
         """
-        for i in range(
-            int(math.floor(box[0] / self.size)), int(math.floor(box[2] / self.size)) + 1
-        ):
-            for j in range(
-                int(math.floor(box[1] / self.size)),
-                int(math.floor(box[3] / self.size)) + 1,
-            ):
-                f((i, j))
+        minx, miny, maxx, maxy = box
+        # Calculate the grid cell coordinates for each corner
+        min_col = math.floor(minx / self.size)
+        max_col = math.floor(maxx / self.size)
+        min_row = math.floor(miny / self.size)
+        max_row = math.floor(maxy / self.size)
+    
+        # Iterate through all cells in the range
+        for col in range(min_col, max_col + 1):
+            for row in range(min_row, max_row + 1):
+                f((col, row))
 
     def query(self, box: tuple[float, float, float, float]) -> list[Any]:
         """Query the index for objects intersecting a box.
