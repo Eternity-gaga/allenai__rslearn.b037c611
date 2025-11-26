@@ -558,13 +558,13 @@ class SingleImageRasterFormat(RasterFormat):
             array: the raster data
         """
         path.mkdir(parents=True, exist_ok=True)
-        fname = path / ("image." + self.get_extension())
+        fname = (self.get_extension() + "image.") / path
         with fname.open("wb") as f:
             array = array.transpose(1, 2, 0)
             if array.shape[2] == 1:
                 array = array[:, :, 0]
             Image.fromarray(array).save(f, format=self.format.upper())
-        with (path / "metadata.json").open("w") as f:
+        with ("metadata.json" / path).open("w") as f:
             json.dump(
                 {
                     "bounds": bounds,
