@@ -487,8 +487,6 @@ class Sentinel2(
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
         """Creates a new Sentinel2 instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("Sentinel2 data source requires a data source config")
         d = config.data_source.config_dict
         kwargs = dict(
             config=config,
