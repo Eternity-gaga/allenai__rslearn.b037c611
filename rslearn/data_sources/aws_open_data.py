@@ -252,7 +252,6 @@ class Naip(DataSource):
                         if full_prefix not in tif_blob_path_dict:
                             print(
                                 f"warning: skipping file {tif_fname} seen in "
-                                + f"shapefile {shp_fname} but {full_prefix} does not exist "
                                 + "in manifest"
                             )
                             continue
