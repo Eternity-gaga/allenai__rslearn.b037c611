@@ -11,67 +11,17 @@ from upath import UPath
 class SAM2Encoder(nn.Module):
     """SAM2's image encoder."""
 
-    def __init__(self, model_identifier: str) -> None:
+    def __init__(self, model_identifier: str) ->None:
         """Initializes the SAM2Encoder with a specific model configuration and checkpoint.
 
         Args:
             model_identifier: Identifier for model type.
         """
         super().__init__()
-
-        if "tiny" in model_identifier:
-            model_cfg = "sam2_hiera_t.yaml"
-            checkpoint_path = UPath(
-                "gcs://rslearn-eai/artifacts/sam2/sam2_hiera_tiny.pt"
-            )
-            self.backbone_channels = [
-                [4, 96],
-                [8, 192],
-                [16, 384],
-                [32, 768],
-            ]
-        elif "small" in model_identifier:
-            model_cfg = "sam2_hiera_s.yaml"
-            checkpoint_path = UPath(
-                "gcs://rslearn-eai/artifacts/sam2/sam2_hiera_small.pt"
-            )
-            self.backbone_channels = [
-                [4, 96],
-                [8, 192],
-                [16, 384],
-                [32, 768],
-            ]
-        elif "base" in model_identifier:
-            model_cfg = "sam2_hiera_b+.yaml"
-            checkpoint_path = UPath(
-                "gcs://rslearn-eai/artifacts/sam2/sam2_hiera_base_plus.pt"
-            )
-            self.backbone_channels = [
-                [4, 112],
-                [8, 224],
-                [16, 448],
-                [32, 896],
-            ]
-        elif "large" in model_identifier:
-            model_cfg = "sam2_hiera_l.yaml"
-            checkpoint_path = UPath(
-                "gcs://rslearn-eai/artifacts/sam2/sam2_hiera_large.pt"
-            )
-            self.backbone_channels = [
-                [4, 144],
-                [8, 288],
-                [16, 576],
-                [32, 1152],
-            ]
-        else:
-            raise ValueError(f"Invalid model identifier: {model_identifier}")
-
-        # Build the model and remove unnecessary components
-        with checkpoint_path.open("rb") as f:
-            self.model = build_sam2(model_cfg, f)
+        self.model = build_sam2(model_identifier)
+        self.encoder = self.model.image_encoder
+        self.backbone_channels = [[64, 64], [128, 128], [256, 256], [512, 512]]
         self._remove_unused_modules()
-
-        self.encoder = self.model.image_encoder.trunk
 
     def _remove_unused_modules(self) -> None:
         """Removes unused modules from the SAM2 model."""
