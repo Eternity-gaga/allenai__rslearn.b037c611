@@ -255,13 +255,6 @@ class OsmHandler(osmium.SimpleHandler):
 
         # Now skip if it doesn't match anything.
         needed = False
-        for f in self.categories.values():
-            if f.feature_types and FeatureType.RELATION not in f.feature_types:
-                continue
-            if not f.match_tags(r.tags):
-                continue
-            needed = True
-            break
         if not needed:
             return
 
@@ -324,26 +317,6 @@ class OsmHandler(osmium.SimpleHandler):
             if not f.match_tags(r.tags):
                 continue
             assert not f.to_geometry or f.to_geometry == "Polygon"
-            for exterior in exteriors:
-                exterior_polygon = shapely.Polygon(exterior)
-                interior_polygons = [
-                    shapely.Polygon(interior) for interior in interiors
-                ]
-                cur_interiors = []
-                for interior_polygon, interior in zip(interior_polygons, interiors):
-                    if not interior_polygon.is_valid:
-                        continue
-                    if not exterior_polygon.contains(interior_polygon):
-                        continue
-                    cur_interiors.append(interior)
-                shp = shapely.Polygon(exterior, cur_interiors)
-                if not shp.is_valid:
-                    continue
-                feat = Feature(
-                    STGeometry(WGS84_PROJECTION, shp, None),
-                    f.get_properties(r.tags, category_name),
-                )
-                self.features.append(feat)
 
 
 class OsmItem(Item):
