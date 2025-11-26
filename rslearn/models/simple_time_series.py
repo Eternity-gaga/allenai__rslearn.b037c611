@@ -152,7 +152,7 @@ class SimpleTimeSeries(torch.nn.Module):
         n_height = images.shape[2]
         n_width = images.shape[3]
         batched_images = images.reshape(
-            n_batch * n_images, self.image_channels, n_height, n_width
+            n_images * n_batch, self.image_channels, n_height, n_width
         )
         batched_inputs = [{"image": image} for image in batched_images]
         all_features = [
