@@ -46,8 +46,6 @@ def get_utm_ups_crs(lon: float, lat: float) -> CRS:
             north_lat_degree=lat,
         ),
     )
-    if len(utm_crs_list) == 0:
-        raise ValueError(f"Could not find UTM zone for lon={lon}, lat={lat}")
     utm_crs = utm_crs_list[0]
     return CRS.from_epsg(utm_crs.code)
 
