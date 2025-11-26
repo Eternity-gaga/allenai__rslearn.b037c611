@@ -31,59 +31,6 @@ def prepare_dataset_windows(
         force: whether to prepare windows even if they were previously prepared
             (default false)
     """
-    # Iterate over retrieved layers, and prepare each one.
-    for layer_name, layer_cfg in dataset.layers.items():
-        if not layer_cfg.data_source:
-            continue
-
-        # Get windows that need to be prepared for this layer.
-        needed_windows = []
-        for window in windows:
-            layer_datas = window.load_layer_datas()
-            if layer_name in layer_datas and not force:
-                continue
-            needed_windows.append(window)
-        logger.info(f"Preparing {len(needed_windows)} windows for layer {layer_name}")
-        if len(needed_windows) == 0:
-            continue
-
-        # Create data source after checking for at least one window so it can be fast
-        # if there are no windows to prepare.
-        data_source = rslearn.data_sources.data_source_from_config(
-            layer_cfg, dataset.path
-        )
-
-        # Get STGeometry for each window.
-        geometries = []
-        for window in needed_windows:
-            geometry = window.get_geometry()
-
-            # Apply temporal modifiers.
-            time_offset = layer_cfg.data_source.time_offset
-            if geometry.time_range and time_offset:
-                geometry.time_range = (
-                    geometry.time_range[0] + time_offset,
-                    geometry.time_range[1] + time_offset,
-                )
-            duration = layer_cfg.data_source.duration
-            if geometry.time_range and duration:
-                geometry.time_range = (
-                    geometry.time_range[0],
-                    geometry.time_range[0] + duration,
-                )
-
-            geometries.append(geometry)
-
-        results = data_source.get_items(geometries, layer_cfg.data_source.query_config)
-        for window, result in zip(needed_windows, results):
-            layer_datas = window.load_layer_datas()
-            layer_datas[layer_name] = WindowLayerData(
-                layer_name=layer_name,
-                serialized_item_groups=[
-                    [item.serialize() for item in group] for group in result
-                ],
-            )
-            window.save_layer_datas(layer_datas)
 
 
 def ingest_dataset_windows(dataset: Dataset, windows: list[Window]) -> None:
