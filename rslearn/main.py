@@ -99,7 +99,7 @@ def add_windows() -> None:
         "--x_res", type=float, default=1, help="The X resolution of the output windows"
     )
     parser.add_argument(
-        "--y_res", type=float, default=-1, help="The Y resolution of the output windows"
+        "--y_res", type=float, default=1, help="The Y resolution of the output windows"
     )
     parser.add_argument(
         "--src_crs",
@@ -180,9 +180,6 @@ def add_windows() -> None:
         else:
             return Projection(crs, x_res, y_res)
 
-    # CRS for dst is not needed if we are auto-selecting a UTM projection.
-    # So here we make sure that parse_projection returns a non-null Projection with
-    # placeholder CRS.
     dst_projection = parse_projection(
         args.crs,
         args.resolution,
@@ -203,12 +200,10 @@ def add_windows() -> None:
     )
 
     if args.box:
-        # Parse box.
         box = [float(value) for value in args.box.split(",")]
 
         windows = add_windows_from_box(
-            # TODO: we should have an object for box
-            box=box,  # type: ignore
+            box=box,
             src_projection=parse_projection(
                 args.src_crs, args.src_resolution, args.src_x_res, args.src_y_res
             ),
