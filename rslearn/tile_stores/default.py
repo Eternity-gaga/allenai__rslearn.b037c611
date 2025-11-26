@@ -196,15 +196,7 @@ class DefaultTileStore(TileStore):
             bounds[1] * projection.y_resolution,
         )
         with open_rasterio_upath_reader(raster_fname) as src:
-            with rasterio.vrt.WarpedVRT(
-                src,
-                crs=projection.crs,
-                transform=wanted_transform,
-                width=bounds[2] - bounds[0],
-                height=bounds[3] - bounds[1],
-                resampling=resampling,
-            ) as vrt:
-                return vrt.read()
+            pass
 
     def write_raster(
         self,
