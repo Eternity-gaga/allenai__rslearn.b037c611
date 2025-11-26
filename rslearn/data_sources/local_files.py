@@ -63,12 +63,8 @@ class Importer(Generic[ItemType, LayerConfigType]):
 class RasterItemSpec:
     """Representation of configuration that directly specifies the available items."""
 
-    def __init__(
-        self,
-        fnames: list[UPath],
-        bands: list[list[str]] | None = None,
-        name: str | None = None,
-    ):
+    def __init__(self, fnames: list[UPath], bands: (list[list[str]] | None)
+        =None, name: (str | None)=None):
         """Create a new RasterItemSpec.
 
         Args:
@@ -81,7 +77,7 @@ class RasterItemSpec:
         self.name = name
 
     @staticmethod
-    def from_config(src_dir: UPath, d: dict[str, Any]) -> "RasterItemSpec":
+    def from_config(src_dir: UPath, d: dict[str, Any]) -> 'RasterItemSpec':
         """Decode a dict into a RasterItemSpec.
 
         Args:
@@ -91,30 +87,29 @@ class RasterItemSpec:
         Returns:
             the RasterItemSpec.
         """
-        kwargs = dict(
-            fnames=[join_upath(src_dir, suffix) for suffix in d["fnames"]],
-            bands=d["bands"],
-        )
-        if "name" in d:
-            kwargs["name"] = d["name"]
-        return RasterItemSpec(**kwargs)
+        fnames = [join_upath(src_dir, UPath(fname)) for fname in d["fnames"]]
+        bands = d.get("bands")
+        name = d.get("name")
+        return RasterItemSpec(fnames, bands, name)
 
     def serialize(self) -> dict[str, Any]:
         """Serializes the RasterItemSpec to a JSON-encodable dictionary."""
-        return {
-            "fnames": [str(path) for path in self.fnames],
-            "bands": self.bands,
-            "name": self.name,
+        d = {
+            "fnames": [str(fname) for fname in self.fnames],
         }
+        if self.bands is not None:
+            d["bands"] = self.bands
+        if self.name is not None:
+            d["name"] = self.name
+        return d
 
     @staticmethod
-    def deserialize(d: dict[str, Any]) -> "RasterItemSpec":
+    def deserialize(d: dict[str, Any]) -> 'RasterItemSpec':
         """Deserializes a RasterItemSpec from a JSON-decoded dictionary."""
-        return RasterItemSpec(
-            fnames=[UPath(s) for s in d["fnames"]],
-            bands=d["bands"],
-            name=d["name"],
-        )
+        fnames = [UPath(fname) for fname in d["fnames"]]
+        bands = d.get("bands")
+        name = d.get("name")
+        return RasterItemSpec(fnames, bands, name)
 
 
 class RasterItem(Item):
