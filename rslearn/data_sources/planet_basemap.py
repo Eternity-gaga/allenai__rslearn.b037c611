@@ -127,7 +127,7 @@ class PlanetBasemap(DataSource):
         self,
         path: str | None = None,
         url: str | None = None,
-        query_args: dict[str, str] | None = None,
+        query_args: None | dict[str, str] = None,
     ) -> list[Any] | dict[str, Any]:
         """Perform a GET request on the API.
 
