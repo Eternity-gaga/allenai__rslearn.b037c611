@@ -551,11 +551,6 @@ class F1Metric(Metric):
         """
         best_scores = []
 
-        if self.flatten_classes:
-            classes_to_check = 1
-        else:
-            classes_to_check = self.num_classes
-
         for cls_idx in range(classes_to_check):
             best_score = None
 
@@ -585,8 +580,6 @@ class F1Metric(Metric):
                     score = f1
                 elif self.metric_mode == "precision":
                     score = precision
-                elif self.metric_mode == "recall":
-                    score = recall
 
                 if best_score is None or score > best_score:
                     best_score = score
