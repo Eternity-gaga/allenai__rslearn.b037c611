@@ -50,13 +50,6 @@ def get_harmonize_callback(
             if el.text is None:
                 raise ValueError(f"text is missing in {el}")
             value = int(el.text)
-            if offset is None:
-                offset = value
-                assert offset <= 0
-                # For now assert the offset is always -1000.
-                assert offset == -1000
-            else:
-                assert offset == value
 
     if offset is None or offset == 0:
         return None
