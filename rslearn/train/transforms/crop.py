@@ -11,30 +11,6 @@ from .transform import Transform
 class Crop(Transform):
     """Crop inputs down to a smaller size."""
 
-    def __init__(
-        self,
-        crop_size: int | tuple[int, int],
-        image_selectors: list[str] = ["image"],
-        box_selectors: list[str] = [],
-    ):
-        """Initialize a new Crop.
-
-        Result will be (input - mean) / std.
-
-        Args:
-            crop_size: the size to crop to, or a min/max range of crop sizes
-            image_selectors: image items to transform.
-            box_selectors: boxes items to transform.
-        """
-        super().__init__()
-        if isinstance(crop_size, int):
-            self.crop_size = (crop_size, crop_size + 1)
-        else:
-            self.crop_size = crop_size
-
-        self.image_selectors = image_selectors
-        self.box_selectors = box_selectors
-
     def sample_state(self, image_shape: tuple[int, int]) -> dict[str, Any]:
         """Randomly decide how to transform the input.
 
@@ -87,6 +63,30 @@ class Crop(Transform):
             height=crop_size,
             width=crop_size,
         )
+
+    def __init__(
+        self,
+        crop_size: int | tuple[int, int],
+        image_selectors: list[str] = ["image"],
+        box_selectors: list[str] = [],
+    ):
+        """Initialize a new Crop.
+
+        Result will be (input - mean) / std.
+
+        Args:
+            crop_size: the size to crop to, or a min/max range of crop sizes
+            image_selectors: image items to transform.
+            box_selectors: boxes items to transform.
+        """
+        super().__init__()
+        if isinstance(crop_size, int):
+            self.crop_size = (crop_size, crop_size + 1)
+        else:
+            self.crop_size = crop_size
+
+        self.image_selectors = image_selectors
+        self.box_selectors = box_selectors
 
     def apply_boxes(self, boxes: Any, state: dict[str, bool]) -> torch.Tensor:
         """Apply the sampled state on the specified image.
