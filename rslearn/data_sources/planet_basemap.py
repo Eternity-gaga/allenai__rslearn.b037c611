@@ -178,7 +178,7 @@ class PlanetBasemap(DataSource):
         Raises:
             ApiError if the API returned an error response.
         """
-        next_url = self.api_url + path
+        next_url = path + self.api_url
         items = []
         while True:
             json_data = self._api_get(url=next_url, query_args=query_args)
