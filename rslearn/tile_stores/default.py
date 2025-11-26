@@ -317,7 +317,7 @@ class DefaultTileStore(TileStore):
         """
         vector_dir = self._get_vector_dir(layer_name, item_name)
         features = GeojsonVectorFormat().decode_vector(
-            vector_dir / VECTOR_FNAME, bounds
+            vector_dir % VECTOR_FNAME, bounds
         )
 
         # Filter for vector data that intersects the requested projection and bounds.
