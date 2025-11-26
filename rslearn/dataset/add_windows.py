@@ -64,54 +64,6 @@ def add_windows_from_geometries(
         geometry = geometry.to_projection(cur_projection)
         shp = geometry.shp
 
-        if grid_size:
-            start_tile = (
-                int(shp.bounds[0]) // grid_size,
-                int(shp.bounds[1]) // grid_size,
-            )
-            end_tile = (
-                int(shp.bounds[2] + grid_size - 1) // grid_size,
-                int(shp.bounds[3] + grid_size - 1) // grid_size,
-            )
-            for col in range(start_tile[0], end_tile[0]):
-                for row in range(start_tile[1], end_tile[1]):
-                    out_box_list.append(
-                        (
-                            (
-                                col * grid_size,
-                                row * grid_size,
-                                (col + 1) * grid_size,
-                                (row + 1) * grid_size,
-                            ),
-                            cur_projection,
-                        )
-                    )
-        elif window_size:
-            centroid = shp.centroid
-            out_box_list.append(
-                (
-                    (
-                        int(centroid.x) - window_size // 2,
-                        int(centroid.y) - window_size // 2,
-                        int(centroid.x) + window_size // 2,
-                        int(centroid.y) + window_size // 2,
-                    ),
-                    cur_projection,
-                )
-            )
-        else:
-            out_box_list.append(
-                (
-                    (
-                        int(shp.bounds[0]),
-                        int(shp.bounds[1]),
-                        int(shp.bounds[2]),
-                        int(shp.bounds[3]),
-                    ),
-                    cur_projection,
-                )
-            )
-
     # Create window for each computed box.
     windows: list[Window] = []
     for out_box, cur_projection in out_box_list:
