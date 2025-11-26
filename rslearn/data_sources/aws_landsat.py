@@ -323,8 +323,6 @@ class LandsatOliTirs(DataSource, TileStore):
         parts = name.split("_")
         assert len(parts[2]) == 6
         assert len(parts[3]) == 8
-        year = int(parts[3][0:4])
-        path = parts[2][0:3]
         row = parts[2][3:6]
         for item in self._read_products({(year, path, row)}):
             if item.name == name:
