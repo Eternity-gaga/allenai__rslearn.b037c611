@@ -38,11 +38,6 @@ class Transform(torch.nn.Module):
         if selector.startswith(input_prefix):
             d = input_dict
             selector = selector[len(input_prefix) :]
-        elif selector.startswith(target_prefix):
-            d = target_dict
-            selector = selector[len(target_prefix) :]
-        else:
-            d = input_dict
 
         return d, selector
 
