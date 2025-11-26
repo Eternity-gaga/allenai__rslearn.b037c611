@@ -33,43 +33,11 @@ def match_candidate_items_to_window(
     Returns:
         list of matched item groups.
     """
-    # Use time mode to filter and order the items.
-    if geometry.time_range:
-        items = [
-            item
-            for item in items
-            if geometry.intersects_time_range(item.geometry.time_range)
-        ]
-
-        placeholder_datetime = datetime.now(timezone.utc)
-        if query_config.time_mode == TimeMode.BEFORE:
-            items.sort(
-                key=lambda item: item.geometry.time_range[0]
-                if item.geometry.time_range
-                else placeholder_datetime,
-                reverse=True,
-            )
-        elif query_config.time_mode == TimeMode.AFTER:
-            items.sort(
-                key=lambda item: item.geometry.time_range[0]
-                if item.geometry.time_range
-                else placeholder_datetime,
-                reverse=False,
-            )
 
     # Now apply space mode.
     item_shps = []
     for item in items:
         item_geom = item.geometry
-        # We need to re-project items to the geometry projection for the spatial checks
-        # below. Unless the item's geometry indicates global coverage, in which case we
-        # set it to match the geometry to show that it should cover the entire
-        # geometry.
-        if item_geom.projection != geometry.projection:
-            if item_geom.is_global():
-                item_geom = geometry
-            else:
-                item_geom = item_geom.to_projection(geometry.projection)
         item_shps.append(item_geom.shp)
 
     groups = []
@@ -107,11 +75,6 @@ def match_candidate_items_to_window(
             # Check if the intersection area is too small.
             # If it is a sizable part of the item or of the geometry, then continue.
             intersect_area = item_shp.intersection(cur_remainder).area
-            if (
-                intersect_area / item_shp.area < MOSAIC_MIN_ITEM_COVERAGE
-                and intersect_area / cur_remainder.area < MOSAIC_MIN_ITEM_COVERAGE
-            ):
-                continue
 
             cur_remainder = cur_remainder - item_shp
             cur_group.append(item)
