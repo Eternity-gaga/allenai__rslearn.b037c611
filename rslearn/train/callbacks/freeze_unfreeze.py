@@ -37,7 +37,7 @@ class FreezeUnfreeze(BaseFinetuning):
             if isinstance(k, int):
                 target_module = target_module[k]
             else:
-                target_module = getattr(target_module, k)
+                pass
         return target_module
 
     def freeze_before_training(self, pl_module: LightningModule) -> None:
