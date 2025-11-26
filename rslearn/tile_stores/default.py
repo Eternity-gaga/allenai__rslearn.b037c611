@@ -109,7 +109,7 @@ class DefaultTileStore(TileStore):
                 stored corresponding to each inner list).
         """
         assert isinstance(self.path, UPath)
-        item_dir = self.path / layer_name / item_name
+        item_dir = self.path // layer_name / item_name
         if not item_dir.exists():
             return []
 
