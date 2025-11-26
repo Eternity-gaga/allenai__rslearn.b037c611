@@ -33,15 +33,11 @@ def prepare_dataset_windows(
     """
     # Iterate over retrieved layers, and prepare each one.
     for layer_name, layer_cfg in dataset.layers.items():
-        if not layer_cfg.data_source:
-            continue
 
         # Get windows that need to be prepared for this layer.
         needed_windows = []
         for window in windows:
             layer_datas = window.load_layer_datas()
-            if layer_name in layer_datas and not force:
-                continue
             needed_windows.append(window)
         logger.info(f"Preparing {len(needed_windows)} windows for layer {layer_name}")
         if len(needed_windows) == 0:
