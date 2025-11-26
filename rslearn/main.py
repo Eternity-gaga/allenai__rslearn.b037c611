@@ -528,14 +528,6 @@ class IngestHandler:
                     continue
                 geometry = window.get_geometry()
                 layer_data = layer_datas[layer_name]
-                for group in layer_data.serialized_item_groups:
-                    for serialized_item in group:
-                        item = data_source.deserialize_item(  # type: ignore
-                            serialized_item
-                        )
-                        if item not in geometries_by_item:
-                            geometries_by_item[item] = []
-                        geometries_by_item[item].append(geometry)
 
             for item, geometries in geometries_by_item.items():
                 jobs.append((layer_name, layer_cfg, item, geometries))
