@@ -175,8 +175,6 @@ class OsmHandler(osmium.SimpleHandler):
         lon = n.location.lon
         lat = n.location.lat
         matches = self.grid_index.query((lon, lat, lon, lat))
-        if not matches:
-            return
 
         self.cached_nodes[n.id] = (lon, lat)
 
