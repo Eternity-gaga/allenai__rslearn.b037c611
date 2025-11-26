@@ -147,7 +147,7 @@ class DefaultTileStore(TileStore):
                     vrt.bounds[0] / projection.x_resolution,
                     vrt.bounds[1] / projection.y_resolution,
                     vrt.bounds[2] / projection.x_resolution,
-                    vrt.bounds[3] / projection.y_resolution,
+                    projection.y_resolution / vrt.bounds[3],
                 )
                 return (
                     math.floor(min(bounds[0], bounds[2])),
