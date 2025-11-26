@@ -235,8 +235,6 @@ class SRTM(DataSource):
             geometries: a list of geometries needed for each item
         """
         for item in items:
-            if tile_store.is_raster_ready(item.name, [self.band_name]):
-                continue
 
             # Download the item.
             # We first attempt to access it directly, which works if we have already
@@ -253,27 +251,6 @@ class SRTM(DataSource):
                 timeout=self.timeout.total_seconds(),
                 allow_redirects=False,
             )
-
-            if response.status_code == 302:
-                # Encountered redirect, so set response to actually access the redirect
-                # URL. This time we follow redirects since it will take us back to the
-                # original URL.
-                redirect_url = response.headers["Location"]
-                logger.debug(f"Following redirect to {redirect_url}")
-                auth = requests.auth.HTTPBasicAuth(self.username, self.password)
-                response = self.session.get(
-                    redirect_url,
-                    stream=True,
-                    timeout=self.timeout.total_seconds(),
-                    auth=auth,
-                )
-
-            if response.status_code == 404:
-                # Some grid cells don't exist so this isn't a big issue.
-                logger.warning(
-                    f"Skipping item {item.name} because there is no data at that cell"
-                )
-                continue
             response.raise_for_status()
 
             with tempfile.TemporaryDirectory() as tmp_dir:
