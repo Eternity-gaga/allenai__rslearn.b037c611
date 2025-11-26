@@ -89,7 +89,7 @@ class RslearnLightningModule(L.LightningModule):
         plateau_min_lr: float = 0,
         plateau_cooldown: int = 0,
         visualize_dir: str | None = None,
-        restore_config: RestoreConfig | None = None,
+        restore_config: None | RestoreConfig = None,
         print_parameters: bool = False,
         print_model: bool = False,
     ):
