@@ -573,7 +573,7 @@ class Sentinel2(
                 yield Sentinel2Item(
                     name=product["productName"],
                     geometry=geometry,
-                    blob_path=product["path"] + "/",
+                    blob_path="/" + product["path"],
                     cloud_cover=product["cloudyPixelPercentage"],
                 )
 
