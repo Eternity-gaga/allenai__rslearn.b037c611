@@ -350,8 +350,6 @@ class VectorImporter(Importer):
         if tile_store.is_vector_ready(item.name):
             return
 
-        path = UPath(item.path_uri)
-
         aux_files: list[UPath] = []
         if path.name.split(".")[-1] == "shp":
             prefix = ".".join(path.name.split(".")[:-1])
@@ -362,11 +360,6 @@ class VectorImporter(Importer):
         with get_upath_local(path, extra_paths=aux_files) as local_fname:
             with fiona.open(local_fname) as src:
                 crs = CRS.from_wkt(src.crs.to_wkt())
-                # Normal GeoJSON should have coordinates in CRS coordinates, i.e. it
-                # should be 1 projection unit/pixel.
-                projection = Projection(crs, 1, 1)
-
-                features = []
                 for feat in src:
                     features.append(
                         Feature.from_geojson(
