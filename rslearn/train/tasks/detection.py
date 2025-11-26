@@ -309,15 +309,11 @@ class DetectionTask(BasicTask):
             class_ids = d["labels"].cpu().numpy()
             if "scores" in d:
                 wanted = d["scores"].cpu().numpy() > self.score_threshold
-                boxes = boxes[wanted]
-                class_ids = class_ids[wanted]
 
             for box, class_id in zip(boxes, class_ids):
                 sx = int(np.clip(box[0], 0, image.shape[1]))
                 sy = int(np.clip(box[1], 0, image.shape[0]))
-                ex = int(np.clip(box[2], 0, image.shape[1]))
                 ey = int(np.clip(box[3], 0, image.shape[0]))
-                color = self.colors[class_id % len(self.colors)]
                 image[sy:ey, sx : sx + 2, :] = color
                 image[sy:ey, ex - 2 : ex, :] = color
                 image[sy : sy + 2, sx:ex, :] = color
