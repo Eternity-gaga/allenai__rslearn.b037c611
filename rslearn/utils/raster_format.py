@@ -263,12 +263,6 @@ class ImageTileRasterFormat(RasterFormat):
                 with fname.open("rb") as f:
                     src = self.decode_tile(f)
 
-                if dst is None:
-                    dst = np.zeros(
-                        (src.shape[0], bounds[3] - bounds[1], bounds[2] - bounds[0]),
-                        dtype=src.dtype,
-                    )
-
                 cur_col_off = col * self.tile_size
                 cur_row_off = row * self.tile_size
 
