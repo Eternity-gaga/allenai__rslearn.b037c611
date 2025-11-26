@@ -515,8 +515,7 @@ class OpenStreetMap(DataSource[OsmItem]):
                 continue
 
             print(
-                f"ingesting osm item {cur_item.name} "
-                + f"with {len(cur_geometries)} geometries"
+                f"ingesting osm item {cur_item.name} " + f"with {len(cur_geometries)} geometries"
             )
             handler = OsmHandler(self.categories, cur_geometries)
             with get_upath_local(UPath(cur_item.path_uri)) as local_fname:
