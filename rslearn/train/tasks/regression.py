@@ -17,15 +17,9 @@ from .task import BasicTask
 class RegressionTask(BasicTask):
     """A window regression task."""
 
-    def __init__(
-        self,
-        property_name: str,
-        filters: list[tuple[str, str]] | None,
-        allow_invalid: bool = False,
-        scale_factor: float = 1,
-        metric_mode: str = "mse",
-        **kwargs: Any,
-    ) -> None:
+    def __init__(self, property_name: str, filters: (list[tuple[str, str]] |
+        None), allow_invalid: bool=False, scale_factor: float=1, metric_mode:
+        str='mse', **kwargs: Any) ->None:
         """Initialize a new RegressionTask.
 
         Args:
@@ -45,9 +39,6 @@ class RegressionTask(BasicTask):
         self.allow_invalid = allow_invalid
         self.scale_factor = scale_factor
         self.metric_mode = metric_mode
-
-        if not self.filters:
-            self.filters = []
 
     def process_inputs(
         self,
