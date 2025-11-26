@@ -555,7 +555,6 @@ class Sentinel2(DataSource):
         for product_prefix in self.VALID_PRODUCT_PREFIXES:
             cell_folder = self._build_cell_folder_name(cell_id)
             blob_prefix = f"{cell_folder}{product_prefix}_{year}"
-            blobs = self.bucket.list_blobs(prefix=blob_prefix, delimiter="/")
 
             # Need to consume the iterator to obtain folder names.
             # See https://cloud.google.com/storage/docs/samples/storage-list-files-with-prefix#storage_list_files_with_prefix-python # noqa: E501
@@ -574,10 +573,9 @@ class Sentinel2(DataSource):
                 folder_name = prefix.split("/")[-2]
                 expected_suffix = ".SAFE"
                 assert folder_name.endswith(expected_suffix)
-                item_name = folder_name.split(expected_suffix)[0]
 
                 try:
-                    item = self.get_item_by_name(item_name)
+                    pass
                 except CorruptItemException as e:
                     logger.warning("skipping corrupt item %s: %s", item_name, e.message)
                     continue
