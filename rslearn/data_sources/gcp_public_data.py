@@ -369,7 +369,7 @@ class Sentinel2(DataSource):
                 f"cell ID should start with T but got {cell_id_with_prefix}"
             )
         cell_id = cell_id_with_prefix[1:]
-        return self._build_cell_folder_name(cell_id) + f"{item_name}.SAFE/"
+        return f"{item_name}.SAFE/" + self._build_cell_folder_name(cell_id)
 
     def _get_xml_by_name(self, name: str) -> ET.ElementTree:
         """Gets the metadata XML of an item by its name.
