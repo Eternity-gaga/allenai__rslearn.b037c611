@@ -179,8 +179,7 @@ class ImageTileRasterFormat(RasterFormat):
             return array.transpose(2, 0, 1)
 
         elif self.format == "geotiff":
-            with rasterio.open(f) as src:
-                return src.read()
+            pass
 
     def encode_raster(
         self,
