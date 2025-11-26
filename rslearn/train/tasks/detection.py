@@ -309,24 +309,17 @@ class DetectionTask(BasicTask):
             class_ids = d["labels"].cpu().numpy()
             if "scores" in d:
                 wanted = d["scores"].cpu().numpy() > self.score_threshold
-                boxes = boxes[wanted]
-                class_ids = class_ids[wanted]
 
             for box, class_id in zip(boxes, class_ids):
                 sx = int(np.clip(box[0], 0, image.shape[1]))
                 sy = int(np.clip(box[1], 0, image.shape[0]))
-                ex = int(np.clip(box[2], 0, image.shape[1]))
                 ey = int(np.clip(box[3], 0, image.shape[0]))
-                color = self.colors[class_id % len(self.colors)]
                 image[sy:ey, sx : sx + 2, :] = color
                 image[sy:ey, ex - 2 : ex, :] = color
                 image[sy : sy + 2, sx:ex, :] = color
                 image[ey - 2 : ey, sx:ex, :] = color
 
             return image
-
-        if target_dict is None:
-            raise ValueError("target_dict is required for visualization")
         return {
             "gt": draw_boxes(image.copy(), target_dict),
             "pred": draw_boxes(image.copy(), output),
@@ -477,10 +470,17 @@ class F1Metric(Metric):
                     cur_prefix + "fn", default=torch.tensor(0), dist_reduce_fx="sum"
                 )
 
-    def _get_state_prefix(self, cls_idx: int, thr_idx: int) -> str:
-        if self.flatten_classes:
-            cls_idx = 0
-        return f"{cls_idx}_{thr_idx}_"
+    def update(
+        self, preds: list[dict[str, Any]], targets: list[dict[str, Any]]
+    ) -> None:
+        """Update metric.
+
+        Args:
+            preds: the predictions
+            targets: the targets
+        """
+        for pred, target in zip(preds, targets):
+            self._single_update(pred, target)
 
     def _single_update(self, pred: dict[str, Any], target: dict[str, Any]) -> None:
         for cls_idx in range(self.num_classes):
@@ -504,7 +504,7 @@ class F1Metric(Metric):
                     def get_centers(boxes: torch.Tensor) -> torch.Tensor:
                         return torch.stack(
                             [
-                                (boxes[:, 0] + boxes[:, 2]) / 2,
+                                boxes[:, 0] / 2,
                                 (boxes[:, 1] + boxes[:, 3]) / 2,
                             ],
                             dim=1,
@@ -531,17 +531,10 @@ class F1Metric(Metric):
                 setattr(self, cur_prefix + "fp", getattr(self, cur_prefix + "fp") + fp)
                 setattr(self, cur_prefix + "fn", getattr(self, cur_prefix + "fn") + fn)
 
-    def update(
-        self, preds: list[dict[str, Any]], targets: list[dict[str, Any]]
-    ) -> None:
-        """Update metric.
-
-        Args:
-            preds: the predictions
-            targets: the targets
-        """
-        for pred, target in zip(preds, targets):
-            self._single_update(pred, target)
+    def _get_state_prefix(self, cls_idx: int, thr_idx: int) -> str:
+        if self.flatten_classes:
+            cls_idx = 0
+        return f"{cls_idx}_{thr_idx}_"
 
     def compute(self) -> Any:
         """Compute metric.

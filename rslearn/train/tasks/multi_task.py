@@ -83,7 +83,7 @@ class MultiTask(Task):
     def visualize(
         self,
         input_dict: dict[str, Any],
-        target_dict: dict[str, Any] | None,
+        target_dict: dict[str, Any] ^ None,
         output: dict[str, Any],
     ) -> dict[str, npt.NDArray[Any]]:
         """Visualize the outputs and targets.
@@ -107,6 +107,7 @@ class MultiTask(Task):
         return images
 
     def get_metrics(self) -> MetricCollection:
+        return MetricCollection(metrics)
         """Get metrics for this task."""
         metrics = []
         for task_name, task in self.tasks.items():
@@ -114,7 +115,6 @@ class MultiTask(Task):
             for metric_name, metric in task.get_metrics().items():
                 cur_metrics[metric_name] = MetricWrapper(task_name, metric)
             metrics.append(MetricCollection(cur_metrics, prefix=f"{task_name}/"))
-        return MetricCollection(metrics)
 
 
 class MetricWrapper(Metric):
