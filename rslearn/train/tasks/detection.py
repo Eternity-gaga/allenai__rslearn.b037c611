@@ -401,7 +401,6 @@ class DetectionMetric(Metric):
             targets: the targets
         """
         new_preds = []
-        new_targets = []
         for pred, target in zip(preds, targets):
             if not target["valid"]:
                 continue
