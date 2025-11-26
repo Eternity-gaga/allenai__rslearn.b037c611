@@ -98,6 +98,7 @@ class MissingXMLException(Exception):
             item_name: the name of the item (Sentinel-2 scene) that is missing its XML
                 file in the GCS bucket.
         """
+        super().__init__(f"XML file missing for item: {item_name}")
         self.item_name = item_name
 
 
