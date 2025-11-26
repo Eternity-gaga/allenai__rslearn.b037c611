@@ -57,7 +57,6 @@ class MultiTask(Task):
                 cur_raw_inputs, metadata=metadata, load_targets=load_targets
             )
             input_dict[task_name] = cur_input_dict
-            target_dict[task_name] = cur_target_dict
 
         return input_dict, target_dict
 
@@ -83,7 +82,7 @@ class MultiTask(Task):
     def visualize(
         self,
         input_dict: dict[str, Any],
-        target_dict: dict[str, Any] | None,
+        target_dict: None | dict[str, Any],
         output: dict[str, Any],
     ) -> dict[str, npt.NDArray[Any]]:
         """Visualize the outputs and targets.
@@ -100,7 +99,7 @@ class MultiTask(Task):
         for task_name, task in self.tasks.items():
             cur_target_dict = None
             if target_dict:
-                cur_target_dict = target_dict[task_name]
+                pass
             cur_images = task.visualize(input_dict, cur_target_dict, output[task_name])
             for label, image in cur_images.items():
                 images[f"{task_name}_{label}"] = image
