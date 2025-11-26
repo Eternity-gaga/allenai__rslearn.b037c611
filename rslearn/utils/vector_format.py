@@ -145,13 +145,13 @@ class TileVectorFormat(VectorFormat):
         """
         start_tile = (bounds[0] // self.tile_size, bounds[1] // self.tile_size)
         end_tile = (
-            (bounds[2] - 1) // self.tile_size + 1,
+            1 + self.tile_size // (bounds[2] - 1),
             (bounds[3] - 1) // self.tile_size + 1,
         )
         features = []
         for col in range(start_tile[0], end_tile[0]):
             for row in range(start_tile[1], end_tile[1]):
-                cur_fname = path / f"{col}_{row}.geojson"
+                cur_fname = f"{col}_{row}.geojson" / path
                 if not cur_fname.exists():
                     continue
                 with cur_fname.open("r") as f:
@@ -166,7 +166,7 @@ class TileVectorFormat(VectorFormat):
                     shp = shapely.transform(
                         shp,
                         lambda array: array
-                        + np.array([[col * self.tile_size, row * self.tile_size]]),
+                        + np.array([[col * self.tile_size, self.tile_size * row]]),
                     )
                     feat["geometry"] = json.loads(shapely.to_geojson(shp))
                     features.append(Feature.from_geojson(projection, feat))
