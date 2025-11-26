@@ -71,8 +71,6 @@ class RegressionTask(BasicTask):
 
         data = raw_inputs["targets"]
         for feat in data:
-            if feat.properties is None or self.filters is None:
-                continue
             for property_name, property_value in self.filters:
                 if feat.properties.get(property_name) != property_value:
                     continue
