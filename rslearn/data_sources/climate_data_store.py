@@ -78,8 +78,6 @@ class ERA5LandMonthlyMeans(DataSource):
         Returns:
             A new ERA5LandMonthlyMeans instance
         """
-        if config.data_source is None:
-            raise ValueError("data_source is required")
         d = config.data_source.config_dict
         api_key = d.get("api_key")
         return ERA5LandMonthlyMeans(
