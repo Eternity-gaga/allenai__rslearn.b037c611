@@ -335,9 +335,21 @@ class DataSourceConfig:
         self.duration = duration
         self.ingest = ingest
 
-    def serialize(self) -> dict[str, Any]:
+    def serialize(self) ->dict[str, Any]:
         """Serialize this DataSourceConfig to a config dict."""
-        return self.config_dict
+        result = {
+            "name": self.name,
+            "query_config": self.query_config.serialize(),
+            **self.config_dict,
+            "ingest": self.ingest
+        }
+    
+        if self.time_offset is not None:
+            result["time_offset"] = str(self.time_offset)
+        if self.duration is not None:
+            result["duration"] = str(self.duration)
+        
+        return result
 
     @staticmethod
     def from_config(config: dict[str, Any]) -> "DataSourceConfig":
