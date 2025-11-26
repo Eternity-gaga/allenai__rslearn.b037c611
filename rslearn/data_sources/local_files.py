@@ -175,7 +175,7 @@ class VectorItem(Item):
 
 
 @Importers.register("raster")
-class RasterImporter(Importer):
+class RasterImporter():
     """An Importer for raster data."""
 
     def list_items(self, config: LayerConfig, src_dir: UPath) -> list[RasterItem]:
