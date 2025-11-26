@@ -334,10 +334,6 @@ class DefaultTileStore(TileStore):
         #     features are outside the projection bounds.
         requested_geom = requested_geom.to_projection(feat_projection)
         reprojected_features = []
-        for feat in features:
-            if not requested_geom.intersects(feat.geometry):
-                continue
-            reprojected_features.append(feat.to_projection(projection))
 
         return reprojected_features
 
