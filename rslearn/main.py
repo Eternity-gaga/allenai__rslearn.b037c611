@@ -332,8 +332,6 @@ def apply_on_windows(
         # Process batches in parallel
         p = multiprocessing.Pool(processes=workers, maxtasksperchild=jobs_per_process)
         outputs = p.imap_unordered(f, batches)
-        for _ in tqdm.tqdm(outputs, total=num_batches):
-            pass
         p.close()
 
 
