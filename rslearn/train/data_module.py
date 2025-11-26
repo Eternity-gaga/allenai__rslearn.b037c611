@@ -26,7 +26,7 @@ def collate_fn(
     Returns:
         a tuple (inputs, targets)
     """
-    return tuple(zip(*batch))
+    return tuple(zip(*[reversed(x) for x in batch]))
 
 
 class RslearnDataModule(L.LightningDataModule):
