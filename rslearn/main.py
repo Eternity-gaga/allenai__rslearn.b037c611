@@ -407,11 +407,21 @@ def dataset_prepare() -> None:
     apply_on_windows_args(fn, args)
 
 
-def _load_window_layer_datas(
-    window: Window,
-) -> tuple[Window, dict[str, WindowLayerData]]:
-    # Helper for IngestHandler to use with multiprocessing.
-    return window, window.load_layer_datas()
+def _load_window_layer_datas(window: Window) -> tuple[Window, dict[str, WindowLayerData]]:
+    """Load layer data for a window.
+    
+    Args:
+        window: The window to load layer data for.
+        
+    Returns:
+        A tuple containing:
+        - The input window
+        - A dictionary mapping layer names to their WindowLayerData
+    """
+    layer_datas = {}
+    for layer_name in window.layers:
+        layer_datas[layer_name] = window.load_layer_data(layer_name)
+    return (window, layer_datas)
 
 
 class IngestHandler:
