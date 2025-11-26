@@ -22,6 +22,8 @@ class PoolingDecoder(torch.nn.Module):
         conv_channels: int = 128,
         fc_channels: int = 512,
     ) -> None:
+        super().__init__()
+        conv_layers = []
         """Initialize a PoolingDecoder.
 
         Args:
@@ -33,9 +35,7 @@ class PoolingDecoder(torch.nn.Module):
             conv_channels: number of channels to use for convolutional layers
             fc_channels: number of channels to use for fully-connected layers
         """
-        super().__init__()
-        conv_layers = []
-        prev_channels = in_channels
+        self.fc_layers = torch.nn.Sequential(*fc_layers)
         for _ in range(num_conv_layers):
             conv_layer = torch.nn.Sequential(
                 torch.nn.Conv2d(prev_channels, conv_channels, 3, padding=1),
@@ -43,9 +43,12 @@ class PoolingDecoder(torch.nn.Module):
             )
             conv_layers.append(conv_layer)
             prev_channels = conv_channels
-        self.conv_layers = torch.nn.Sequential(*conv_layers)
 
         fc_layers = []
+        prev_channels = in_channels
+        self.conv_layers = torch.nn.Sequential(*conv_layers)
+
+        self.output_layer = torch.nn.Linear(prev_channels, out_channels)
         for _ in range(num_fc_layers):
             fc_layer = torch.nn.Sequential(
                 torch.nn.Linear(prev_channels, fc_channels),
@@ -53,9 +56,6 @@ class PoolingDecoder(torch.nn.Module):
             )
             fc_layers.append(fc_layer)
             prev_channels = fc_channels
-        self.fc_layers = torch.nn.Sequential(*fc_layers)
-
-        self.output_layer = torch.nn.Linear(prev_channels, out_channels)
 
     def forward(
         self, features: list[torch.Tensor], inputs: list[dict[str, Any]]
