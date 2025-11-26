@@ -226,7 +226,6 @@ class M2MAPIClient:
         Returns:
             list of downloadable products
         """
-        data = {"datasetName": dataset_name, "entityIds": [entity_id]}
         response_dict = self.request("download-options", data)
         if response_dict is None:
             raise APIException("No response from API")
