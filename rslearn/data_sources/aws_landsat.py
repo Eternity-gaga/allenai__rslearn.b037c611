@@ -92,43 +92,62 @@ class LandsatOliTirs(DataSource, TileStore):
     wrs2_url = "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/atoms/files/WRS2_descending_0.zip"  # noqa
     """URL to download shapefile specifying polygon of each (path, row)."""
 
-    def __init__(
-        self,
-        config: RasterLayerConfig,
-        metadata_cache_dir: UPath,
-        sort_by: str | None = None,
-    ) -> None:
-        """Initialize a new LandsatOliTirs instance.
+    def get_items(
+        self, geometries: list[STGeometry], query_config: QueryConfig
+    ) -> list[list[list[LandsatOliTirsItem]]]:
+        """Get a list of items in the data source intersecting the given geometries.
 
         Args:
-            config: configuration of this layer
-            metadata_cache_dir: directory to cache product metadata files.
-            sort_by: can be "cloud_cover", default arbitrary order; only has effect for
-                SpaceMode.WITHIN.
+            geometries: the spatiotemporal geometries
+            query_config: the query configuration
+
+        Returns:
+            List of groups of items that should be retrieved for each geometry.
         """
-        self.config = config
-        self.metadata_cache_dir = metadata_cache_dir
-        self.sort_by = sort_by
-        print(self.metadata_cache_dir)
+        wrs2_polygons = self.get_wrs2_polygons()
+        needed_year_pathrows = set()
+        wgs84_geometries = [
+            geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
+        ]
+        for wgs84_geometry in wgs84_geometries:
+            if wgs84_geometry.time_range is None:
+                raise ValueError(
+                    "Landsat on AWS requires geometry time ranges to be set"
+                )
+            cur_pathrows = set()
+            for polygon, path, row in wrs2_polygons:
+                if wgs84_geometry.shp.intersects(polygon):
+                    cur_pathrows.add((path, row))
+            for path, row in cur_pathrows:
+                for year in range(
+                    wgs84_geometry.time_range[0].year,
+                    wgs84_geometry.time_range[1].year + 1,
+                ):
+                    needed_year_pathrows.add((year, path, row))
 
-        self.client = boto3.client("s3")
-        self.bucket = boto3.resource("s3").Bucket(self.bucket_name)
-        self.metadata_cache_dir.mkdir(parents=True, exist_ok=True)
+        items = list(self._read_products(needed_year_pathrows))
 
-    @staticmethod
-    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "LandsatOliTirs":
-        """Creates a new LandsatOliTirs instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError(f"data_source is required for config dict {config}")
-        d = config.data_source.config_dict
-        kwargs = dict(
-            config=config,
-            metadata_cache_dir=join_upath(ds_path, d["metadata_cache_dir"]),
-        )
-        if "sort_by" in d:
-            kwargs["sort_by"] = d["sort_by"]
+        groups = []
+        for geometry, wgs84_geometry in zip(geometries, wgs84_geometries):
+            cur_items = []
+            for item in items:
+                if not wgs84_geometry.shp.intersects(item.geometry.shp):
+                    continue
+                cur_items.append(item)
 
-        return LandsatOliTirs(**kwargs)
+            if self.sort_by == "cloud_cover":
+                cur_items.sort(key=lambda item: item.cloud_cover)
+            elif self.sort_by is not None:
+                raise ValueError(f"invalid sort_by setting ({self.sort_by})")
+
+            cur_groups: list[list[LandsatOliTirsItem]] = (
+                rslearn.data_sources.utils.match_candidate_items_to_window(
+                    geometry, cur_items, query_config
+                )
+            )
+            groups.append(cur_groups)
+
+        return groups
 
     def _read_products(
         self, needed_year_pathrows: set[tuple[int, str, str]]
@@ -203,154 +222,6 @@ class LandsatOliTirs(DataSource, TileStore):
 
             yield from items
 
-    def get_wrs2_polygons(self) -> list[tuple[shapely.Geometry, str, str]]:
-        """Get polygons for each (path, row) in the WRS2 grid.
-
-        Returns:
-            List of (polygon, path, row).
-        """
-        prefix = "WRS2_descending"
-        shp_fname = self.metadata_cache_dir / f"{prefix}.shp"
-        if not shp_fname.exists():
-            # Download and extract zip to cache dir.
-            zip_fname = self.metadata_cache_dir / f"{prefix}.zip"
-            print(f"Downloading {self.wrs2_url} to {zip_fname}")
-            with urllib.request.urlopen(self.wrs2_url) as response:
-                with zip_fname.open("wb") as f:
-                    shutil.copyfileobj(response, f)
-            with zip_fname.open("rb") as f:
-                with zipfile.ZipFile(f, "r") as zipf:
-                    member_names = zipf.namelist()
-                    for ext in SHAPEFILE_AUX_EXTENSIONS:
-                        cur_fname = "WRS2_descending" + ext
-                        if cur_fname not in member_names:
-                            continue
-                        with zipf.open(cur_fname) as memberf:
-                            with (self.metadata_cache_dir / (prefix + ext)).open(
-                                "wb"
-                            ) as f:
-                                shutil.copyfileobj(memberf, f)
-
-                    with zipf.open(f"{prefix}.shp") as memberf:
-                        with shp_fname.open("wb") as f:
-                            shutil.copyfileobj(memberf, f)
-
-        aux_files: list[UPath] = []
-        for ext in SHAPEFILE_AUX_EXTENSIONS:
-            aux_files.append(self.metadata_cache_dir / (prefix + ext))
-
-        with get_upath_local(shp_fname, extra_paths=aux_files) as local_fname:
-            with fiona.open(local_fname) as src:
-                polygons = []
-                for feat in src:
-                    shp = shapely.geometry.shape(feat["geometry"])
-
-                    # Need to buffer the shape because Landsat scenes include some
-                    # buffer beyond the polygon and this has caused us to not identify
-                    # scenes in the past.
-                    # 0.2 degree buffer seems sufficient.
-                    shp = shp.buffer(0.2)
-
-                    path = str(feat["properties"]["PATH"]).zfill(3)
-                    row = str(feat["properties"]["ROW"]).zfill(3)
-                    polygons.append((shp, path, row))
-                return polygons
-
-    def get_items(
-        self, geometries: list[STGeometry], query_config: QueryConfig
-    ) -> list[list[list[LandsatOliTirsItem]]]:
-        """Get a list of items in the data source intersecting the given geometries.
-
-        Args:
-            geometries: the spatiotemporal geometries
-            query_config: the query configuration
-
-        Returns:
-            List of groups of items that should be retrieved for each geometry.
-        """
-        wrs2_polygons = self.get_wrs2_polygons()
-        needed_year_pathrows = set()
-        wgs84_geometries = [
-            geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
-        ]
-        for wgs84_geometry in wgs84_geometries:
-            if wgs84_geometry.time_range is None:
-                raise ValueError(
-                    "Landsat on AWS requires geometry time ranges to be set"
-                )
-            cur_pathrows = set()
-            for polygon, path, row in wrs2_polygons:
-                if wgs84_geometry.shp.intersects(polygon):
-                    cur_pathrows.add((path, row))
-            for path, row in cur_pathrows:
-                for year in range(
-                    wgs84_geometry.time_range[0].year,
-                    wgs84_geometry.time_range[1].year + 1,
-                ):
-                    needed_year_pathrows.add((year, path, row))
-
-        items = list(self._read_products(needed_year_pathrows))
-
-        groups = []
-        for geometry, wgs84_geometry in zip(geometries, wgs84_geometries):
-            cur_items = []
-            for item in items:
-                if not wgs84_geometry.shp.intersects(item.geometry.shp):
-                    continue
-                cur_items.append(item)
-
-            if self.sort_by == "cloud_cover":
-                cur_items.sort(key=lambda item: item.cloud_cover)
-            elif self.sort_by is not None:
-                raise ValueError(f"invalid sort_by setting ({self.sort_by})")
-
-            cur_groups: list[list[LandsatOliTirsItem]] = (
-                rslearn.data_sources.utils.match_candidate_items_to_window(
-                    geometry, cur_items, query_config
-                )
-            )
-            groups.append(cur_groups)
-
-        return groups
-
-    def get_item_by_name(self, name: str) -> LandsatOliTirsItem:
-        """Gets an item by name."""
-        # Product name is like LC08_L1TP_046027_20230715_20230724_02_T1.
-        # We want to use _read_products so we need to extract:
-        # - year: 2023
-        # - path: 046
-        # - row: 027
-        parts = name.split("_")
-        assert len(parts[2]) == 6
-        assert len(parts[3]) == 8
-        year = int(parts[3][0:4])
-        path = parts[2][0:3]
-        row = parts[2][3:6]
-        for item in self._read_products({(year, path, row)}):
-            if item.name == name:
-                return item
-        raise ValueError(f"item {name} not found")
-
-    def deserialize_item(self, serialized_item: Any) -> LandsatOliTirsItem:
-        """Deserializes an item from JSON-decoded data."""
-        assert isinstance(serialized_item, dict)
-        return LandsatOliTirsItem.deserialize(serialized_item)
-
-    def retrieve_item(
-        self, item: LandsatOliTirsItem
-    ) -> Generator[tuple[str, BinaryIO], None, None]:
-        """Retrieves the rasters corresponding to an item as file streams."""
-        for band in self.bands:
-            buf = io.BytesIO()
-            self.bucket.download_fileobj(
-                item.blob_path + f"{band}.TIF",
-                buf,
-                ExtraArgs={"RequestPayer": "requester"},
-            )
-            buf.seek(0)
-            fname = item.blob_path.split("/")[-1] + f"_{band}.TIF"
-            yield (fname, buf)
-
     def ingest(
         self,
         tile_store: TileStoreWithLayer,
@@ -379,38 +250,52 @@ class LandsatOliTirs(DataSource, TileStore):
                     )
                     tile_store.write_raster_file(item.name, band_names, UPath(fname))
 
-    # The functions below are to emulate TileStore functionality so we can easily
-    # support materialization directly from the COGs.
-    def is_raster_ready(
-        self, layer_name: str, item_name: str, bands: list[str]
-    ) -> bool:
-        """Checks if this raster has been written to the store.
+    def __init__(
+        self,
+        config: RasterLayerConfig,
+        metadata_cache_dir: UPath,
+        sort_by: str | None = None,
+    ) -> None:
+        """Initialize a new LandsatOliTirs instance.
 
         Args:
-            layer_name: the layer name or alias.
-            item_name: the item.
-            bands: the list of bands identifying which specific raster to read.
-
-        Returns:
-            whether there is a raster in the store matching the source, item, and
-                bands.
+            config: configuration of this layer
+            metadata_cache_dir: directory to cache product metadata files.
+            sort_by: can be "cloud_cover", default arbitrary order; only has effect for
+                SpaceMode.WITHIN.
         """
-        # Always ready since we access it on AWS bucket.
-        return True
+        self.config = config
+        self.metadata_cache_dir = metadata_cache_dir
+        self.sort_by = sort_by
+        print(self.metadata_cache_dir)
 
-    def get_raster_bands(self, layer_name: str, item_name: str) -> list[list[str]]:
-        """Get the sets of bands that have been stored for the specified item.
+        self.client = boto3.client("s3")
+        self.bucket = boto3.resource("s3").Bucket(self.bucket_name)
+        self.metadata_cache_dir.mkdir(parents=True, exist_ok=True)
+
+    def materialize(
+        self,
+        window: Window,
+        item_groups: list[list[LandsatOliTirsItem]],
+        layer_name: str,
+        layer_cfg: LayerConfig,
+    ) -> None:
+        """Materialize data for the window.
 
         Args:
-            layer_name: the layer name or alias.
-            item_name: the item.
-
-        Returns:
-            a list of lists of bands that are in the tile store (with one raster
-                stored corresponding to each inner list). If no rasters are ready for
-                this item, returns empty list.
+            window: the window to materialize
+            item_groups: the items from get_items
+            layer_name: the name of this layer
+            layer_cfg: the config of this layer
         """
-        return [[band] for band in self.bands]
+        assert isinstance(layer_cfg, RasterLayerConfig)
+        RasterMaterializer().materialize(
+            TileStoreWithLayer(self, layer_name),
+            window,
+            layer_name,
+            layer_cfg,
+            item_groups,
+        )
 
     def get_raster_bounds(
         self, layer_name: str, item_name: str, bands: list[str], projection: Projection
@@ -435,6 +320,77 @@ class LandsatOliTirs(DataSource, TileStore):
             int(geom.shp.bounds[2]),
             int(geom.shp.bounds[3]),
         )
+
+    def get_raster_bands(self, layer_name: str, item_name: str) -> list[list[str]]:
+        """Get the sets of bands that have been stored for the specified item.
+
+        Args:
+            layer_name: the layer name or alias.
+            item_name: the item.
+
+        Returns:
+            a list of lists of bands that are in the tile store (with one raster
+                stored corresponding to each inner list). If no rasters are ready for
+                this item, returns empty list.
+        """
+        return [[band] for band in self.bands]
+
+    def get_item_by_name(self, name: str) -> LandsatOliTirsItem:
+        """Gets an item by name."""
+        # Product name is like LC08_L1TP_046027_20230715_20230724_02_T1.
+        # We want to use _read_products so we need to extract:
+        # - year: 2023
+        # - path: 046
+        # - row: 027
+        parts = name.split("_")
+        assert len(parts[2]) == 6
+        assert len(parts[3]) == 8
+        year = int(parts[3][0:4])
+        path = parts[2][0:3]
+        row = parts[2][3:6]
+        for item in self._read_products({(year, path, row)}):
+            if item.name == name:
+                return item
+        raise ValueError(f"item {name} not found")
+
+    def retrieve_item(
+        self, item: LandsatOliTirsItem
+    ) -> Generator[tuple[str, BinaryIO], None, None]:
+        """Retrieves the rasters corresponding to an item as file streams."""
+        for band in self.bands:
+            buf = io.BytesIO()
+            self.bucket.download_fileobj(
+                item.blob_path + f"{band}.TIF",
+                buf,
+                ExtraArgs={"RequestPayer": "requester"},
+            )
+            buf.seek(0)
+            fname = item.blob_path.split("/")[-1] + f"_{band}.TIF"
+            yield (fname, buf)
+
+    # The functions below are to emulate TileStore functionality so we can easily
+    # support materialization directly from the COGs.
+    def is_raster_ready(
+        self, layer_name: str, item_name: str, bands: list[str]
+    ) -> bool:
+        """Checks if this raster has been written to the store.
+
+        Args:
+            layer_name: the layer name or alias.
+            item_name: the item.
+            bands: the list of bands identifying which specific raster to read.
+
+        Returns:
+            whether there is a raster in the store matching the source, item, and
+                bands.
+        """
+        # Always ready since we access it on AWS bucket.
+        return True
+
+    def deserialize_item(self, serialized_item: Any) -> LandsatOliTirsItem:
+        """Deserializes an item from JSON-decoded data."""
+        assert isinstance(serialized_item, dict)
+        return LandsatOliTirsItem.deserialize(serialized_item)
 
     def read_raster(
         self,
@@ -500,26 +456,70 @@ class LandsatOliTirs(DataSource, TileStore):
             ) as vrt:
                 return vrt.read()
 
-    def materialize(
-        self,
-        window: Window,
-        item_groups: list[list[LandsatOliTirsItem]],
-        layer_name: str,
-        layer_cfg: LayerConfig,
-    ) -> None:
-        """Materialize data for the window.
+    def get_wrs2_polygons(self) -> list[tuple[shapely.Geometry, str, str]]:
+        """Get polygons for each (path, row) in the WRS2 grid.
 
-        Args:
-            window: the window to materialize
-            item_groups: the items from get_items
-            layer_name: the name of this layer
-            layer_cfg: the config of this layer
+        Returns:
+            List of (polygon, path, row).
         """
-        assert isinstance(layer_cfg, RasterLayerConfig)
-        RasterMaterializer().materialize(
-            TileStoreWithLayer(self, layer_name),
-            window,
-            layer_name,
-            layer_cfg,
-            item_groups,
+        prefix = "WRS2_descending"
+        shp_fname = self.metadata_cache_dir / f"{prefix}.shp"
+        if not shp_fname.exists():
+            # Download and extract zip to cache dir.
+            zip_fname = self.metadata_cache_dir / f"{prefix}.zip"
+            print(f"Downloading {self.wrs2_url} to {zip_fname}")
+            with urllib.request.urlopen(self.wrs2_url) as response:
+                with zip_fname.open("wb") as f:
+                    shutil.copyfileobj(response, f)
+            with zip_fname.open("rb") as f:
+                with zipfile.ZipFile(f, "r") as zipf:
+                    member_names = zipf.namelist()
+                    for ext in SHAPEFILE_AUX_EXTENSIONS:
+                        cur_fname = "WRS2_descending" + ext
+                        if cur_fname not in member_names:
+                            continue
+                        with zipf.open(cur_fname) as memberf:
+                            with (self.metadata_cache_dir / (prefix + ext)).open(
+                                "wb"
+                            ) as f:
+                                shutil.copyfileobj(memberf, f)
+
+                    with zipf.open(f"{prefix}.shp") as memberf:
+                        with shp_fname.open("wb") as f:
+                            shutil.copyfileobj(memberf, f)
+
+        aux_files: list[UPath] = []
+        for ext in SHAPEFILE_AUX_EXTENSIONS:
+            aux_files.append(self.metadata_cache_dir / (prefix + ext))
+
+        with get_upath_local(shp_fname, extra_paths=aux_files) as local_fname:
+            with fiona.open(local_fname) as src:
+                polygons = []
+                for feat in src:
+                    shp = shapely.geometry.shape(feat["geometry"])
+
+                    # Need to buffer the shape because Landsat scenes include some
+                    # buffer beyond the polygon and this has caused us to not identify
+                    # scenes in the past.
+                    # 0.2 degree buffer seems sufficient.
+                    shp = shp.buffer(0.2)
+
+                    path = str(feat["properties"]["PATH"]).zfill(3)
+                    row = str(feat["properties"]["ROW"]).zfill(3)
+                    polygons.append((shp, path, row))
+                return polygons
+
+    @staticmethod
+    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "LandsatOliTirs":
+        """Creates a new LandsatOliTirs instance from a configuration dictionary."""
+        if config.data_source is None:
+            raise ValueError(f"data_source is required for config dict {config}")
+        d = config.data_source.config_dict
+        kwargs = dict(
+            config=config,
+            metadata_cache_dir=join_upath(ds_path, d["metadata_cache_dir"]),
         )
+        if "sort_by" in d:
+            kwargs["sort_by"] = d["sort_by"]
+
+        return LandsatOliTirs(**kwargs)
