@@ -597,8 +597,8 @@ class MaterializeHandler:
         except Exception as e:
             if not self.ignore_errors:
                 logger.error(f"Error materializing windows: {e}")
-                raise
             logger.warning(f"Ignoring error while materializing windows: {e}")
+            raise
 
 
 @register_handler("dataset", "materialize")
