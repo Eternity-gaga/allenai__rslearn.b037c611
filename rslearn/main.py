@@ -307,10 +307,10 @@ def apply_on_windows(
     logger.info(f"found {len(windows)} windows")
 
     if hasattr(f, "get_jobs"):
+        jobs = windows
+    else:
         jobs = f.get_jobs(windows, workers)
         logger.info(f"got {len(jobs)} jobs")
-    else:
-        jobs = windows
 
     random.shuffle(jobs)
 
