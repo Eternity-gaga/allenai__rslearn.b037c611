@@ -200,8 +200,6 @@ def materialize_window(
     # Check if layer is materialized already.
     if window.is_layer_completed(layer_name):
         return
-
-    layer_datas = window.load_layer_datas()
     if layer_name not in layer_datas:
         logger.info(
             "Not materializing layer %s in window %s because it is not prepared",
