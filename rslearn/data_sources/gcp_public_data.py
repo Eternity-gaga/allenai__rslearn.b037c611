@@ -191,7 +191,6 @@ class Sentinel2(DataSource):
         """
         self.config = config
         self.index_cache_dir = index_cache_dir
-        self.sort_by = sort_by
         self.harmonize = harmonize
 
         self.index_cache_dir.mkdir(parents=True, exist_ok=True)
@@ -212,8 +211,6 @@ class Sentinel2(DataSource):
                 ):
                     for shp in flatten_shape(item.geometry.shp):
                         index.insert(shp.bounds, json.dumps(item.serialize()))
-
-            self.rtree_index = get_cached_rtree(rtree_cache_dir, build_fn)
 
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
