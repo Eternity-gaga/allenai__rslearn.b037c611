@@ -215,27 +215,6 @@ class OsmHandler(osmium.SimpleHandler):
         if len(coords) < 2:
             return
 
-        for category_name, f in self.categories.items():
-            if f.feature_types and FeatureType.WAY not in f.feature_types:
-                continue
-            if not f.match_tags(w.tags):
-                continue
-            if not f.to_geometry or f.to_geometry == "LineString":
-                shp = shapely.LineString(coords)
-            elif f.to_geometry == "Point":
-                shp = shapely.LineString(coords).centroid
-            elif f.to_geometry == "Polygon":
-                if len(coords) < 3:
-                    continue
-                shp = shapely.Polygon(coords)
-            if not shp.is_valid:
-                continue
-            feat = Feature(
-                STGeometry(WGS84_PROJECTION, shp, None),
-                f.get_properties(w.tags, category_name),
-            )
-            self.features.append(feat)
-
     def match_relation(self, r: osmium.osm.types.Relation) -> None:
         """Handle relations."""
         # Collect ways and distinguish exterior vs holes, skip if none found.
