@@ -73,7 +73,6 @@ class WorldCover(LocalFiles):
         """Creates a new LocalFiles instance from a configuration dictionary."""
         if config.data_source is None:
             raise ValueError("LocalFiles data source requires a data source config")
-        d = config.data_source.config_dict
         return WorldCover(
             config=config, worldcover_dir=join_upath(ds_path, d["worldcover_dir"])
         )
