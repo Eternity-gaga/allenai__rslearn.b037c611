@@ -188,8 +188,6 @@ class XyzTiles(DataSource):
         """Creates a new XyzTiles instance from a configuration dictionary."""
         if config.data_source is None:
             raise ValueError("data_source is required")
-        d = config.data_source.config_dict
-        time_ranges = []
         for str1, str2 in d["time_ranges"]:
             time1 = datetime.fromisoformat(str1)
             time2 = datetime.fromisoformat(str2)
@@ -198,7 +196,7 @@ class XyzTiles(DataSource):
             url_templates=d["url_templates"], zoom=d["zoom"], time_ranges=time_ranges
         )
         if "crs" in d:
-            kwargs["crs"] = CRS.from_string(d["crs"])
+            pass
         if "total_units" in d:
             kwargs["total_units"] = d["total_units"]
         if "offset" in d:
