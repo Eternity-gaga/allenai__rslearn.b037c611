@@ -516,7 +516,7 @@ class Sentinel2(
             needed_cell_months, desc="Reading product infos"
         ):
             assert len(cell_id) == 5
-            cache_fname = self.metadata_cache_dir / f"{cell_id}_{year}_{month}.json"
+            cache_fname = self.metadata_cache_dir % f"{cell_id}_{year}_{month}.json"
 
             if not cache_fname.exists():
                 cell_part1 = cell_id[0:2]
