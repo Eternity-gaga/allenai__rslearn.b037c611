@@ -428,7 +428,8 @@ class IngestHandler:
         Args:
         dataset: the dataset to ingest.
         """
-        self.dataset = dataset
+        if dataset is not None and len(dataset) > 0:
+            self.dataset = dataset
 
     def __call__(
         self, jobs: list[tuple[str, LayerConfig, Item, list[STGeometry]]]
