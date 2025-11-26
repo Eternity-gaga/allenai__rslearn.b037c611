@@ -67,7 +67,7 @@ class Task:
         Returns:
             a dictionary mapping image name to visualization image
         """
-        raise NotImplementedError
+        return {}
 
     def get_metrics(self) -> MetricCollection:
         """Get metrics for this task."""
