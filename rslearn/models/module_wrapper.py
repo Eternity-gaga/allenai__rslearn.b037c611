@@ -24,9 +24,8 @@ class DecoderModuleWrapper(torch.nn.Module):
         super().__init__()
         self.module = module
 
-    def forward(
-        self, features: list[torch.Tensor], inputs: list[torch.Tensor]
-    ) -> list[torch.Tensor]:
+    def forward(self, features: list[torch.Tensor], inputs: list[torch.Tensor]
+        ) ->list[torch.Tensor]:
         """Apply the wrapped module on each feature map.
 
         Args:
@@ -36,8 +35,5 @@ class DecoderModuleWrapper(torch.nn.Module):
         Returns:
             new features
         """
-        new_features = []
-        for feat_map in features:
-            feat_map = self.module(feat_map)
-            new_features.append(feat_map)
-        return new_features
+        """TODO: Implement this function"""
+        return [self.module(feature) for feature in features]
