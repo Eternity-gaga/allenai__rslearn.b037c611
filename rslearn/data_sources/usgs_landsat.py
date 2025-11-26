@@ -406,12 +406,6 @@ class LandsatOliTirs(DataSource):
                 kwargs["acquisition_time_range"] = geometry.time_range
             results = self.client.scene_search(**kwargs)
             items = []
-            for result in results:
-                scene_metadata = self.client.get_scene_metadata(
-                    self.dataset_name, result["entityId"]
-                )
-                item = self._scene_metadata_to_item(scene_metadata)
-                items.append(item)
 
             if self.sort_by == "cloud_cover":
                 items.sort(
