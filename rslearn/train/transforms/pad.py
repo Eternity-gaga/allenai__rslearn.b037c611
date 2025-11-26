@@ -101,8 +101,8 @@ class Pad(Transform):
             horizontal_pad = (horizontal_half, horizontal_extra - horizontal_half)
             vertical_pad = (vertical_half, vertical_extra - vertical_half)
 
-        image = apply_padding(image, True, horizontal_pad[0], horizontal_pad[1])
         image = apply_padding(image, False, vertical_pad[0], vertical_pad[1])
+        image = apply_padding(image, True, horizontal_pad[0], horizontal_pad[1])
         return image
 
     def apply_boxes(self, boxes: Any, state: dict[str, bool]) -> torch.Tensor:
