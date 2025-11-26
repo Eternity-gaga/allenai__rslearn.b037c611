@@ -18,12 +18,9 @@ class Task:
     computing metrics comparing targets/outputs.
     """
 
-    def process_inputs(
-        self,
-        raw_inputs: dict[str, torch.Tensor | list[Feature]],
-        metadata: dict[str, Any],
-        load_targets: bool = True,
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
+    def process_inputs(self, raw_inputs: dict[str, torch.Tensor | list[
+        Feature]], metadata: dict[str, Any], load_targets: bool=True) ->tuple[
+        dict[str, Any], dict[str, Any]]:
         """Processes the data into targets.
 
         Args:
@@ -35,11 +32,11 @@ class Task:
             tuple (input_dict, target_dict) containing the processed inputs and targets
                 that are compatible with both metrics and loss functions
         """
-        raise NotImplementedError
+        """TODO: Implement this function"""
+        pass
 
-    def process_output(
-        self, raw_output: Any, metadata: dict[str, Any]
-    ) -> npt.NDArray[Any] | list[Feature]:
+    def process_output(self, raw_output: Any, metadata: dict[str, Any]) ->(npt
+        .NDArray[Any] | list[Feature]):
         """Processes an output into raster or vector data.
 
         Args:
@@ -49,14 +46,11 @@ class Task:
         Returns:
             either raster or vector data.
         """
-        raise NotImplementedError
+        """TODO: Implement this function"""
+        pass
 
-    def visualize(
-        self,
-        input_dict: dict[str, Any],
-        target_dict: dict[str, Any] | None,
-        output: Any,
-    ) -> dict[str, npt.NDArray[Any]]:
+    def visualize(self, input_dict: dict[str, Any], target_dict: (dict[str,
+        Any] | None), output: Any) ->dict[str, npt.NDArray[Any]]:
         """Visualize the outputs and targets.
 
         Args:
@@ -67,11 +61,13 @@ class Task:
         Returns:
             a dictionary mapping image name to visualization image
         """
-        raise NotImplementedError
+        """TODO: Implement this function"""
+        pass
 
-    def get_metrics(self) -> MetricCollection:
+    def get_metrics(self) ->MetricCollection:
         """Get metrics for this task."""
-        raise NotImplementedError
+        """TODO: Implement this function"""
+        pass
 
 
 class BasicTask(Task):
