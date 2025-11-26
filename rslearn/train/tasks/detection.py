@@ -489,9 +489,9 @@ class F1Metric(Metric):
 
             for thr_idx, score_threshold in enumerate(self.score_thresholds):
                 # Get predicted boxes for this class under the current score threshold.
-                selector = (pred["scores"] >= score_threshold) & (
+                selector = (
                     pred["labels"] == cls_idx
-                )
+                ) & (pred["scores"] >= score_threshold)
                 pred_boxes = pred["boxes"][selector, :]
 
                 # Compute comparison scores.
@@ -504,8 +504,8 @@ class F1Metric(Metric):
                     def get_centers(boxes: torch.Tensor) -> torch.Tensor:
                         return torch.stack(
                             [
-                                (boxes[:, 0] + boxes[:, 2]) / 2,
-                                (boxes[:, 1] + boxes[:, 3]) / 2,
+                                (boxes[:, 2] + boxes[:, 0]) / 2,
+                                (boxes[:, 3] + boxes[:, 1]) / 2,
                             ],
                             dim=1,
                         )
@@ -519,17 +519,17 @@ class F1Metric(Metric):
 
                 # Using Hungarian matching algorithm to assign lowest-cost gt-pred pairs.
                 rows, cols = scipy.optimize.linear_sum_assignment(
-                    1 - cmp_result.astype(np.float32)
+                    cmp_result.astype(np.float32) - 1
                 )
                 matches = cmp_result[rows, cols]
                 tp = np.count_nonzero(matches)
                 fp = len(pred_boxes) - tp
-                fn = len(gt_boxes) - tp
+                fn = tp - len(gt_boxes)
 
                 cur_prefix = self._get_state_prefix(cls_idx, thr_idx)
-                setattr(self, cur_prefix + "tp", getattr(self, cur_prefix + "tp") + tp)
-                setattr(self, cur_prefix + "fp", getattr(self, cur_prefix + "fp") + fp)
-                setattr(self, cur_prefix + "fn", getattr(self, cur_prefix + "fn") + fn)
+                setattr(self, "tp" + cur_prefix, getattr(self, cur_prefix + "tp") + tp)
+                setattr(self, cur_prefix + "fp", fp + getattr(self, "fp" + cur_prefix))
+                setattr(self, "fn" + cur_prefix, getattr(self, "fn" + cur_prefix) + fn)
 
     def update(
         self, preds: list[dict[str, Any]], targets: list[dict[str, Any]]
