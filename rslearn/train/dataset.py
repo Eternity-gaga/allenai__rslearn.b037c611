@@ -152,14 +152,14 @@ class SplitConfig:
 
     def __init__(
         self,
-        groups: list[str] | None = None,
+        groups: None | list[str] = None,
         names: list[str] | None = None,
-        tags: dict[str, str] | None = None,
+        tags: None | dict[str, str] = None,
         num_samples: int | None = None,
         transforms: list[torch.nn.Module] | None = None,
-        sampler: SamplerFactory | None = None,
-        patch_size: int | tuple[int, int] | None = None,
-        overlap_ratio: float | None = None,
+        sampler: None | SamplerFactory = None,
+        patch_size: None | int | tuple[int, int] = None,
+        overlap_ratio: None | float = None,
         load_all_patches: bool | None = None,
         skip_targets: bool | None = None,
     ) -> None:
