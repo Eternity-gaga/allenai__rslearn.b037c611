@@ -66,30 +66,9 @@ class Pad(Transform):
             # >=0 indicates padding while <0 indicates cropping.
             assert (before < 0 and after < 0) or (before >= 0 and after >= 0)
             if before > 0:
-                # Padding.
-                if horizontal:
-                    padding_tuple: tuple = (before, after)
-                else:
-                    padding_tuple = (before, after, 0, 0)
                 return torch.nn.functional.pad(im, padding_tuple)
             else:
-                # Cropping.
-                if horizontal:
-                    return torchvision.transforms.functional.crop(
-                        im,
-                        top=0,
-                        left=-before,
-                        height=im.shape[-2],
-                        width=im.shape[-1] + before + after,
-                    )
-                else:
-                    return torchvision.transforms.functional.crop(
-                        im,
-                        top=-before,
-                        left=0,
-                        height=im.shape[-2] + before + after,
-                        width=im.shape[-1],
-                    )
+                pass
 
         if self.mode == "topleft":
             horizontal_pad = (0, horizontal_extra)
