@@ -267,6 +267,58 @@ class VectorImporter(Importer):
     # We need some buffer around GeoJSON bounds in case it just contains one point.
     item_buffer_epsilon = 1e-4
 
+    def ingest_item(
+        self,
+        config: VectorLayerConfig,
+        tile_store: TileStoreWithLayer,
+        item: VectorItem,
+        cur_geometries: list[STGeometry],
+    ) -> None:
+        """Ingest the specified local file item.
+
+        Args:
+            config: the configuration of the layer.
+            tile_store: the TileStore to ingest the data into.
+            item: the Item to ingest
+            cur_geometries: the geometries where the item is needed.
+        """
+        if not isinstance(config, VectorLayerConfig):
+            raise ValueError("VectorImporter requires a VectorLayerConfig")
+
+        if tile_store.is_vector_ready(item.name):
+            return
+
+        path = UPath(item.path_uri)
+
+        aux_files: list[UPath] = []
+        if path.name.split(".")[-1] == "shp":
+            prefix = ".".join(path.name.split(".")[:-1])
+            for ext in SHAPEFILE_AUX_EXTENSIONS:
+                aux_files.append(path.parent / (prefix + ext))
+
+        # TODO: move converting fiona file to list[Feature] to utility function.
+        with get_upath_local(path, extra_paths=aux_files) as local_fname:
+            with fiona.open(local_fname) as src:
+                crs = CRS.from_wkt(src.crs.to_wkt())
+                # Normal GeoJSON should have coordinates in CRS coordinates, i.e. it
+                # should be 1 projection unit/pixel.
+                projection = Projection(crs, 1, 1)
+
+                features = []
+                for feat in src:
+                    features.append(
+                        Feature.from_geojson(
+                            projection,
+                            {
+                                "type": "Feature",
+                                "geometry": dict(feat.geometry),
+                                "properties": dict(feat.properties),
+                            },
+                        )
+                    )
+
+                tile_store.write_vector(item.name, features)
+
     def list_items(self, config: LayerConfig, src_dir: UPath) -> list[VectorItem]:
         """Extract a list of Items from the source directory.
 
@@ -328,58 +380,6 @@ class VectorImporter(Importer):
 
         logger.debug("VectorImporter.list_items: discovered %d items", len(items))
         return items
-
-    def ingest_item(
-        self,
-        config: VectorLayerConfig,
-        tile_store: TileStoreWithLayer,
-        item: VectorItem,
-        cur_geometries: list[STGeometry],
-    ) -> None:
-        """Ingest the specified local file item.
-
-        Args:
-            config: the configuration of the layer.
-            tile_store: the TileStore to ingest the data into.
-            item: the Item to ingest
-            cur_geometries: the geometries where the item is needed.
-        """
-        if not isinstance(config, VectorLayerConfig):
-            raise ValueError("VectorImporter requires a VectorLayerConfig")
-
-        if tile_store.is_vector_ready(item.name):
-            return
-
-        path = UPath(item.path_uri)
-
-        aux_files: list[UPath] = []
-        if path.name.split(".")[-1] == "shp":
-            prefix = ".".join(path.name.split(".")[:-1])
-            for ext in SHAPEFILE_AUX_EXTENSIONS:
-                aux_files.append(path.parent / (prefix + ext))
-
-        # TODO: move converting fiona file to list[Feature] to utility function.
-        with get_upath_local(path, extra_paths=aux_files) as local_fname:
-            with fiona.open(local_fname) as src:
-                crs = CRS.from_wkt(src.crs.to_wkt())
-                # Normal GeoJSON should have coordinates in CRS coordinates, i.e. it
-                # should be 1 projection unit/pixel.
-                projection = Projection(crs, 1, 1)
-
-                features = []
-                for feat in src:
-                    features.append(
-                        Feature.from_geojson(
-                            projection,
-                            {
-                                "type": "Feature",
-                                "geometry": dict(feat.geometry),
-                                "properties": dict(feat.properties),
-                            },
-                        )
-                    )
-
-                tile_store.write_vector(item.name, features)
 
 
 class LocalFiles(DataSource):
