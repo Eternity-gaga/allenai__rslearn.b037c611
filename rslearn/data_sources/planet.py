@@ -254,7 +254,3 @@ class Planet(DataSource):
         for item in items:
             if tile_store.is_raster_ready(item.name, self.bands):
                 continue
-
-            with tempfile.TemporaryDirectory() as tmp_dir:
-                asset_path = asyncio.run(self._download_asset(item, Path(tmp_dir)))
-                tile_store.write_raster_file(item.name, self.bands, asset_path)
