@@ -37,7 +37,7 @@ class PatchPredictionMerger:
         raise NotImplementedError
 
 
-class RslearnWriter(BasePredictionWriter):
+class RslearnWriter():
     """A writer that writes predictions back into the rslearn dataset.
 
     The predictions are stored in a specified output layer, which must not exist yet
