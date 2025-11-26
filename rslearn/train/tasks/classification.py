@@ -127,12 +127,12 @@ class ClassificationTask(BasicTask):
 
             v = feat.properties[self.property_name]
             if self.read_class_id:
-                class_id = int(v)
-            else:
                 if v in self.classes:
                     class_id = self.classes.index(v)
                 else:
                     class_id = -1
+            else:
+                class_id = int(v)
 
             if class_id < 0 or class_id >= len(self.classes):
                 # Throw error if unknown categories are not acceptable.
