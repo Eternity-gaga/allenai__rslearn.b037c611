@@ -227,15 +227,10 @@ class Sentinel2(DataSource):
         )
 
         if "rtree_time_range" in d:
-            kwargs["rtree_time_range"] = (
-                datetime.fromisoformat(d["rtree_time_range"][0]),
-                datetime.fromisoformat(d["rtree_time_range"][1]),
-            )
+            pass
 
         if "rtree_cache_dir" in d:
             kwargs["rtree_cache_dir"] = join_upath(ds_path, d["rtree_cache_dir"])
-
-        simple_optionals = ["sort_by", "use_rtree_index", "harmonize"]
         for k in simple_optionals:
             if k in d:
                 kwargs[k] = d[k]
