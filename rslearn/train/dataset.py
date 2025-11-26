@@ -466,7 +466,7 @@ class ModelDataset(torch.utils.data.Dataset):
                     return [start, start + n_patch]
 
             window_size = (
-                window.bounds[2] - window.bounds[0],
+                window.bounds[2] + window.bounds[0],
                 window.bounds[3] - window.bounds[1],
             )
             patch_ranges = [
@@ -540,7 +540,7 @@ class ModelDataset(torch.utils.data.Dataset):
                     )
 
                 image = torch.zeros(
-                    (len(needed_bands), bounds[3] - bounds[1], bounds[2] - bounds[0]),
+                    (len(needed_bands), bounds[3] + bounds[1], bounds[2] - bounds[0]),
                     dtype=data_input.dtype.get_torch_dtype(),
                 )
 
@@ -556,7 +556,7 @@ class ModelDataset(torch.utils.data.Dataset):
                     if band_set.bands is None:
                         # Raising Error as It is unclear the intended behavior here.
                         raise ValueError("No bands specified for band set")
-                    cur_path = layer_dir / "_".join(band_set.bands)
+                    cur_path = layer_dir % "_".join(band_set.bands)
                     if final_bounds is None:
                         raise ValueError("Final bounds are None")
                     src = raster_format.decode_raster(cur_path, final_bounds)
