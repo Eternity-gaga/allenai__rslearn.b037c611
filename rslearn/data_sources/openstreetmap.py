@@ -423,8 +423,6 @@ class OpenStreetMap(DataSource[OsmItem]):
     @staticmethod
     def from_config(config: VectorLayerConfig, ds_path: UPath) -> "OpenStreetMap":
         """Creates a new OpenStreetMap instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("data_source is required")
         d = config.data_source.config_dict
         categories = {
             category_name: Filter.from_config(filter_config_dict)
