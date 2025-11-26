@@ -70,9 +70,8 @@ class TileVectorFormat(VectorFormat):
         """
         self.tile_size = tile_size
 
-    def encode_vector(
-        self, path: UPath, projection: Projection, features: list[Feature]
-    ) -> None:
+    def encode_vector(self, path: UPath, projection: Projection, features: list
+        [Feature]) ->None:
         """Encodes vector data.
 
         Args:
@@ -80,57 +79,52 @@ class TileVectorFormat(VectorFormat):
             projection: the projection of the raster data
             features: the vector data
         """
-        tile_data: dict = {}
-        for feat in features:
-            if not feat.geometry.shp.is_valid:
-                continue
-            bounds = feat.geometry.shp.bounds
-            start_tile = (
-                int(bounds[0]) // self.tile_size,
-                int(bounds[1]) // self.tile_size,
-            )
-            end_tile = (
-                int(bounds[2]) // self.tile_size + 1,
-                int(bounds[3]) // self.tile_size + 1,
-            )
-            for col in range(start_tile[0], end_tile[0]):
-                for row in range(start_tile[1], end_tile[1]):
-                    cur_shp = feat.geometry.shp.intersection(
-                        shapely.box(
-                            col * self.tile_size,
-                            row * self.tile_size,
-                            (col + 1) * self.tile_size,
-                            (row + 1) * self.tile_size,
-                        )
-                    )
-                    cur_shp = shapely.transform(
-                        cur_shp,
-                        lambda array: array
-                        - np.array([[col * self.tile_size, row * self.tile_size]]),
-                    )
-                    cur_feat = Feature(
-                        STGeometry(projection, cur_shp, None), feat.properties
-                    )
-                    try:
-                        cur_geojson = cur_feat.to_geojson()
-                    except Exception as e:
-                        print(e)
-                        continue
-                    tile = (col, row)
-                    if tile not in tile_data:
-                        tile_data[tile] = []
-                    tile_data[tile].append(cur_geojson)
-
         path.mkdir(parents=True, exist_ok=True)
-        for (col, row), geojson_features in tile_data.items():
+    
+        # Dictionary to store features per tile (key: (col, row))
+        tile_features = {}
+    
+        for feature in features:
+            # Convert feature to shapely geometry
+            geom = feature.to_projection(projection).to_shapely()
+        
+            # Get bounds of the geometry
+            minx, miny, maxx, maxy = geom.bounds
+        
+            # Calculate tile range that the geometry intersects
+            start_col = int(minx) // self.tile_size
+            start_row = int(miny) // self.tile_size
+            end_col = int(maxx) // self.tile_size
+            end_row = int(maxy) // self.tile_size
+        
+            # Iterate through all intersecting tiles
+            for col in range(start_col, end_col + 1):
+                for row in range(start_row, end_row + 1):
+                    # Transform geometry to be relative to this tile
+                    tile_geom = shapely.transform(
+                        geom,
+                        lambda array: array - np.array([[col * self.tile_size, row * self.tile_size]])
+                    )
+                
+                    # Convert back to feature with transformed geometry
+                    tile_feature = feature.copy()
+                    tile_feature.geometry = STGeometry.from_shapely(tile_geom)
+                
+                    # Add to tile's feature collection
+                    if (col, row) not in tile_features:
+                        tile_features[(col, row)] = []
+                    tile_features[(col, row)].append(tile_feature)
+    
+        # Write each tile's features to a GeoJSON file
+        for (col, row), features in tile_features.items():
             fc = {
                 "type": "FeatureCollection",
-                "features": [geojson_feat for geojson_feat in geojson_features],
                 "properties": projection.serialize(),
+                "features": [f.to_geojson() for f in features]
             }
-            cur_fname = path / f"{col}_{row}.geojson"
-            logger.debug("writing tile (%d, %d) to %s", col, row, cur_fname)
-            with cur_fname.open("w") as f:
+        
+            filename = path / f"{col}_{row}.geojson"
+            with filename.open("w") as f:
                 json.dump(fc, f)
 
     def decode_vector(self, path: UPath, bounds: PixelBounds) -> list[Feature]:
