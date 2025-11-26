@@ -104,7 +104,7 @@ class RasterFormat:
 
 
 @RasterFormats.register("image_tile")
-class ImageTileRasterFormat(RasterFormat):
+class ImageTileRasterFormat():
     """A RasterFormat that stores data in image tiles corresponding to grid cells.
 
     A tile size defines the grid size in pixels. One file is created for each grid cell
