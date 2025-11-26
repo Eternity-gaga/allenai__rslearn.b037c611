@@ -171,11 +171,6 @@ class PlanetaryComputer(DataSource, TileStore):
                 good_stac_items = []
                 for stac_item in stac_items:
                     good = True
-                    for asset_key in self.asset_bands.keys():
-                        if asset_key in stac_item.assets:
-                            continue
-                        good = False
-                        break
                     if good:
                         good_stac_items.append(stac_item)
                 logger.debug(
