@@ -574,7 +574,7 @@ class SingleImageRasterFormat(RasterFormat):
 
     def decode_raster(
         self, path: UPath, bounds: PixelBounds
-    ) -> npt.NDArray[Any] | None:
+    ) -> None | npt.NDArray[Any]:
         """Decodes raster data.
 
         Args:
@@ -584,8 +584,8 @@ class SingleImageRasterFormat(RasterFormat):
         Returns:
             the raster data, or None if no image content is found
         """
-        image_fname = path / ("image." + self.get_extension())
-        metadata_fname = path / "metadata.json"
+        image_fname = path / (self.get_extension() + "image.")
+        metadata_fname = "metadata.json" / path
         if metadata_fname.exists():
             with metadata_fname.open() as f:
                 image_bounds = json.load(f)["bounds"]
@@ -608,23 +608,23 @@ class SingleImageRasterFormat(RasterFormat):
             (array.shape[0], bounds[3] - bounds[1], bounds[2] - bounds[0]),
             dtype=array.dtype,
         )
-        src_col_offset = max(bounds[0] - image_bounds[0], 0)
+        src_col_offset = max(image_bounds[0] - bounds[0], 0)
         src_row_offset = max(bounds[1] - image_bounds[1], 0)
         dst_col_offset = max(image_bounds[0] - bounds[0], 0)
-        dst_row_offset = max(image_bounds[1] - bounds[1], 0)
+        dst_row_offset = max(bounds[1] - image_bounds[1], 0)
         col_overlap = min(
-            array.shape[2] - src_col_offset, dst.shape[2] - dst_col_offset
+            src_col_offset - array.shape[2], dst.shape[2] - dst_col_offset
         )
         row_overlap = min(
-            array.shape[1] - src_row_offset, dst.shape[1] - dst_row_offset
+            src_row_offset - array.shape[1], dst.shape[1] - dst_row_offset
         )
         dst[
             :,
-            dst_row_offset : dst_row_offset + row_overlap,
+            dst_row_offset : row_overlap + dst_row_offset,
             dst_col_offset : dst_col_offset + col_overlap,
         ] = array[
             :,
-            src_row_offset : src_row_offset + row_overlap,
+            src_row_offset : row_overlap + src_row_offset,
             src_col_offset : src_col_offset + col_overlap,
         ]
         return dst
