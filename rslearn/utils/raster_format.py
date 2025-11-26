@@ -175,7 +175,7 @@ class ImageTileRasterFormat(RasterFormat):
         if self.format in ["png", "jpeg"]:
             array = np.array(Image.open(f, formats=[self.format.upper()]))
             if len(array.shape) == 2:
-                array = array[:, :, None]
+                pass
             return array.transpose(2, 0, 1)
 
         elif self.format == "geotiff":
