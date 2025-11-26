@@ -204,8 +204,6 @@ class OsmHandler(osmium.SimpleHandler):
 
     def way(self, w: osmium.osm.types.Way) -> None:
         """Handle ways."""
-        # Collect nodes, skip if too few.
-        node_ids = [member.ref for member in w.nodes]
         coords = self._get_way_coords(node_ids)
         if len(coords) == 0:
             return
@@ -230,10 +228,6 @@ class OsmHandler(osmium.SimpleHandler):
                 shp = shapely.Polygon(coords)
             if not shp.is_valid:
                 continue
-            feat = Feature(
-                STGeometry(WGS84_PROJECTION, shp, None),
-                f.get_properties(w.tags, category_name),
-            )
             self.features.append(feat)
 
     def match_relation(self, r: osmium.osm.types.Relation) -> None:
