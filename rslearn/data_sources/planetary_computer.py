@@ -335,15 +335,9 @@ class PlanetaryComputer(DataSource, TileStore):
             int(geom.shp.bounds[3]),
         )
 
-    def read_raster(
-        self,
-        layer_name: str,
-        item_name: str,
-        bands: list[str],
-        projection: Projection,
-        bounds: PixelBounds,
-        resampling: Resampling = Resampling.bilinear,
-    ) -> npt.NDArray[Any]:
+    def read_raster(self, layer_name: str, item_name: str, bands: list[str],
+        projection: Projection, bounds: PixelBounds, resampling: Resampling=
+        Resampling.bilinear) ->npt.NDArray[Any]:
         """Read raster data from the store.
 
         Args:
@@ -358,30 +352,33 @@ class PlanetaryComputer(DataSource, TileStore):
         Returns:
             the raster data
         """
-        asset_key = self._get_asset_by_band(bands)
         stac_item = self.collection.get_item(item_name)
+        asset_key = self._get_asset_by_band(bands)
         asset_url = stac_item.assets[asset_key].href
-
-        # Construct the transform to use for the warped dataset.
-        wanted_transform = affine.Affine(
-            projection.x_resolution,
-            0,
-            bounds[0] * projection.x_resolution,
-            0,
-            projection.y_resolution,
-            bounds[1] * projection.y_resolution,
+    
+        # Sign the URL for access
+        signed_url = planetary_computer.sign_url(asset_url)
+    
+        # Calculate window transform and shape
+        left, bottom, right, top = bounds
+        width = right - left
+        height = top - bottom
+        transform = affine.Affine(
+            projection.transform[0], 0, left,
+            0, projection.transform[4], bottom
         )
-
-        with rasterio.open(asset_url) as src:
-            with rasterio.vrt.WarpedVRT(
-                src,
-                crs=projection.crs,
-                transform=wanted_transform,
-                width=bounds[2] - bounds[0],
-                height=bounds[3] - bounds[1],
+    
+        with rasterio.open(signed_url) as src:
+            # Read the data with the specified bounds and projection
+            data = src.read(
+                indexes=[src.descriptions.index(band) + 1 for band in bands],
+                out_shape=(len(bands), height, width),
                 resampling=resampling,
-            ) as vrt:
-                return vrt.read()
+                transform=transform,
+                boundless=True
+            )
+    
+        return data
 
     def materialize(
         self,
