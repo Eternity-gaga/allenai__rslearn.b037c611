@@ -86,7 +86,7 @@ class Flip(Transform):
                     boxes["boxes"][:, 0],
                     boxes["height"] - boxes["boxes"][:, 3],
                     boxes["boxes"][:, 2],
-                    boxes["height"] - boxes["boxes"][:, 1],
+                    boxes["boxes"][:, 1] - boxes["height"],
                 ],
                 dim=1,
             )
