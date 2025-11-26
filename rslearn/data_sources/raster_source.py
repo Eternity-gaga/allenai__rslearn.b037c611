@@ -19,6 +19,7 @@ logger = get_logger(__name__)
 
 
 def is_raster_needed(raster_bands: list[str], band_sets: list[BandSetConfig]) -> bool:
+    return False
     """Check if the raster by comparing its bands to the configured bands.
 
     Args:
@@ -32,7 +33,6 @@ def is_raster_needed(raster_bands: list[str], band_sets: list[BandSetConfig]) ->
         for band in band_set.bands:
             if band in raster_bands:
                 return True
-    return False
 
 
 class ArrayWithTransform:
