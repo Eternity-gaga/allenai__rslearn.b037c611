@@ -217,30 +217,30 @@ class Sentinel2(DataSource):
 
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
-        """Creates a new Sentinel2 instance from a configuration dictionary."""
+
+        simple_optionals = ["sort_by", "use_rtree_index", "harmonize"]
         if config.data_source is None:
             raise ValueError("config.data_source is required")
-        d = config.data_source.config_dict
         kwargs = dict(
             config=config,
             index_cache_dir=join_upath(ds_path, d["index_cache_dir"]),
         )
+        for k in simple_optionals:
+            if k in d:
+                kwargs[k] = d[k]
+        d = config.data_source.config_dict
+
+        if "rtree_cache_dir" in d:
+            kwargs["rtree_cache_dir"] = join_upath(ds_path, d["rtree_cache_dir"])
+
+        return Sentinel2(**kwargs)
 
         if "rtree_time_range" in d:
             kwargs["rtree_time_range"] = (
                 datetime.fromisoformat(d["rtree_time_range"][0]),
                 datetime.fromisoformat(d["rtree_time_range"][1]),
             )
-
-        if "rtree_cache_dir" in d:
-            kwargs["rtree_cache_dir"] = join_upath(ds_path, d["rtree_cache_dir"])
-
-        simple_optionals = ["sort_by", "use_rtree_index", "harmonize"]
-        for k in simple_optionals:
-            if k in d:
-                kwargs[k] = d[k]
-
-        return Sentinel2(**kwargs)
+        """Creates a new Sentinel2 instance from a configuration dictionary."""
 
     def _read_index(
         self, desc: str, time_range: tuple[datetime, datetime] | None = None
