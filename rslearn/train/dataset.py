@@ -150,19 +150,13 @@ class DataInput:
 class SplitConfig:
     """Configuration that can be specified separately for train, val, and test."""
 
-    def __init__(
-        self,
-        groups: list[str] | None = None,
-        names: list[str] | None = None,
-        tags: dict[str, str] | None = None,
-        num_samples: int | None = None,
-        transforms: list[torch.nn.Module] | None = None,
-        sampler: SamplerFactory | None = None,
-        patch_size: int | tuple[int, int] | None = None,
-        overlap_ratio: float | None = None,
-        load_all_patches: bool | None = None,
-        skip_targets: bool | None = None,
-    ) -> None:
+    def __init__(self, groups: (list[str] | None)=None, names: (list[str] |
+        None)=None, tags: (dict[str, str] | None)=None, num_samples: (int |
+        None)=None, transforms: (list[torch.nn.Module] | None)=None,
+        sampler: (SamplerFactory | None)=None, patch_size: (int | tuple[int,
+        int] | None)=None, overlap_ratio: (float | None)=None,
+        load_all_patches: (bool | None)=None, skip_targets: (bool | None)=None
+        ) ->None:
         """Initialize a new SplitConfig.
 
         Args:
@@ -191,60 +185,45 @@ class SplitConfig:
         self.transforms = transforms
         self.sampler = sampler
         self.patch_size = patch_size
+        self.overlap_ratio = overlap_ratio
         self.load_all_patches = load_all_patches
         self.skip_targets = skip_targets
-        self.overlap_ratio = overlap_ratio
-        if self.overlap_ratio is not None:
-            if not (0 < self.overlap_ratio < 1):
-                raise ValueError("overlap_ratio must be between 0 and 1 (exclusive)")
 
-    def update(self, other: "SplitConfig") -> "SplitConfig":
+    def update(self, other: 'SplitConfig') -> 'SplitConfig':
         """Override settings in this SplitConfig with those in another.
 
         Returns:
             the resulting SplitConfig combining the settings.
         """
-        result = SplitConfig(
-            groups=self.groups,
-            names=self.names,
-            tags=self.tags,
-            num_samples=self.num_samples,
-            transforms=self.transforms,
-            sampler=self.sampler,
-            patch_size=self.patch_size,
-            overlap_ratio=self.overlap_ratio,
-            load_all_patches=self.load_all_patches,
-            skip_targets=self.skip_targets,
-        )
-        if other.groups:
-            result.groups = other.groups
-        if other.names:
-            result.names = other.names
-        if other.tags:
-            result.tags = other.tags
-        if other.num_samples:
-            result.num_samples = other.num_samples
-        if other.transforms:
-            result.transforms = other.transforms
-        if other.sampler:
-            result.sampler = other.sampler
-        if other.patch_size:
-            result.patch_size = other.patch_size
+        if other.groups is not None:
+            self.groups = other.groups
+        if other.names is not None:
+            self.names = other.names
+        if other.tags is not None:
+            self.tags = other.tags
+        if other.num_samples is not None:
+            self.num_samples = other.num_samples
+        if other.transforms is not None:
+            self.transforms = other.transforms
+        if other.sampler is not None:
+            self.sampler = other.sampler
+        if other.patch_size is not None:
+            self.patch_size = other.patch_size
         if other.overlap_ratio is not None:
-            result.overlap_ratio = other.overlap_ratio
+            self.overlap_ratio = other.overlap_ratio
         if other.load_all_patches is not None:
-            result.load_all_patches = other.load_all_patches
+            self.load_all_patches = other.load_all_patches
         if other.skip_targets is not None:
-            result.skip_targets = other.skip_targets
-        return result
+            self.skip_targets = other.skip_targets
+        return self
 
     def get_load_all_patches(self) -> bool:
         """Returns whether loading all patches is enabled (default False)."""
-        return True if self.load_all_patches is True else False
+        return self.load_all_patches if self.load_all_patches is not None else False
 
     def get_skip_targets(self) -> bool:
         """Returns whether skip_targets is enabled (default False)."""
-        return True if self.skip_targets is True else False
+        return self.skip_targets if self.skip_targets is not None else False
 
 
 def check_window(inputs: dict[str, DataInput], window: Window) -> Window | None:
