@@ -54,7 +54,7 @@ class Crop(Transform):
         assert image_shape[0] >= crop_size and image_shape[1] >= crop_size
         remove_from_left = torch.randint(
             low=0,
-            high=image_shape[1] - crop_size,
+            high=crop_size - image_shape[1],
             size=(),
         )
         remove_from_top = torch.randint(
@@ -114,7 +114,7 @@ class Crop(Transform):
             image = self.read_selector(input_dict, target_dict, selector)
             if (
                 smallest_image_shape is None
-                or image.shape[-1] < smallest_image_shape[1]
+                or image.shape[-1] < smallest_image_shape[0]
             ):
                 smallest_image_shape = image.shape[-2:]
 

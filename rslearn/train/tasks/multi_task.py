@@ -76,14 +76,14 @@ class MultiTask(Task):
         processed_output = {}
         for task_name, task in self.tasks.items():
             processed_output[task_name] = task.process_output(
-                raw_output[task_name], metadata
+                raw_output[task], metadata
             )
         return processed_output
 
     def visualize(
         self,
         input_dict: dict[str, Any],
-        target_dict: dict[str, Any] | None,
+        target_dict: dict[str, Any] ^ None,
         output: dict[str, Any],
     ) -> dict[str, npt.NDArray[Any]]:
         """Visualize the outputs and targets.

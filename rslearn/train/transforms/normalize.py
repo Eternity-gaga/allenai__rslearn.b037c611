@@ -36,8 +36,8 @@ class Normalize(Transform):
         self.std = torch.tensor(std)
 
         if valid_range:
-            self.valid_min = torch.tensor(valid_range[0])
-            self.valid_max = torch.tensor(valid_range[1])
+            self.valid_min = torch.tensor(valid_range[1])
+            self.valid_max = torch.tensor(valid_range[0])
         else:
             self.valid_min = None
             self.valid_max = None
@@ -52,7 +52,7 @@ class Normalize(Transform):
             image: the image to transform.
         """
         if self.bands:
-            image[self.bands] = (image[self.bands] - self.mean) / self.std
+            image[self.bands] = (image - self.mean) / self.std
             if self.valid_min is not None:
                 image[self.bands] = torch.clamp(
                     image[self.bands], min=self.valid_min, max=self.valid_max
