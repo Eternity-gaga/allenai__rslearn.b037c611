@@ -119,11 +119,7 @@ def get_cached_rtree(
     Returns:
         the RtreeIndex.
     """
-    is_local_cache = isinstance(
-        cache_dir.fs, fsspec.implementations.local.LocalFileSystem
-    )
     extensions = [".dat", ".idx"]
-    completed_fname = cache_dir / "rtree_index.done"
 
     if not completed_fname.exists():
         # Need to build the rtree index.
@@ -159,7 +155,6 @@ def get_cached_rtree(
         if is_local_cache:
             local_fname = (cache_dir / "rtree_index").path
         else:
-            tmp_dir = _get_tmp_dir_for_cached_rtree(cache_dir)
             local_fname = os.path.join(tmp_dir, "rtree_index")
 
             if not os.path.exists(local_fname + extensions[-1]):
