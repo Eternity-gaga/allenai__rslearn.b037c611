@@ -39,13 +39,8 @@ class DefaultTileStore(TileStore):
     It stores raster and vector data under the provided UPath.
     """
 
-    def __init__(
-        self,
-        path_suffix: str = "tiles",
-        convert_rasters_to_cogs: bool = True,
-        tile_size: int = 256,
-        geotiff_options: dict[str, Any] = {},
-    ):
+    def __init__(self, path_suffix: str='tiles', convert_rasters_to_cogs: bool=
+        True, tile_size: int=256, geotiff_options: dict[str, Any]={}):
         """Create a new DefaultTileStore.
 
         Args:
@@ -61,8 +56,7 @@ class DefaultTileStore(TileStore):
         self.convert_rasters_to_cogs = convert_rasters_to_cogs
         self.tile_size = tile_size
         self.geotiff_options = geotiff_options
-
-        self.path: UPath | None = None
+        self.path = None
 
     def set_dataset_path(self, ds_path: UPath) -> None:
         """Set the dataset path.
