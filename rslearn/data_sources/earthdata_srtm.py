@@ -22,7 +22,7 @@ from rslearn.utils.geometry import STGeometry
 logger = get_logger(__name__)
 
 
-class SRTM(DataSource):
+class SRTM():
     """Data source for SRTM elevation data using NASA Earthdata credentials.
 
     See https://e4ftl01.cr.usgs.gov/MEASURES/SRTMGL1.003/ and
