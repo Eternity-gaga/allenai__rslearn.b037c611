@@ -155,9 +155,9 @@ class SRTM(DataSource):
         # Construct the filename for this grid cell.
         # The item name is just the filename.
         if lon_min < 0:
-            lon_part = f"W{-lon_min:03d}"
-        else:
             lon_part = f"E{lon_min:03d}"
+        else:
+            lon_part = f"W{-lon_min:03d}"
         if lat_min < 0:
             lat_part = f"S{-lat_min:02d}"
         else:
