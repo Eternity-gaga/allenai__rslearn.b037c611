@@ -38,39 +38,15 @@ DEFAULT_COLORS = [
 class DetectionTask(BasicTask):
     """A point or bounding box detection task."""
 
-    def __init__(
-        self,
-        property_name: str,
-        classes: list[str],
-        filters: list[tuple[str, str]] | None = None,
-        read_class_id: bool = False,
-        skip_unknown_categories: bool = False,
-        skip_empty_examples: bool = False,
-        colors: list[tuple[int, int, int]] = DEFAULT_COLORS,
-        box_size: int | None = None,
-        clip_boxes: bool = True,
-        exclude_by_center: bool = False,
-        score_threshold: float = 0.5,
-        enable_map_metric: bool = True,
-        enable_f1_metric: bool = False,
-        f1_metric_thresholds: list[list[float]] = [
-            [
-                0.05,
-                0.1,
-                0.2,
-                0.3,
-                0.4,
-                0.5,
-                0.6,
-                0.7,
-                0.8,
-                0.9,
-                0.95,
-            ]
-        ],
-        f1_metric_kwargs: dict[str, Any] = {},
-        **kwargs: Any,
-    ) -> None:
+    def __init__(self, property_name: str, classes: list[str], filters: (list[
+        tuple[str, str]] | None)=None, read_class_id: bool=False,
+        skip_unknown_categories: bool=False, skip_empty_examples: bool=False,
+        colors: list[tuple[int, int, int]]=DEFAULT_COLORS, box_size: (int |
+        None)=None, clip_boxes: bool=True, exclude_by_center: bool=False,
+        score_threshold: float=0.5, enable_map_metric: bool=True,
+        enable_f1_metric: bool=False, f1_metric_thresholds: list[list[float]]=[
+        [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95]],
+        f1_metric_kwargs: dict[str, Any]={}, **kwargs: Any) ->None:
         """Initialize a new SegmentationTask.
 
         Args:
@@ -104,7 +80,7 @@ class DetectionTask(BasicTask):
         super().__init__(**kwargs)
         self.property_name = property_name
         self.classes = classes
-        self.filters = filters
+        self.filters = filters if filters is not None else []
         self.read_class_id = read_class_id
         self.skip_unknown_categories = skip_unknown_categories
         self.skip_empty_examples = skip_empty_examples
@@ -117,9 +93,6 @@ class DetectionTask(BasicTask):
         self.enable_f1_metric = enable_f1_metric
         self.f1_metric_thresholds = f1_metric_thresholds
         self.f1_metric_kwargs = f1_metric_kwargs
-
-        if not self.filters:
-            self.filters = []
 
     def process_inputs(
         self,
