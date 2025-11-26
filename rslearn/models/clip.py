@@ -9,27 +9,34 @@ from transformers import AutoModelForZeroShotImageClassification, AutoProcessor
 class CLIP(torch.nn.Module):
     """CLIP image encoder."""
 
-    def __init__(
-        self,
-        model_name: str,
-    ):
+    def __init__(self, model_name: str):
         """Instantiate a new CLIP instance.
 
         Args:
             model_name: the model name like "openai/clip-vit-large-patch14-336".
         """
+        """TODO: Implement this function"""
         super().__init__()
-
+        self.encoder = AutoModelForZeroShotImageClassification.from_pretrained(model_name)
         self.processor = AutoProcessor.from_pretrained(model_name)
-        model = AutoModelForZeroShotImageClassification.from_pretrained(model_name)
-        self.encoder = model.vision_model
-
-        # Get number of features and token map size from encoder attributes.
-        self.num_features = self.encoder.post_layernorm.normalized_shape[0]
-        crop_size = self.processor.image_processor.crop_size
-        stride = self.encoder.embeddings.patch_embedding.stride
-        self.height = crop_size["height"] // stride[0]
-        self.width = crop_size["width"] // stride[1]
+    
+        # Set output dimensions based on model name
+        if "patch14" in model_name:
+            patch_size = 14
+        elif "patch16" in model_name:
+            patch_size = 16
+        else:
+            raise ValueError(f"Unknown patch size for model {model_name}")
+    
+        if "336" in model_name:
+            image_size = 336
+        elif "224" in model_name:
+            image_size = 224
+        else:
+            raise ValueError(f"Unknown image size for model {model_name}")
+    
+        self.height = self.width = image_size // patch_size
+        self.num_features = self.encoder.config.hidden_size
 
     def forward(self, inputs: list[dict[str, Any]]) -> list[torch.Tensor]:
         """Compute outputs from the backbone.
