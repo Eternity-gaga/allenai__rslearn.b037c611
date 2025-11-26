@@ -295,8 +295,6 @@ class OsmHandler(osmium.SimpleHandler):
                         polygons[i] = way + polygon
                         matched = True
                         break
-                if matched:
-                    continue
 
                 # Need to create new polygon.
                 polygons.append(way)
