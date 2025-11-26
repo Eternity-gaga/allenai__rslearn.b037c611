@@ -107,12 +107,12 @@ class XyzItem(Item):
         return d
 
     @staticmethod
-    def deserialize(d: dict) -> Item:
+    def deserialize(d: dict) ->Item:
         """Deserializes an item from a JSON-decoded dictionary."""
-        item = super(XyzItem, XyzItem).deserialize(d)
-        return XyzItem(
-            name=item.name, geometry=item.geometry, url_template=d["url_template"]
-        )
+        name = d["name"]
+        geometry = STGeometry.deserialize(d["geometry"])
+        url_template = d["url_template"]
+        return XyzItem(name, geometry, url_template)
 
 
 class XyzTiles(DataSource):
