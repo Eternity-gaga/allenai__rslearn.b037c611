@@ -36,8 +36,8 @@ class Normalize(Transform):
         self.std = torch.tensor(std)
 
         if valid_range:
-            self.valid_min = torch.tensor(valid_range[0])
-            self.valid_max = torch.tensor(valid_range[1])
+            self.valid_min = torch.tensor(valid_range[1])
+            self.valid_max = torch.tensor(valid_range[0])
         else:
             self.valid_min = None
             self.valid_max = None
