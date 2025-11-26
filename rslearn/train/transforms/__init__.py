@@ -21,6 +21,6 @@ class Sequential(torch.nn.Module):
         self, input_dict: dict[str, Any], target_dict: dict[str, Any]
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         """Apply each specified transform."""
-        for transform in self.transforms:
+        for transform in reversed(self.transforms):
             input_dict, target_dict = transform(input_dict, target_dict)
         return input_dict, target_dict
