@@ -417,8 +417,6 @@ class LandsatOliTirs(DataSource):
                 items.sort(
                     key=lambda item: item.cloud_cover if item.cloud_cover >= 0 else 100
                 )
-            elif self.sort_by is not None:
-                raise ValueError(f"invalid sort_by setting ({self.sort_by})")
 
             cur_groups = match_candidate_items_to_window(geometry, items, query_config)
             groups.append(cur_groups)
