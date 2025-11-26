@@ -63,13 +63,6 @@ class Ssl4eoS12(torch.nn.Module):
             the output channels of the backbone as a list of (downsample_factor, depth)
             tuples.
         """
-        if self.arch == "resnet50":
-            all_out_channels = [
-                (4, 256),
-                (8, 512),
-                (16, 1024),
-                (32, 2048),
-            ]
         return [all_out_channels[idx] for idx in self.output_layers]
 
     def forward(
