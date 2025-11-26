@@ -225,8 +225,6 @@ class PlanetaryComputer(DataSource, TileStore):
             for asset_key, band_names in self.asset_bands.items():
                 if asset_key not in stac_item.assets:
                     continue
-                if tile_store.is_raster_ready(item.name, band_names):
-                    continue
 
                 asset_url = stac_item.assets[asset_key].href
 
