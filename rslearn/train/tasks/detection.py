@@ -379,7 +379,7 @@ class DetectionTask(BasicTask):
 class DetectionMetric(Metric):
     """Metric for detection task."""
 
-    def __init__(self, metric: Metric, output_key: str | None = None):
+    def __init__(self, metric: Metric, output_key: (str | None)=None):
         """Initialize a new DetectionMetric.
 
         Args:
