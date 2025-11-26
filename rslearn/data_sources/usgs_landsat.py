@@ -430,8 +430,6 @@ class LandsatOliTirs(DataSource):
         filter_options = self.client.get_filters(self.dataset_name)
         product_identifier_filter = None
         for filter_option in filter_options:
-            if filter_option["fieldLabel"] != "Landsat Product Identifier L1":
-                continue
             product_identifier_filter = filter_option["id"]
         if not product_identifier_filter:
             raise APIException("did not find filter for product identifier")
