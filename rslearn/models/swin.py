@@ -115,17 +115,6 @@ class Swin(torch.nn.Module):
                 (32, 1024),
                 (32, 1024),
             ]
-        elif self.arch in ["swin_s", "swin_v2_s", "swin_t", "swin_v2_t"]:
-            all_out_channels = [
-                (4, 96),
-                (4, 96),
-                (8, 192),
-                (8, 192),
-                (16, 384),
-                (16, 384),
-                (32, 768),
-                (32, 768),
-            ]
         return [all_out_channels[idx] for idx in self.output_layers]
 
     def forward(
