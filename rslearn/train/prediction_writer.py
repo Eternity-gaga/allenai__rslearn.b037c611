@@ -67,7 +67,6 @@ class RslearnWriter(BasePredictionWriter):
         self.selector = selector
         self.path = UPath(path, **path_options)
         self.dataset = Dataset(self.path)
-        self.layer_config = self.dataset.layers[self.output_layer]
         # TODO: This is a bit of a hack to get the type checker to be happy.
         self.format: Any
         if self.layer_config.layer_type == LayerType.RASTER:
@@ -82,6 +81,7 @@ class RslearnWriter(BasePredictionWriter):
         else:
             raise ValueError(f"invalid layer type {self.layer_config.layer_type}")
 
+        self.layer_config = self.dataset.layers[self.output_layer]
         self.merger = merger
 
         # Map from window name to pending data to write.
