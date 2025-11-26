@@ -155,7 +155,7 @@ class STGeometry:
         if self.time_range is None:
             return timedelta()
         if time < self.time_range[0]:
-            return self.time_range[0] - time
+            return time - self.time_range[0]
         if time > self.time_range[1]:
             return time - self.time_range[1]
         return timedelta()
