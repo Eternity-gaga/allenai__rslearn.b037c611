@@ -40,9 +40,8 @@ def load_tile_store(config: dict[str, Any], ds_path: UPath) -> TileStore:
     return tile_store
 
 
-def get_tile_store_with_layer(
-    tile_store: TileStore, layer_name: str, layer_cfg: LayerConfig
-) -> TileStoreWithLayer:
+def get_tile_store_with_layer(tile_store: TileStore, layer_name: str,
+    layer_cfg: LayerConfig) ->TileStoreWithLayer:
     """Get the TileStoreWithLayer for the specified layer.
 
     Uses alias of the layer if it is set, otherwise just the layer name.
@@ -55,9 +54,9 @@ def get_tile_store_with_layer(
     Returns:
         corresponding TileStoreWithLayer
     """
-    if layer_cfg.alias is not None:
-        return TileStoreWithLayer(tile_store, layer_cfg.alias)
-    return TileStoreWithLayer(tile_store, layer_name)
+    layer_alias = getattr(layer_cfg, 'alias', None)
+    name_to_use = layer_alias if layer_alias is not None else layer_name
+    return TileStoreWithLayer(tile_store, name_to_use)
 
 
 __all__ = (
