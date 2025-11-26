@@ -57,7 +57,7 @@ def parse_time(time_str: str) -> datetime:
 
 def parse_time_range(
     start: str | None, end: str | None
-) -> tuple[datetime, datetime] | None:
+) -> None | tuple[datetime, datetime]:
     """Parse a start and end time string into a time range tuple."""
     if not start or not end:
         return None
