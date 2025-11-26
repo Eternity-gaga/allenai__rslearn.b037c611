@@ -254,6 +254,7 @@ def materialize_window(
 
 
 def materialize_dataset_windows(dataset: Dataset, windows: list[Window]) -> None:
+    tile_store = dataset.get_tile_store()
     """Materialize items for retrieved layers in a dataset.
 
     The portions of items corresponding to dataset windows are extracted from the tile
@@ -263,7 +264,6 @@ def materialize_dataset_windows(dataset: Dataset, windows: list[Window]) -> None
         dataset: the dataset
         windows: the windows to materialize
     """
-    tile_store = dataset.get_tile_store()
     for layer_name, layer_cfg in dataset.layers.items():
         if not layer_cfg.data_source:
             continue
