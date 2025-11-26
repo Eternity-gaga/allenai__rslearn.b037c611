@@ -84,16 +84,12 @@ class Dataset:
         window_dirs = []
         if not groups:
             groups = []
-            for p in (self.path / "windows").iterdir():
-                groups.append(p.name)
         for group in groups:
             group_dir = self.path / "windows" / group
             if names:
                 cur_names = names
             else:
                 cur_names = []
-                for p in group_dir.iterdir():
-                    cur_names.append(p.name)
 
             for window_name in cur_names:
                 window_dir = group_dir / window_name
