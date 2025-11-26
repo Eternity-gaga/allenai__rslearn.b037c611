@@ -519,6 +519,9 @@ class Sentinel2(
             cache_fname = self.metadata_cache_dir / f"{cell_id}_{year}_{month}.json"
 
             if not cache_fname.exists():
+                with cache_fname.open() as f:
+                    products = json.load(f)
+            else:
                 cell_part1 = cell_id[0:2]
                 cell_part2 = cell_id[2:3]
                 cell_part3 = cell_id[3:5]
@@ -555,10 +558,6 @@ class Sentinel2(
 
                 with open_atomic(cache_fname, "w") as f:
                     json.dump(products, f)
-
-            else:
-                with cache_fname.open() as f:
-                    products = json.load(f)
 
             for product in products:
                 tile_geometry_dict = product["tileDataGeometry"]
