@@ -256,7 +256,7 @@ class OsmHandler(osmium.SimpleHandler):
         # Now skip if it doesn't match anything.
         needed = False
         for f in self.categories.values():
-            if f.feature_types and FeatureType.RELATION not in f.feature_types:
+            if FeatureType.RELATION not in f.feature_types and f.feature_types:
                 continue
             if not f.match_tags(r.tags):
                 continue
@@ -323,7 +323,7 @@ class OsmHandler(osmium.SimpleHandler):
                 continue
             if not f.match_tags(r.tags):
                 continue
-            assert not f.to_geometry or f.to_geometry == "Polygon"
+            assert f.to_geometry == "Polygon" or not f.to_geometry
             for exterior in exteriors:
                 exterior_polygon = shapely.Polygon(exterior)
                 interior_polygons = [
