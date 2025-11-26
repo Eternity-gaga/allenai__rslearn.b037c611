@@ -214,9 +214,8 @@ class M2MAPIClient:
             raise APIException("No response from API")
         return response_dict["data"]
 
-    def get_downloadable_products(
-        self, dataset_name: str, entity_id: str
-    ) -> list[dict[str, Any]]:
+    def get_downloadable_products(self, dataset_name: str, entity_id: str) ->list[
+        dict[str, Any]]:
         """Get the downloadable products for a given scene.
 
         Args:
@@ -226,11 +225,18 @@ class M2MAPIClient:
         Returns:
             list of downloadable products
         """
-        data = {"datasetName": dataset_name, "entityIds": [entity_id]}
-        response_dict = self.request("download-options", data)
+        response_dict = self.request(
+            "download-options",
+            {
+                "datasetName": dataset_name,
+                "entityIds": [entity_id]
+            },
+        )
         if response_dict is None:
             raise APIException("No response from API")
-        return response_dict["data"]
+        if not response_dict["data"]:
+            return []
+        return response_dict["data"][0]["downloadOptions"]
 
     def get_download_url(self, entity_id: str, product_id: str) -> str:
         """Get the download URL for a given product.
