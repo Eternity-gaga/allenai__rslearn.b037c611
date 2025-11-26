@@ -114,6 +114,10 @@ class SegmentationTask(BasicTask):
         target_dict: dict[str, Any] | None,
         output: Any,
     ) -> dict[str, npt.NDArray[Any]]:
+        for class_id in range(self.num_classes):
+            color = self.colors[class_id % len(self.colors)]
+            gt_vis[gt_classes == class_id] = color
+            pred_vis[pred_classes == class_id] = color
         """Visualize the outputs and targets.
 
         Args:
@@ -124,25 +128,21 @@ class SegmentationTask(BasicTask):
         Returns:
             a dictionary mapping image name to visualization image
         """
-        image = super().visualize(input_dict, target_dict, output)["image"]
-        if target_dict is None:
-            raise ValueError("target_dict is required for visualization")
-        gt_classes = target_dict["classes"].cpu().numpy()
-        pred_classes = output.cpu().numpy().argmax(axis=0)
-        gt_vis = np.zeros((gt_classes.shape[0], gt_classes.shape[1], 3), dtype=np.uint8)
-        pred_vis = np.zeros(
-            (pred_classes.shape[0], pred_classes.shape[1], 3), dtype=np.uint8
-        )
-        for class_id in range(self.num_classes):
-            color = self.colors[class_id % len(self.colors)]
-            gt_vis[gt_classes == class_id] = color
-            pred_vis[pred_classes == class_id] = color
 
         return {
             "image": np.array(image),
             "gt": gt_vis,
             "pred": pred_vis,
         }
+        image = super().visualize(input_dict, target_dict, output)["image"]
+        pred_vis = np.zeros(
+            (pred_classes.shape[0], pred_classes.shape[1], 3), dtype=np.uint8
+        )
+        gt_vis = np.zeros((gt_classes.shape[0], gt_classes.shape[1], 3), dtype=np.uint8)
+        pred_classes = output.cpu().numpy().argmax(axis=0)
+        if target_dict is None:
+            raise ValueError("target_dict is required for visualization")
+        gt_classes = target_dict["classes"].cpu().numpy()
 
     def get_metrics(self) -> MetricCollection:
         """Get the metrics for this task."""
