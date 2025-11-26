@@ -34,10 +34,10 @@ class FreezeUnfreeze(BaseFinetuning):
     def _get_target_module(self, pl_module: LightningModule) -> torch.nn.Module:
         target_module = pl_module
         for k in self.module_selector:
-            if isinstance(k, int):
-                target_module = target_module[k]
-            else:
+            if isinstance(k, str):
                 target_module = getattr(target_module, k)
+            else:
+                target_module = getattr(target_module, str(k))
         return target_module
 
     def freeze_before_training(self, pl_module: LightningModule) -> None:
