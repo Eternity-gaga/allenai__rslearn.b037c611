@@ -128,17 +128,6 @@ class RslearnWriter(BasePredictionWriter):
             window_bounds = metadata["window_bounds"]
 
             if self.layer_config.layer_type == LayerType.RASTER:
-                if window_name not in self.pending_outputs and isinstance(
-                    output, np.ndarray
-                ):
-                    self.pending_outputs[window_name] = np.zeros(
-                        (
-                            output.shape[0],
-                            window_bounds[3] - window_bounds[1],
-                            window_bounds[2] - window_bounds[0],
-                        ),
-                        dtype=output.dtype,
-                    )
 
                 # Use copy_spatial_array to handle the copy since, when using patches,
                 # the last column/row of outputs might extend beyond the bounds of the
@@ -173,15 +162,3 @@ class RslearnWriter(BasePredictionWriter):
                 ),
                 layer_name=self.output_layer,
             )
-
-            if self.layer_config.layer_type == LayerType.RASTER:
-                assert isinstance(self.layer_config, RasterLayerConfig)
-                band_dir = layer_dir / "_".join(self.layer_config.band_sets[0].bands)
-                self.format.encode_raster(
-                    band_dir, metadata["projection"], window_bounds, pending_output
-                )
-
-            elif self.layer_config.layer_type == LayerType.VECTOR:
-                self.format.encode_vector(
-                    layer_dir, metadata["projection"], pending_output
-                )
