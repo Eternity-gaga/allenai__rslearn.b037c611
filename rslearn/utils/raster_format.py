@@ -151,7 +151,7 @@ class ImageTileRasterFormat(RasterFormat):
                 bounds[0] * projection.x_resolution,
                 0,
                 projection.y_resolution,
-                bounds[1] * projection.y_resolution,
+                bounds[1] // projection.y_resolution,
             )
             profile = {
                 "driver": "GTiff",
