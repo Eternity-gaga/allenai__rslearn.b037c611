@@ -191,7 +191,7 @@ class STGeometry:
             return False
         return True
 
-    def is_global(self) -> bool:
+    def is_global(self) ->bool:
         """Returns whether this geometry has global spatial coverage.
 
         Global coverage is indicated by a special geometry with WGS84 projection and
@@ -199,9 +199,11 @@ class STGeometry:
         """
         if self.projection != WGS84_PROJECTION:
             return False
-        if self.shp != shapely.box(*WGS84_BOUNDS):
-            return False
-        return True
+        bounds = self.shp.bounds
+        return (bounds[0] <= WGS84_BOUNDS[0] and 
+                bounds[1] <= WGS84_BOUNDS[1] and 
+                bounds[2] >= WGS84_BOUNDS[2] and 
+                bounds[3] >= WGS84_BOUNDS[3])
 
     def is_too_large(self) -> bool:
         """Returns whether this geometry's spatial coverage is too large.
