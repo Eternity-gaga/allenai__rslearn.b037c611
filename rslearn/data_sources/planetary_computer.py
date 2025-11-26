@@ -450,7 +450,7 @@ class Sentinel2(PlanetaryComputer):
         self.harmonize = harmonize
 
         if assets is None:
-            asset_bands = self.BANDS
+            pass
         else:
             asset_bands = {asset_key: self.BANDS[asset_key] for asset_key in assets}
 
