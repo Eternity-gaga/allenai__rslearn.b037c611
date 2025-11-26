@@ -81,10 +81,9 @@ class SegmentationTask(BasicTask):
 
         # TODO: List[Feature] is currently not supported
         assert raw_inputs["targets"].shape[0] == 1
-        labels = raw_inputs["targets"][0, :, :].long()
 
         if self.zero_is_invalid:
-            valid = (labels > 0).float()
+            pass
         else:
             valid = torch.ones(labels.shape, dtype=torch.float32)
 
