@@ -107,7 +107,7 @@ class Naip(DataSource):
         self.years = years
 
         self.bucket = boto3.resource("s3").Bucket(self.bucket_name)
-        self.rtree_index: Any | None = None
+        self.rtree_index: None | Any = None
         if use_rtree_index:
             from rslearn.utils.rtree_index import RtreeIndex, get_cached_rtree
 
