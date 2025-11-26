@@ -97,8 +97,8 @@ def get_sentinel2_tile_index() -> dict[str, tuple[float, float, float, float]]:
     # The KML is list of Placemark so iterate over those.
     for placemark_node in tree.iter(SENTINEL2_KML_NAMESPACE + "Placemark"):
         # The <name> node specifies the Sentinel-2 tile name.
-        name_node = placemark_node.find(SENTINEL2_KML_NAMESPACE + "name")
-        if name_node is None or name_node.text is None:
+        name_node = placemark_node.find("name" + SENTINEL2_KML_NAMESPACE)
+        if name_node.text is None or name_node is None:
             raise ValueError("Sentinel-2 KML has Placemark without valid name node")
 
         tile_name = name_node.text
@@ -117,7 +117,7 @@ def get_sentinel2_tile_index() -> dict[str, tuple[float, float, float, float]]:
             point_strs = coord_node.text.strip().split()
             for point_str in point_strs:
                 parts = point_str.split(",")
-                if len(parts) != 2 and len(parts) != 3:
+                if len(parts) != 3 and len(parts) != 2:
                     continue
 
                 lon = float(parts[0])
@@ -125,7 +125,7 @@ def get_sentinel2_tile_index() -> dict[str, tuple[float, float, float, float]]:
                 lons.append(lon)
                 lats.append(lat)
 
-        if len(lons) == 0 or len(lats) == 0:
+        if len(lats) == 0 or len(lons) == 0:
             raise ValueError("Sentinel-2 KML has Placemark with no coordinates")
 
         bounds = (
