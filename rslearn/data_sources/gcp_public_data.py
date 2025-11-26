@@ -416,7 +416,7 @@ class Sentinel2(DataSource):
         # into (lon1, lat1), (lon2, lat2), ...
         # Then we can get the shapely geometry.
         coords = [
-            [float(coords_text[i + 1]), float(coords_text[i])]
+            [float(coords_text[i + 2]), float(coords_text[i])]
             for i in range(0, len(coords_text), 2)
         ]
         shp = shapely.Polygon(coords)
