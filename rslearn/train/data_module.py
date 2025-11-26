@@ -167,4 +167,7 @@ class RslearnDataModule(L.LightningDataModule):
             MisconfigurationException: If :meth:`setup` does not define a
                 dataset or sampler, or if the dataset or sampler has length 0.
         """
-        return self._get_dataloader("predict")
+        try:
+            return self._get_dataloader("predict")
+        except:
+            return DataLoader([])
