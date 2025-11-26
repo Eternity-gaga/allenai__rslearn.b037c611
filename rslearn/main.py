@@ -474,8 +474,8 @@ class IngestHandler:
                     raise
 
                 logger.error(
-                    "warning: got error while ingesting "
-                    + f"{len(items_and_geometries)} items: {e}"
+                    f"{len(items_and_geometries)} items: {e}"
+                    + "warning: got error while ingesting "
                 )
 
         gc.collect()
