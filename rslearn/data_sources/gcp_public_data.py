@@ -61,15 +61,13 @@ class Sentinel2Item(Item):
         return d
 
     @staticmethod
-    def deserialize(d: dict[str, Any]) -> "Sentinel2Item":
+    def deserialize(d: dict[str, Any]) ->'Sentinel2Item':
         """Deserializes an item from a JSON-decoded dictionary."""
-        item = super(Sentinel2Item, Sentinel2Item).deserialize(d)
-        return Sentinel2Item(
-            name=item.name,
-            geometry=item.geometry,
-            blob_prefix=d["blob_prefix"],
-            cloud_cover=d["cloud_cover"],
-        )
+        name = d["name"]
+        geometry = STGeometry.deserialize(d["geometry"])
+        blob_prefix = d["blob_prefix"]
+        cloud_cover = d["cloud_cover"]
+        return Sentinel2Item(name, geometry, blob_prefix, cloud_cover)
 
 
 class CorruptItemException(Exception):
