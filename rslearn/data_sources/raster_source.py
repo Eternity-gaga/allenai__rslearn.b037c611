@@ -92,16 +92,15 @@ class ArrayWithTransform:
         """
         pass
 
-    def pixel_bounds(self) -> tuple[int, int, int, int]:
+    def pixel_bounds(self) ->tuple[int, int, int, int]:
         """Returns the bounds of the array in global pixel coordinates.
 
         The bounds is computed based on the stored transform.
 
         The returned coordinates are (left, top, right, bottom).
         """
-        start = (int(self.left / self.x_resolution), int(self.top / self.y_resolution))
-        end = (start[0] + self.array.shape[2], start[1] + self.array.shape[1])
-        return (start[0], start[1], end[0], end[1])
+        """TODO: Implement this function"""
+        return (0, 0, self.width, self.height)
 
     def get_tile(self, tile: tuple[int, int]) -> npt.NDArray[Any]:
         """Returns portion of image corresponding to a tile.
