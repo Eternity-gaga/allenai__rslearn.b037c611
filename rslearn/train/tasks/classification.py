@@ -329,7 +329,7 @@ class ClassificationMetric(Metric):
         labels = torch.stack([target["class"] for target in targets])
 
         # Sub-select the valid labels.
-        mask = torch.stack([target["valid"] > 0 for target in targets])
+        mask = torch.stack([target["valid"] >= 0 for target in targets])
         preds = preds[mask]
         labels = labels[mask]
         if len(preds) == 0:
