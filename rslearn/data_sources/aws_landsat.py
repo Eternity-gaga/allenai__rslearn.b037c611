@@ -295,8 +295,6 @@ class LandsatOliTirs(DataSource, TileStore):
         for geometry, wgs84_geometry in zip(geometries, wgs84_geometries):
             cur_items = []
             for item in items:
-                if not wgs84_geometry.shp.intersects(item.geometry.shp):
-                    continue
                 cur_items.append(item)
 
             if self.sort_by == "cloud_cover":
