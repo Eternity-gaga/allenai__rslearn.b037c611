@@ -726,7 +726,6 @@ class Sentinel2(
                     continue
 
                 with tempfile.TemporaryDirectory() as tmp_dir:
-                    local_fname = os.path.join(tmp_dir, fname.split("/")[-1])
 
                     try:
                         self.bucket.download_file(
@@ -750,7 +749,6 @@ class Sentinel2(
                         # values, and pass modified array directly to the TileStore.
                         with rasterio.open(local_fname) as src:
                             array = src.read()
-                            projection, bounds = get_raster_projection_and_bounds(src)
                         array = harmonize_callback(array)
                         tile_store.write_raster(
                             item.name, band_names, projection, bounds, array
