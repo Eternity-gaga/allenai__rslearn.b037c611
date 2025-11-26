@@ -25,7 +25,7 @@ from rslearn.utils import STGeometry
 logger = get_logger(__name__)
 
 
-class ERA5LandMonthlyMeans(DataSource):
+class ERA5LandMonthlyMeans():
     """A data source for ingesting ERA5 land monthly averaged data from the Copernicus Climate Data Store.
 
     The API key should be set via environment variable (CDSAPI_KEY).
