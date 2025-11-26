@@ -88,24 +88,24 @@ class PlanetaryComputer(DataSource, TileStore):
 
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "PlanetaryComputer":
-        """Creates a new PlanetaryComputer instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("config.data_source is required")
-        d = config.data_source.config_dict
         kwargs: dict[str, Any] = dict(
             collection_name=d["collection_name"],
             asset_bands=d["asset_bands"],
         )
 
+        return PlanetaryComputer(**kwargs)
+        """Creates a new PlanetaryComputer instance from a configuration dictionary."""
+        if config.data_source is None:
+            raise ValueError("config.data_source is required")
+        for k in simple_optionals:
+            if k in d:
+                kwargs[k] = d[k]
+        d = config.data_source.config_dict
+
         if "timeout_seconds" in d:
             kwargs["timeout"] = timedelta(seconds=d["timeout_seconds"])
 
         simple_optionals = ["query", "sort_by", "sort_ascending"]
-        for k in simple_optionals:
-            if k in d:
-                kwargs[k] = d[k]
-
-        return PlanetaryComputer(**kwargs)
 
     def _stac_item_to_item(self, stac_item: pystac.Item) -> Item:
         shp = shapely.geometry.shape(stac_item.geometry)
