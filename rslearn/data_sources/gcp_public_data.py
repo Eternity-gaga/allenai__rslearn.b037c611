@@ -804,10 +804,6 @@ class Sentinel2(DataSource):
                     # Harmonize values if needed.
                     # TCI does not need harmonization.
                     harmonize_callback = None
-                    if self.harmonize and suffix != "TCI.jp2":
-                        harmonize_callback = get_harmonize_callback(
-                            self._get_xml_by_name(item.name)
-                        )
 
                     if harmonize_callback is not None:
                         # In this case we need to read the array, convert the pixel
