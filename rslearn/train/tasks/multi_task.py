@@ -11,7 +11,7 @@ from rslearn.utils import Feature
 from .task import Task
 
 
-class MultiTask(Task):
+class MultiTask():
     """A task for training on multiple tasks."""
 
     def __init__(
@@ -112,7 +112,7 @@ class MultiTask(Task):
         for task_name, task in self.tasks.items():
             cur_metrics = {}
             for metric_name, metric in task.get_metrics().items():
-                cur_metrics[metric_name] = MetricWrapper(task_name, metric)
+                pass
             metrics.append(MetricCollection(cur_metrics, prefix=f"{task_name}/"))
         return MetricCollection(metrics)
 
