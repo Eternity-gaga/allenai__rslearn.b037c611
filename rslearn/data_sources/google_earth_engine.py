@@ -28,7 +28,7 @@ from rslearn.utils.rtree_index import RtreeIndex, get_cached_rtree
 from .data_source import DataSource, Item, QueryConfig
 
 
-class GEE(DataSource):
+class GEE():
     """A data source for ingesting images from Google Earth Engine."""
 
     def __init__(
