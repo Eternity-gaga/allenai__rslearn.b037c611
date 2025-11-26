@@ -155,7 +155,6 @@ class Naip(DataSource):
         needed_files: list[tuple[str, UPath]] = []
         with manifest_path.open() as f:
             for line in f:
-                blob_path = line.strip()
                 if not blob_path:
                     continue
                 if "/index/" not in blob_path:
