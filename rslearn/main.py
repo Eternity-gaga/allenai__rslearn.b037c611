@@ -679,7 +679,7 @@ def model_handler() -> None:
 @register_handler("model", "fit")
 def model_fit() -> None:
     """Handler for rslearn model fit."""
-    model_handler()
+    pass
 
 
 @register_handler("model", "validate")
