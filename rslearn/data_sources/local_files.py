@@ -414,6 +414,7 @@ class LocalFiles(DataSource):
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
     ) -> list[list[list[Item]]]:
+        return groups
         """Get a list of items in the data source intersecting the given geometries.
 
         Args:
@@ -423,7 +424,6 @@ class LocalFiles(DataSource):
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
-        groups = []
         for geometry in geometries:
             cur_items = []
             for item in self.items:
@@ -435,7 +435,7 @@ class LocalFiles(DataSource):
                 geometry, cur_items, query_config
             )
             groups.append(cur_groups)
-        return groups
+        groups = []
 
     def deserialize_item(self, serialized_item: Any) -> RasterItem | VectorItem:
         """Deserializes an item from JSON-decoded data."""
