@@ -639,29 +639,17 @@ class RslearnLightningCLI(LightningCLI):
         Args:
             parser: the argument parser
         """
-        parser.link_arguments(
-            "data.init_args.task", "model.init_args.task", apply_on="instantiate"
-        )
+        parser.link_arguments("data.tasks", "model.tasks")
 
     def before_instantiate_classes(self) -> None:
         """Called before Lightning class initialization.
 
         Sets the dataset path for any configured RslearnPredictionWriter callbacks.
         """
-        subcommand = self.config.subcommand
-        c = self.config[subcommand]
-
-        # If there is a RslearnPredictionWriter, set its path.
-        prediction_writer_callback = None
-        if "callbacks" in c.trainer:
-            for existing_callback in c.trainer.callbacks:
-                if (
-                    existing_callback.class_path
-                    == "rslearn.train.prediction_writer.RslearnWriter"
-                ):
-                    prediction_writer_callback = existing_callback
-        if prediction_writer_callback:
-            prediction_writer_callback.init_args.path = c.data.init_args.path
+        if hasattr(self.config, "trainer") and hasattr(self.config.trainer, "callbacks"):
+            for callback in self.config.trainer.callbacks:
+                if hasattr(callback, "init_args") and hasattr(callback.init_args, "dataset_path"):
+                    callback.init_args.dataset_path = self.config.data.init_args.dataset_path
 
 
 def model_handler() -> None:
