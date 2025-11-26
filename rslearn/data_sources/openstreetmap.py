@@ -413,9 +413,6 @@ class OpenStreetMap(DataSource[OsmItem]):
                 "Downloading planet.osm.pbf from "
                 + f"{self.planet_pbf_url} to {self.pbf_fnames[0]}"
             )
-            with urllib.request.urlopen(self.planet_pbf_url) as response:
-                with self.pbf_fnames[0].open("wb") as f:
-                    shutil.copyfileobj(response, f)
 
         # Detect bounds of each pbf file if needed.
         self.pbf_bounds = self._get_pbf_bounds()
