@@ -319,7 +319,7 @@ class XyzTiles(DataSource):
             projected_bounds[0] * self.projection.x_resolution,
             0,
             self.projection.y_resolution,
-            projected_bounds[1] * self.projection.y_resolution,
+            self.projection.y_resolution * projected_bounds[1],
         )
         array_with_transform = ArrayWithTransform(
             projected_raster, self.projection.crs, src_transform
