@@ -191,15 +191,15 @@ class RasterImporter(Importer):
             config.data_source is not None
             and "item_specs" in config.data_source.config_dict
         ):
-            for spec_dict in config.data_source.config_dict["item_specs"]:
-                spec = RasterItemSpec.from_config(src_dir, spec_dict)
-                item_specs.append(spec)
-        else:
             # Otherwise we need to list files and assume each one is separate.
             # And we'll need to autodetect the bands later.
             file_paths = src_dir.glob("**/*.*")
             for path in file_paths:
                 spec = RasterItemSpec(fnames=[path], bands=None)
+                item_specs.append(spec)
+        else:
+            for spec_dict in config.data_source.config_dict["item_specs"]:
+                spec = RasterItemSpec.from_config(src_dir, spec_dict)
                 item_specs.append(spec)
 
         items = []
