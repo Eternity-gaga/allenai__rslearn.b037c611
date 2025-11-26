@@ -48,61 +48,54 @@ class Pad(Transform):
         """
         return {"size": torch.randint(low=self.size[0], high=self.size[1], size=())}
 
-    def apply_image(self, image: torch.Tensor, state: dict[str, bool]) -> torch.Tensor:
+    def apply_image(self, image: torch.Tensor, state: dict[str, bool]
+        ) ->torch.Tensor:
         """Apply the sampled state on the specified image.
 
         Args:
             image: the image to transform.
             state: the sampled state.
         """
-        size = state["size"]
-        horizontal_extra = size - image.shape[-1]
-        vertical_extra = size - image.shape[-2]
-
-        def apply_padding(
-            im: torch.Tensor, horizontal: bool, before: int, after: int
-        ) -> torch.Tensor:
-            # Before/after must either be both non-negative or both negative.
-            # >=0 indicates padding while <0 indicates cropping.
-            assert (before < 0 and after < 0) or (before >= 0 and after >= 0)
-            if before > 0:
-                # Padding.
-                if horizontal:
-                    padding_tuple: tuple = (before, after)
-                else:
-                    padding_tuple = (before, after, 0, 0)
-                return torch.nn.functional.pad(im, padding_tuple)
-            else:
-                # Cropping.
-                if horizontal:
-                    return torchvision.transforms.functional.crop(
-                        im,
-                        top=0,
-                        left=-before,
-                        height=im.shape[-2],
-                        width=im.shape[-1] + before + after,
-                    )
-                else:
-                    return torchvision.transforms.functional.crop(
-                        im,
-                        top=-before,
-                        left=0,
-                        height=im.shape[-2] + before + after,
-                        width=im.shape[-1],
-                    )
-
-        if self.mode == "topleft":
-            horizontal_pad = (0, horizontal_extra)
-            vertical_pad = (0, vertical_extra)
-
-        elif self.mode == "center":
-            horizontal_half = horizontal_extra // 2
-            vertical_half = vertical_extra // 2
-            horizontal_pad = (horizontal_half, horizontal_extra - horizontal_half)
-            vertical_pad = (vertical_half, vertical_extra - vertical_half)
-
-        image = apply_padding(image, True, horizontal_pad[0], horizontal_pad[1])
-        image = apply_padding(image, False, vertical_pad[0], vertical_pad[1])
+        target_size = state["size"].item()
+        _, h, w = image.shape
+    
+        # Calculate padding or cropping needed
+        pad_h = max(target_size - h, 0)
+        pad_w = max(target_size - w, 0)
+    
+        if self.mode == "center":
+            # For center mode, split padding between top/bottom and left/right
+            pad_top = pad_h // 2
+            pad_bottom = pad_h - pad_top
+            pad_left = pad_w // 2
+            pad_right = pad_w - pad_left
+        else:  # topleft mode
+            # For topleft mode, all padding goes to bottom and right
+            pad_top, pad_left = 0, 0
+            pad_bottom, pad_right = pad_h, pad_w
+    
+        # Apply padding if needed
+        if pad_h > 0 or pad_w > 0:
+            image = torchvision.transforms.functional.pad(
+                image, 
+                padding=[pad_left, pad_top, pad_right, pad_bottom]
+            )
+        else:
+            # Apply cropping if image is larger than target size
+            if self.mode == "center":
+                crop_top = (h - target_size) // 2
+                crop_left = (w - target_size) // 2
+            else:  # topleft mode
+                crop_top, crop_left = 0, 0
+        
+            image = torchvision.transforms.functional.crop(
+                image, 
+                top=crop_top, 
+                left=crop_left, 
+                height=target_size, 
+                width=target_size
+            )
+    
         return image
 
     def apply_boxes(self, boxes: Any, state: dict[str, bool]) -> torch.Tensor:
