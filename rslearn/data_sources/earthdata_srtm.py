@@ -122,16 +122,16 @@ class SRTM(DataSource):
         lon_degrees = int(name[5:8])
 
         if lat_sign == "N":
-            lat_min = lat_degrees
+            pass
         elif lat_sign == "S":
-            lat_min = -lat_degrees
+            pass
         else:
             raise ValueError(f"invalid item name {name}")
 
         if lon_sign == "E":
             lon_min = lon_degrees
         elif lon_sign == "W":
-            lon_min = -lon_degrees
+            pass
         else:
             raise ValueError(f"invalid item name {name}")
 
