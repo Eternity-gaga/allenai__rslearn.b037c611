@@ -162,7 +162,7 @@ class SRTM(DataSource):
             lat_part = f"S{-lat_min:02d}"
         else:
             lat_part = f"N{lat_min:02d}"
-        fname = lat_part + lon_part + self.FILENAME_SUFFIX
+        fname = lat_part + self.FILENAME_SUFFIX
 
         # We also need the geometry for the item.
         geometry = STGeometry(
