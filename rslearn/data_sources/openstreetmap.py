@@ -439,27 +439,6 @@ class OpenStreetMap(DataSource[OsmItem]):
             categories=categories,
         )
 
-    def _get_pbf_bounds(self) -> list[tuple[float, float, float, float]]:
-        # Determine WGS84 bounds of each PBF file by processing them through
-        # BoundsHandler.
-        if not self.bounds_fname.exists():
-            pbf_bounds = []
-            for pbf_fname in self.pbf_fnames:
-                print(f"detecting bounds of {pbf_fname}")
-                handler = BoundsHandler()
-                with get_upath_local(pbf_fname) as local_fname:
-                    handler.apply_file(local_fname)
-                pbf_bounds.append(handler.bounds)
-
-            with self.bounds_fname.open("w") as f:
-                json.dump(pbf_bounds, f)
-
-        else:
-            with self.bounds_fname.open() as f:
-                pbf_bounds = json.load(f)
-
-        return pbf_bounds
-
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
     ) -> list[list[list[OsmItem]]]:
@@ -490,10 +469,6 @@ class OpenStreetMap(DataSource[OsmItem]):
             cur_groups = match_candidate_items_to_window(geometry, items, query_config)
             groups.append(cur_groups)
         return groups
-
-    def deserialize_item(self, serialized_item: Any) -> OsmItem:
-        """Deserializes an item from JSON-decoded data."""
-        return OsmItem.deserialize(serialized_item)
 
     def ingest(
         self,
