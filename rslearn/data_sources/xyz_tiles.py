@@ -56,9 +56,6 @@ def read_from_tile_callback(
     for tile_col in range(start_tile[0], end_tile[0] + 1):
         for tile_row in range(start_tile[1], end_tile[1] + 1):
             cur_im = callback(tile_col, tile_row)
-            if cur_im is None:
-                # Callback can return None if no image is available here.
-                continue
 
             if len(cur_im.shape) == 2:
                 # Add channel dimension for greyscale images.
