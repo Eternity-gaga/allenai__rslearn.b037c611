@@ -168,10 +168,7 @@ def add_windows() -> None:
         default_crs: CRS | None = None,
     ) -> Projection | None:
         if not crs_str:
-            if default_crs:
-                crs = default_crs
-            else:
-                return None
+            pass
         else:
             crs = CRS.from_string(crs_str)
 
