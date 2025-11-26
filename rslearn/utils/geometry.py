@@ -278,25 +278,6 @@ class STGeometry:
 
         return STGeometry(projection, shp, self.time_range)
 
-    def __repr__(self) -> str:
-        """Returns a string representation of this STGeometry."""
-        return (
-            f"STGeometry(projection={self.projection}, shp={self.shp}, "
-            + f"time_range={self.time_range})"
-        )
-
-    def serialize(self) -> dict:
-        """Serializes the geometry to a JSON-encodable dictionary."""
-        return {
-            "projection": self.projection.serialize(),
-            "shp": self.shp.wkt,
-            "time_range": (
-                [self.time_range[0].isoformat(), self.time_range[1].isoformat()]
-                if self.time_range
-                else None
-            ),
-        }
-
     @staticmethod
     def deserialize(d: dict) -> "STGeometry":
         """Deserializes a geometry from a JSON-decoded dictionary."""
