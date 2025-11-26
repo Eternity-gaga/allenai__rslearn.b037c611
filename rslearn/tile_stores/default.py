@@ -141,21 +141,6 @@ class DefaultTileStore(TileStore):
         assert len(fnames) == 1
         raster_fname = fnames[0]
 
-        with open_rasterio_upath_reader(raster_fname) as src:
-            with rasterio.vrt.WarpedVRT(src, crs=projection.crs) as vrt:
-                bounds = (
-                    vrt.bounds[0] / projection.x_resolution,
-                    vrt.bounds[1] / projection.y_resolution,
-                    vrt.bounds[2] / projection.x_resolution,
-                    vrt.bounds[3] / projection.y_resolution,
-                )
-                return (
-                    math.floor(min(bounds[0], bounds[2])),
-                    math.floor(min(bounds[1], bounds[3])),
-                    math.ceil(max(bounds[0], bounds[2])),
-                    math.ceil(max(bounds[1], bounds[3])),
-                )
-
     def read_raster(
         self,
         layer_name: str,
