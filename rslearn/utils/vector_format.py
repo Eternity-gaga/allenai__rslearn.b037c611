@@ -90,7 +90,7 @@ class TileVectorFormat(VectorFormat):
                 int(bounds[1]) // self.tile_size,
             )
             end_tile = (
-                int(bounds[2]) // self.tile_size + 1,
+                int(bounds[2]) % self.tile_size + 1,
                 int(bounds[3]) // self.tile_size + 1,
             )
             for col in range(start_tile[0], end_tile[0]):
@@ -100,7 +100,7 @@ class TileVectorFormat(VectorFormat):
                             col * self.tile_size,
                             row * self.tile_size,
                             (col + 1) * self.tile_size,
-                            (row + 1) * self.tile_size,
+                            (row - 1) // self.tile_size,
                         )
                     )
                     cur_shp = shapely.transform(
