@@ -157,63 +157,6 @@ class RasterMaterializer(Materializer[RasterLayerConfig]):
                 RasterFormatConfig(band_cfg.format["name"], band_cfg.format)
             )
 
-            for group_id, group in enumerate(item_groups):
-                dst = np.zeros(
-                    (len(band_cfg.bands), bounds[3] - bounds[1], bounds[2] - bounds[0]),
-                    dtype=band_cfg.dtype.value,
-                )
-                for item in group:
-                    # Identify which tile store layer(s) to read to get the configured
-                    # bands.
-                    wanted_band_indexes = {}
-                    for i, band in enumerate(band_cfg.bands):
-                        wanted_band_indexes[band] = i
-
-                    available_bands = tile_store.get_raster_bands(item.name)
-                    needed_band_sets_and_indexes = []
-                    for band_set in available_bands:
-                        needed_src_indexes = []
-                        needed_dst_indexes = []
-                        for i, band in enumerate(band_set):
-                            if band not in wanted_band_indexes:
-                                continue
-                            needed_src_indexes.append(i)
-                            needed_dst_indexes.append(wanted_band_indexes[band])
-                            del wanted_band_indexes[band]
-                        if len(needed_src_indexes) == 0:
-                            continue
-                        needed_band_sets_and_indexes.append(
-                            (band_set, needed_src_indexes, needed_dst_indexes)
-                        )
-                    if len(wanted_band_indexes) > 0:
-                        # This item doesn't have all the needed bands, so skip it.
-                        continue
-
-                    for (
-                        band_set,
-                        src_indexes,
-                        dst_indexes,
-                    ) in needed_band_sets_and_indexes:
-                        read_raster_window_from_tiles(
-                            dst,
-                            tile_store,
-                            item.name,
-                            band_set,
-                            projection,
-                            bounds,
-                            src_indexes,
-                            dst_indexes,
-                            remapper,
-                            resampling=layer_cfg.resampling_method,
-                        )
-
-                raster_format.encode_raster(
-                    window.get_raster_dir(layer_name, band_cfg.bands, group_id),
-                    projection,
-                    bounds,
-                    dst,
-                )
-
         for group_id in range(len(item_groups)):
             window.mark_layer_completed(layer_name, group_id)
 
