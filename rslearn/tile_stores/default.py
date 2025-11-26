@@ -110,8 +110,6 @@ class DefaultTileStore(TileStore):
         """
         assert isinstance(self.path, UPath)
         item_dir = self.path / layer_name / item_name
-        if not item_dir.exists():
-            return []
 
         bands: list[list[str]] = []
         for raster_dir in item_dir.iterdir():
