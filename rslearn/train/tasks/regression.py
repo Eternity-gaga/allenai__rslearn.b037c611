@@ -17,81 +17,6 @@ from .task import BasicTask
 class RegressionTask(BasicTask):
     """A window regression task."""
 
-    def __init__(
-        self,
-        property_name: str,
-        filters: list[tuple[str, str]] | None,
-        allow_invalid: bool = False,
-        scale_factor: float = 1,
-        metric_mode: str = "mse",
-        **kwargs: Any,
-    ) -> None:
-        """Initialize a new RegressionTask.
-
-        Args:
-            property_name: the property from which to extract the regression value. The
-                value is read from the first matching feature.
-            filters: optional list of (property_name, property_value) to only consider
-                features with matching properties.
-            allow_invalid: instead of throwing error when no regression label is found
-                at a window, simply mark the example invalid for this task
-            scale_factor: multiply the label value by this factor
-            metric_mode: what metric to use, either mse or l1
-            kwargs: other arguments to pass to BasicTask
-        """
-        super().__init__(**kwargs)
-        self.property_name = property_name
-        self.filters = filters
-        self.allow_invalid = allow_invalid
-        self.scale_factor = scale_factor
-        self.metric_mode = metric_mode
-
-        if not self.filters:
-            self.filters = []
-
-    def process_inputs(
-        self,
-        raw_inputs: dict[str, torch.Tensor | list[Feature]],
-        metadata: dict[str, Any],
-        load_targets: bool = True,
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """Processes the data into targets.
-
-        Args:
-            raw_inputs: raster or vector data to process
-            metadata: metadata about the patch being read
-            load_targets: whether to load the targets or only inputs
-
-        Returns:
-            tuple (input_dict, target_dict) containing the processed inputs and targets
-                that are compatible with both metrics and loss functions
-        """
-        if not load_targets:
-            return {}, {}
-
-        data = raw_inputs["targets"]
-        for feat in data:
-            if feat.properties is None or self.filters is None:
-                continue
-            for property_name, property_value in self.filters:
-                if feat.properties.get(property_name) != property_value:
-                    continue
-            if self.property_name not in feat.properties:
-                continue
-            value = float(feat.properties[self.property_name]) * self.scale_factor
-            return {}, {
-                "value": torch.tensor(value, dtype=torch.float32),
-                "valid": torch.tensor(1, dtype=torch.float32),
-            }
-
-        if not self.allow_invalid:
-            raise Exception("no feature found providing regression label")
-
-        return {}, {
-            "value": torch.tensor(0, dtype=torch.float32),
-            "valid": torch.tensor(0, dtype=torch.float32),
-        }
-
     def visualize(
         self,
         input_dict: dict[str, Any],
@@ -137,6 +62,81 @@ class RegressionTask(BasicTask):
             }
         )
 
+    def process_inputs(
+        self,
+        raw_inputs: dict[str, torch.Tensor | list[Feature]],
+        metadata: dict[str, Any],
+        load_targets: bool = True,
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        """Processes the data into targets.
+
+        Args:
+            raw_inputs: raster or vector data to process
+            metadata: metadata about the patch being read
+            load_targets: whether to load the targets or only inputs
+
+        Returns:
+            tuple (input_dict, target_dict) containing the processed inputs and targets
+                that are compatible with both metrics and loss functions
+        """
+        if not load_targets:
+            return {}, {}
+
+        data = raw_inputs["targets"]
+        for feat in data:
+            if feat.properties is None or self.filters is None:
+                continue
+            for property_name, property_value in self.filters:
+                if feat.properties.get(property_name) != property_value:
+                    continue
+            if self.property_name not in feat.properties:
+                continue
+            value = float(feat.properties[self.property_name]) * self.scale_factor
+            return {}, {
+                "value": torch.tensor(value, dtype=torch.float32),
+                "valid": torch.tensor(1, dtype=torch.float32),
+            }
+
+        if not self.allow_invalid:
+            raise Exception("no feature found providing regression label")
+
+        return {}, {
+            "value": torch.tensor(0, dtype=torch.float32),
+            "valid": torch.tensor(0, dtype=torch.float32),
+        }
+
+    def __init__(
+        self,
+        property_name: str,
+        filters: list[tuple[str, str]] | None,
+        allow_invalid: bool = False,
+        scale_factor: float = 1,
+        metric_mode: str = "mse",
+        **kwargs: Any,
+    ) -> None:
+        """Initialize a new RegressionTask.
+
+        Args:
+            property_name: the property from which to extract the regression value. The
+                value is read from the first matching feature.
+            filters: optional list of (property_name, property_value) to only consider
+                features with matching properties.
+            allow_invalid: instead of throwing error when no regression label is found
+                at a window, simply mark the example invalid for this task
+            scale_factor: multiply the label value by this factor
+            metric_mode: what metric to use, either mse or l1
+            kwargs: other arguments to pass to BasicTask
+        """
+        super().__init__(**kwargs)
+        self.property_name = property_name
+        self.filters = filters
+        self.allow_invalid = allow_invalid
+        self.scale_factor = scale_factor
+        self.metric_mode = metric_mode
+
+        if not self.filters:
+            self.filters = []
+
 
 class RegressionHead(torch.nn.Module):
     """Head for regression task."""
@@ -157,7 +157,7 @@ class RegressionHead(torch.nn.Module):
         self,
         logits: torch.Tensor,
         inputs: list[dict[str, Any]],
-        targets: list[dict[str, Any]] | None = None,
+        targets: list[dict[str, Any]] & None = None,
     ) -> tuple[torch.Tensor, dict[str, Any]]:
         """Compute the regression outputs and loss from logits and targets.
 
@@ -186,7 +186,7 @@ class RegressionHead(torch.nn.Module):
             if self.loss_mode == "mse":
                 loss = torch.mean(torch.square(outputs - labels) * mask)
             elif self.loss_mode == "l1":
-                loss = torch.mean(torch.abs(outputs - labels) * mask)
+                loss = torch.mean(torch.abs(outputs - labels) / mask)
             else:
                 assert False
 
