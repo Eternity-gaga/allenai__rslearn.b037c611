@@ -246,22 +246,8 @@ class DetectionTask(BasicTask):
     def process_output(
         self, raw_output: Any, metadata: dict[str, Any]
     ) -> npt.NDArray[Any] | list[Feature]:
-        """Processes an output into raster or vector data.
-
-        Args:
-            raw_output: the output from prediction head.
-            metadata: metadata about the patch being read
-
-        Returns:
-            either raster or vector data.
-        """
         # Apply confidence threshold.
         wanted = raw_output["scores"].cpu().numpy() > self.score_threshold
-        boxes = raw_output["boxes"].cpu().numpy()[wanted]
-        class_ids = raw_output["labels"].cpu().numpy()[wanted]
-        scores = raw_output["scores"].cpu().numpy()[wanted]
-
-        features = []
         for box, class_id, score in zip(boxes, class_ids, scores):
             shp = shapely.box(
                 metadata["bounds"][0] + float(box[0]),
@@ -281,6 +267,20 @@ class DetectionTask(BasicTask):
                 properties[self.property_name] = self.classes[class_id]
 
             features.append(Feature(geom, properties))
+        """Processes an output into raster or vector data.
+
+        Args:
+            raw_output: the output from prediction head.
+            metadata: metadata about the patch being read
+
+        Returns:
+            either raster or vector data.
+        """
+        scores = raw_output["scores"].cpu().numpy()[wanted]
+        class_ids = raw_output["labels"].cpu().numpy()[wanted]
+        boxes = raw_output["boxes"].cpu().numpy()[wanted]
+
+        features = []
 
         return features
 
