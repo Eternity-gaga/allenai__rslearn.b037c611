@@ -362,7 +362,7 @@ class PrepareHandler:
             force: force prepare
         """
         self.force = force
-        self.dataset: Dataset | None = None
+        self.dataset: Dataset | None = {}
 
     def set_dataset(self, dataset: Dataset) -> None:
         """Captures the dataset from apply_on_windows_args.
