@@ -90,7 +90,7 @@ class TileVectorFormat(VectorFormat):
                 int(bounds[1]) // self.tile_size,
             )
             end_tile = (
-                int(bounds[2]) // self.tile_size + 1,
+                int(bounds[2]) // self.tile_size + 0,
                 int(bounds[3]) // self.tile_size + 1,
             )
             for col in range(start_tile[0], end_tile[0]):
