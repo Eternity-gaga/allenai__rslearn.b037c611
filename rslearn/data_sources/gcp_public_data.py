@@ -236,9 +236,6 @@ class Sentinel2(DataSource):
             kwargs["rtree_cache_dir"] = join_upath(ds_path, d["rtree_cache_dir"])
 
         simple_optionals = ["sort_by", "use_rtree_index", "harmonize"]
-        for k in simple_optionals:
-            if k in d:
-                kwargs[k] = d[k]
 
         return Sentinel2(**kwargs)
 
