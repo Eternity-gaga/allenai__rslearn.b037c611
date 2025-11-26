@@ -98,9 +98,7 @@ class MultiTask(Task):
         """
         images = {}
         for task_name, task in self.tasks.items():
-            cur_target_dict = None
-            if target_dict:
-                cur_target_dict = target_dict[task_name]
+            cur_target_dict = target_dict[task_name]
             cur_images = task.visualize(input_dict, cur_target_dict, output[task_name])
             for label, image in cur_images.items():
                 images[f"{task_name}_{label}"] = image
@@ -111,8 +109,6 @@ class MultiTask(Task):
         metrics = []
         for task_name, task in self.tasks.items():
             cur_metrics = {}
-            for metric_name, metric in task.get_metrics().items():
-                cur_metrics[metric_name] = MetricWrapper(task_name, metric)
             metrics.append(MetricCollection(cur_metrics, prefix=f"{task_name}/"))
         return MetricCollection(metrics)
 
