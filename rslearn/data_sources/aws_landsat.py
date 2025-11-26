@@ -367,8 +367,6 @@ class LandsatOliTirs(DataSource, TileStore):
         for item, cur_geometries in zip(items, geometries):
             for band in self.bands:
                 band_names = [band]
-                if tile_store.is_raster_ready(item.name, band_names):
-                    continue
 
                 with tempfile.TemporaryDirectory() as tmp_dir:
                     fname = os.path.join(tmp_dir, f"{band}.tif")
