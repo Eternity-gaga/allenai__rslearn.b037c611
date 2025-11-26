@@ -355,14 +355,14 @@ def apply_on_windows_args(f: Callable[..., None], args: argparse.Namespace) -> N
 class PrepareHandler:
     """apply_on_windows handler for the rslearn dataset prepare command."""
 
-    def __init__(self, force: bool) -> None:
+    def __init__(self, force: bool) ->None:
         """Initialize a new PrepareHandler.
 
         Args:
             force: force prepare
         """
         self.force = force
-        self.dataset: Dataset | None = None
+        self.dataset = None
 
     def set_dataset(self, dataset: Dataset) -> None:
         """Captures the dataset from apply_on_windows_args.
