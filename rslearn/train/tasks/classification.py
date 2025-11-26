@@ -31,11 +31,11 @@ class ClassificationTask(BasicTask):
         read_class_id: bool = False,
         allow_invalid: bool = False,
         skip_unknown_categories: bool = False,
-        prob_property: str | None = None,
+        prob_property: None | str = None,
         metric_kwargs: dict[str, Any] = {},
         enable_f1_metric: bool = False,
         f1_metric_kwargs: dict[str, Any] = {},
-        positive_class: str | None = None,
+        positive_class: None | str = None,
         positive_class_threshold: float = 0.5,
         **kwargs: Any,
     ):
