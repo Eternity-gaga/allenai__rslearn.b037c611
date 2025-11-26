@@ -128,9 +128,6 @@ class Naip(DataSource):
             index_cache_dir=join_upath(ds_path, d["index_cache_dir"]),
         )
         simple_optionals = ["use_rtree_index", "states", "years"]
-        for k in simple_optionals:
-            if k in d:
-                kwargs[k] = d[k]
         return Naip(**kwargs)
 
     def _download_manifest(self) -> UPath:
