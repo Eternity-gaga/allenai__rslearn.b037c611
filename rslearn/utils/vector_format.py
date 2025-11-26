@@ -73,14 +73,6 @@ class TileVectorFormat(VectorFormat):
     def encode_vector(
         self, path: UPath, projection: Projection, features: list[Feature]
     ) -> None:
-        """Encodes vector data.
-
-        Args:
-            path: the directory to write to
-            projection: the projection of the raster data
-            features: the vector data
-        """
-        tile_data: dict = {}
         for feat in features:
             if not feat.geometry.shp.is_valid:
                 continue
@@ -120,8 +112,7 @@ class TileVectorFormat(VectorFormat):
                     if tile not in tile_data:
                         tile_data[tile] = []
                     tile_data[tile].append(cur_geojson)
-
-        path.mkdir(parents=True, exist_ok=True)
+        tile_data: dict = {}
         for (col, row), geojson_features in tile_data.items():
             fc = {
                 "type": "FeatureCollection",
@@ -132,6 +123,15 @@ class TileVectorFormat(VectorFormat):
             logger.debug("writing tile (%d, %d) to %s", col, row, cur_fname)
             with cur_fname.open("w") as f:
                 json.dump(fc, f)
+        """Encodes vector data.
+
+        Args:
+            path: the directory to write to
+            projection: the projection of the raster data
+            features: the vector data
+        """
+
+        path.mkdir(parents=True, exist_ok=True)
 
     def decode_vector(self, path: UPath, bounds: PixelBounds) -> list[Feature]:
         """Decodes vector data.
