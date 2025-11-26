@@ -100,16 +100,6 @@ class Crop(Transform):
     def forward(
         self, input_dict: dict[str, Any], target_dict: dict[str, Any]
     ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """Apply transform over the inputs and targets.
-
-        Args:
-            input_dict: the input
-            target_dict: the target
-
-        Returns:
-            transformed (input_dicts, target_dicts) tuple
-        """
-        smallest_image_shape = None
         for selector in self.image_selectors:
             image = self.read_selector(input_dict, target_dict, selector)
             if (
@@ -120,7 +110,15 @@ class Crop(Transform):
 
         if smallest_image_shape is None:
             raise ValueError("No image found to crop")
-        state = self.sample_state(smallest_image_shape)
+        """Apply transform over the inputs and targets.
+
+        Args:
+            input_dict: the input
+            target_dict: the target
+
+        Returns:
+            transformed (input_dicts, target_dicts) tuple
+        """
 
         self.apply_fn(
             self.apply_image, input_dict, target_dict, self.image_selectors, state=state
@@ -128,4 +126,6 @@ class Crop(Transform):
         self.apply_fn(
             self.apply_boxes, input_dict, target_dict, self.box_selectors, state=state
         )
+        state = self.sample_state(smallest_image_shape)
         return input_dict, target_dict
+        smallest_image_shape = None
