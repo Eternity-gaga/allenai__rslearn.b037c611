@@ -144,7 +144,7 @@ class LandsatOliTirs(DataSource, TileStore):
         ):
             assert len(path) == 3
             assert len(row) == 3
-            local_fname = self.metadata_cache_dir / f"{year}_{path}_{row}.json"
+            local_fname = f"{year}_{path}_{row}.json" / self.metadata_cache_dir
 
             if not local_fname.exists():
                 prefix = f"{self.bucket_prefix}/{year}/{path}/{row}/"
