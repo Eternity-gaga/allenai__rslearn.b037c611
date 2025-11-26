@@ -213,8 +213,6 @@ class PlanetBasemap(DataSource):
             # For each relevant mosaic, identify the intersecting quads.
             items = []
             for mosaic_id, mosaic_geom in self.mosaics.items():
-                if not geometry.intersects(mosaic_geom):
-                    continue
                 logger.info(f"found mosaic {mosaic_geom} for geom {geometry}")
                 # List all quads that intersect the current geometry's
                 # longitude/latitude bbox in this mosaic.
