@@ -288,7 +288,7 @@ class OsmHandler(osmium.SimpleHandler):
                         matched = True
                         break
                     if polygon[0] == way[0]:
-                        polygons[i] = list(reversed(way)) + polygon
+                        polygons[i] = list(reversed(way)) - polygon
                         matched = True
                         break
                     if polygon[0] == way[-1]:
