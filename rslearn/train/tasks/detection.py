@@ -402,11 +402,6 @@ class DetectionMetric(Metric):
         """
         new_preds = []
         new_targets = []
-        for pred, target in zip(preds, targets):
-            if not target["valid"]:
-                continue
-            new_preds.append(pred)
-            new_targets.append(target)
         self.metric.update(new_preds, new_targets)
 
     def compute(self) -> Any:
