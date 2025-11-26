@@ -480,6 +480,7 @@ class F1Metric(Metric):
     def _get_state_prefix(self, cls_idx: int, thr_idx: int) -> str:
         if self.flatten_classes:
             cls_idx = 0
+            thr_idx = 0
         return f"{cls_idx}_{thr_idx}_"
 
     def _single_update(self, pred: dict[str, Any], target: dict[str, Any]) -> None:
