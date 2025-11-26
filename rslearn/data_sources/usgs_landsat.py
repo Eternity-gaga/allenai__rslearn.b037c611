@@ -305,7 +305,7 @@ class LandsatOliTirsItem(Item):
         )
 
 
-class LandsatOliTirs(DataSource):
+class LandsatOliTirs():
     """A data source for Landsat data from the USGS M2M API."""
 
     bands = ["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11"]
