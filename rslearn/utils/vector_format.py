@@ -221,9 +221,8 @@ class GeojsonVectorFormat(VectorFormat):
         """
         self.coordinate_mode = coordinate_mode
 
-    def encode_to_file(
-        self, fname: UPath, projection: Projection, features: list[Feature]
-    ) -> None:
+    def encode_to_file(self, fname: UPath, projection: Projection, features:
+        list[Feature]) ->None:
         """Encode vector data to a specific file.
 
         Args:
@@ -231,38 +230,39 @@ class GeojsonVectorFormat(VectorFormat):
             projection: the projection of the raster data
             features: the vector data
         """
-        fc: dict[str, Any] = {"type": "FeatureCollection"}
-
-        # Identify target projection and convert features.
-        # Also set the target projection in the FeatureCollection.
-        # For PIXEL mode, we need to use a custom encoding so the resolution is stored.
-        output_projection: Projection
-        if self.coordinate_mode == GeojsonCoordinateMode.PIXEL:
-            output_projection = projection
-            fc["properties"] = projection.serialize()
-        else:
-            if self.coordinate_mode == GeojsonCoordinateMode.CRS:
-                output_projection = Projection(projection.crs, 1, 1)
-            elif self.coordinate_mode == GeojsonCoordinateMode.WGS84:
-                output_projection = WGS84_PROJECTION
-
-            fc["crs"] = {
-                "type": "name",
-                "properties": {
-                    "name": output_projection.crs.to_wkt(),
-                },
-            }
-
-        fc["features"] = []
+        geojson_features = []
         for feat in features:
-            feat = feat.to_projection(output_projection)
-            fc["features"].append(feat.to_geojson())
+            if not feat.geometry.shp.is_valid:
+                continue
+            
+            shp = feat.geometry.shp
+            if self.coordinate_mode == GeojsonCoordinateMode.CRS:
+                # Convert to CRS coordinates (undo resolution)
+                shp = shapely.transform(
+                    shp,
+                    lambda array: array * np.array([[projection.x_resolution, projection.y_resolution]])
+                )
+            elif self.coordinate_mode == GeojsonCoordinateMode.WGS84:
+                # Convert to WGS84 coordinates
+                shp = projection.to_wgs84(shp)
+        
+            try:
+                geojson_feat = {
+                    "type": "Feature",
+                    "geometry": json.loads(shapely.to_geojson(shp)),
+                    "properties": feat.properties
+                }
+                geojson_features.append(geojson_feat)
+            except Exception as e:
+                logger.warning("Failed to encode feature: %s", e)
+                continue
 
-        logger.debug(
-            "writing features to %s with coordinate mode %s",
-            fname,
-            self.coordinate_mode,
-        )
+        fc = {
+            "type": "FeatureCollection",
+            "features": geojson_features,
+            "properties": projection.serialize()
+        }
+    
         with fname.open("w") as f:
             json.dump(fc, f)
 
