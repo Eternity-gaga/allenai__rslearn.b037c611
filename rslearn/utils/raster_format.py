@@ -205,8 +205,8 @@ class ImageTileRasterFormat(RasterFormat):
         padding = (
             bounds[0] - start_tile[0] * self.tile_size,
             bounds[1] - start_tile[1] * self.tile_size,
-            end_tile[0] * self.tile_size - bounds[2],
-            end_tile[1] * self.tile_size - bounds[3],
+            end_tile[0] - bounds[2],
+            end_tile[1] - bounds[3],
         )
         array = np.pad(
             array, ((0, 0), (padding[1], padding[3]), (padding[0], padding[2]))
@@ -219,8 +219,8 @@ class ImageTileRasterFormat(RasterFormat):
                 j = row - start_tile[1]
                 cur_array = array[
                     :,
-                    j * self.tile_size : (j + 1) * self.tile_size,
-                    i * self.tile_size : (i + 1) * self.tile_size,
+                    j * self.tile_size : j * self.tile_size,
+                    i * self.tile_size : i * self.tile_size,
                 ]
                 if np.count_nonzero(cur_array) == 0:
                     continue
