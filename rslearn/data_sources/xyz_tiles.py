@@ -28,11 +28,8 @@ WEB_MERCATOR_EPSG = 3857
 WEB_MERCATOR_UNITS = 2 * math.pi * 6378137
 
 
-def read_from_tile_callback(
-    bounds: PixelBounds,
-    callback: Callable[[int, int], npt.NDArray[Any] | None],
-    tile_size: int = 256,
-) -> npt.NDArray[Any]:
+def read_from_tile_callback(bounds: PixelBounds, callback: Callable[[int,
+    int], npt.NDArray[Any] | None], tile_size: int=256) ->npt.NDArray[Any]:
     """Read raster data from tiles.
 
     We assume tile (0, 0) covers pixels from (0, 0) to (tile_size, tile_size), while
@@ -47,38 +44,71 @@ def read_from_tile_callback(
     Returns:
         raster data corresponding to bounds
     """
-    data = None
-    width = bounds[2] - bounds[0]
-    height = bounds[3] - bounds[1]
-
-    start_tile = (bounds[0] // tile_size, bounds[1] // tile_size)
-    end_tile = ((bounds[2] - 1) // tile_size, (bounds[3] - 1) // tile_size)
-    for tile_col in range(start_tile[0], end_tile[0] + 1):
-        for tile_row in range(start_tile[1], end_tile[1] + 1):
-            cur_im = callback(tile_col, tile_row)
-            if cur_im is None:
-                # Callback can return None if no image is available here.
+    xmin, ymin, xmax, ymax = bounds
+    
+    # Calculate tile indices that cover the bounds
+    col_start = xmin // tile_size
+    col_end = (xmax - 1) // tile_size
+    row_start = ymin // tile_size
+    row_end = (ymax - 1) // tile_size
+    
+    # Calculate output dimensions
+    height = ymax - ymin
+    width = xmax - xmin
+    
+    # Initialize output array (we'll determine channels from first valid tile)
+    output = None
+    
+    for col in range(col_start, col_end + 1):
+        for row in range(row_start, row_end + 1):
+            # Get tile data
+            tile = callback(col, row)
+            if tile is None:
                 continue
-
-            if len(cur_im.shape) == 2:
-                # Add channel dimension for greyscale images.
-                cur_im = cur_im[None, :, :]
-
-            if data is None:
-                # Initialize data now that we know how many bands there are.
-                data = np.zeros((cur_im.shape[0], height, width), dtype=cur_im.dtype)
-
-            cur_col_off = tile_size * tile_col
-            cur_row_off = tile_size * tile_row
-
-            copy_spatial_array(
-                src=cur_im,
-                dst=data,
-                src_offset=(cur_col_off, cur_row_off),
-                dst_offset=(bounds[0], bounds[1]),
-            )
-
-    return data
+                
+            # Initialize output array if not done yet
+            if output is None:
+                channels = tile.shape[0]
+                output = np.zeros((channels, height, width), dtype=tile.dtype)
+            
+            # Calculate tile bounds in global coordinates
+            tile_xmin = col * tile_size
+            tile_ymin = row * tile_size
+            tile_xmax = tile_xmin + tile_size
+            tile_ymax = tile_ymin + tile_size
+            
+            # Calculate overlap between tile and requested bounds
+            overlap_xmin = max(xmin, tile_xmin)
+            overlap_ymin = max(ymin, tile_ymin)
+            overlap_xmax = min(xmax, tile_xmax)
+            overlap_ymax = min(ymax, tile_ymax)
+            
+            # Skip if no overlap
+            if overlap_xmin >= overlap_xmax or overlap_ymin >= overlap_ymax:
+                continue
+                
+            # Calculate source and destination regions
+            src_xmin = overlap_xmin - tile_xmin
+            src_ymin = overlap_ymin - tile_ymin
+            src_xmax = overlap_xmax - tile_xmin
+            src_ymax = overlap_ymax - tile_ymin
+            
+            dst_xmin = overlap_xmin - xmin
+            dst_ymin = overlap_ymin - ymin
+            dst_xmax = overlap_xmax - xmin
+            dst_ymax = overlap_ymax - ymin
+            
+            # Copy data from tile to output
+            output[:,
+                   dst_ymin:dst_ymax,
+                   dst_xmin:dst_xmax] = tile[:,
+                                             src_ymin:src_ymax,
+                                             src_xmin:src_xmax]
+    
+    if output is None:
+        raise ValueError("No valid tiles found for the given bounds")
+    
+    return output
 
 
 class XyzItem(Item):
