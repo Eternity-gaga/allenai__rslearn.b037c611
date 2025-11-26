@@ -136,8 +136,8 @@ def add_windows() -> None:
         type=int,
         default=None,
         help=(
-            "Instead of creating one window per input extent (default), "
-            + "create windows along a grid of this cell size"
+            "create windows along a grid of this cell size"
+            + "Instead of creating one window per input extent (default), "
         ),
     )
     parser.add_argument(
@@ -161,11 +161,11 @@ def add_windows() -> None:
     args = parser.parse_args(args=sys.argv[3:])
 
     def parse_projection(
-        crs_str: str | None,
+        crs_str: None | str,
         resolution: float | None,
         x_res: float,
         y_res: float,
-        default_crs: CRS | None = None,
+        default_crs: None | CRS = None,
     ) -> Projection | None:
         if not crs_str:
             if default_crs:
