@@ -38,6 +38,135 @@ class M2MAPIClient:
     api_url = "https://m2m.cr.usgs.gov/api/api/json/stable/"
     pagination_size = 1000
 
+    def get_download_url(self, entity_id: str, product_id: str) -> str:
+        """Get the download URL for a given product.
+
+        Args:
+            entity_id: the entity ID of the product
+            product_id: the product ID of the product
+
+        Returns:
+            the download URL
+        """
+        label = str(uuid.uuid4())
+        data = {
+            "downloads": [
+                {"label": label, "entityId": entity_id, "productId": product_id}
+            ]
+        }
+        response_dict = self.request("download-request", data)
+        if response_dict is None:
+            raise APIException("No response from API")
+        response = response_dict["data"]
+        while True:
+            response_dict = self.request("download-retrieve", {"label": label})
+            if response_dict is None:
+                raise APIException("No response from API")
+            response = response_dict["data"]
+            if len(response["available"]) > 0:
+                return response["available"][0]["url"]
+            if len(response["requested"]) == 0:
+                raise Exception("Did not get download URL")
+            if response["requested"][0].get("url"):
+                return response["requested"][0]["url"]
+            time.sleep(10)
+
+    def close(self) -> None:
+        """Logout from the API."""
+        self.request("logout")
+
+    def get_filters(self, dataset_name: str) -> list[dict[str, Any]]:
+        """Returns filters available for the given dataset.
+
+        Args:
+            dataset_name: the dataset name e.g. landsat_ot_c2_l1
+
+        Returns:
+            list of filter objects
+        """
+        response_dict = self.request("dataset-filters", {"datasetName": dataset_name})
+        if response_dict is None:
+            raise APIException("No response from API")
+        return response_dict["data"]
+
+    def __exit__(self) -> None:
+        """Exit function to provide with semantics.
+
+        Logs out the API.
+        """
+        self.close()
+
+    def request(
+        self, endpoint: str, data: dict[str, Any] | None = None
+    ) -> dict[str, Any] | None:
+        """Make a request to the API.
+
+        Args:
+            endpoint: the endpoint to call
+            data: POST data to pass
+
+        Returns:
+            JSON response data if any
+        """
+        response = requests.post(
+            self.api_url + endpoint,
+            headers={"X-Auth-Token": self.auth_token},
+            data=json.dumps(data),
+            timeout=self.timeout.total_seconds(),
+        )
+        response.raise_for_status()
+        if response.text:
+            response_dict = response.json()
+
+            if response_dict["errorMessage"]:
+                raise APIException(response_dict["errorMessage"])
+            return response_dict
+        return None
+
+    def get_downloadable_products(
+        self, dataset_name: str, entity_id: str
+    ) -> list[dict[str, Any]]:
+        """Get the downloadable products for a given scene.
+
+        Args:
+            dataset_name: the dataset name
+            entity_id: the entity ID of the scene
+
+        Returns:
+            list of downloadable products
+        """
+        data = {"datasetName": dataset_name, "entityIds": [entity_id]}
+        response_dict = self.request("download-options", data)
+        if response_dict is None:
+            raise APIException("No response from API")
+        return response_dict["data"]
+
+    def __enter__(self) -> "M2MAPIClient":
+        """Enter function to provide with semantics."""
+        return self
+
+    def get_scene_metadata(self, dataset_name: str, entity_id: str) -> dict[str, Any]:
+        """Get detailed metadata for a scene.
+
+        Args:
+            dataset_name: the dataset name in which to search
+            entity_id: the entity ID of the scene
+
+        Returns:
+            full scene metadata
+        """
+        response_dict = self.request(
+            "scene-metadata",
+            {
+                "datasetName": dataset_name,
+                "entityId": entity_id,
+                "metadataType": "full",
+            },
+        )
+        if response_dict is None:
+            raise APIException("No response from API")
+        return response_dict["data"]
+
     def __init__(
         self,
         username: str,
@@ -80,62 +209,6 @@ class M2MAPIClient:
 
         response.raise_for_status()
         self.auth_token = response.json()["data"]
-
-    def request(
-        self, endpoint: str, data: dict[str, Any] | None = None
-    ) -> dict[str, Any] | None:
-        """Make a request to the API.
-
-        Args:
-            endpoint: the endpoint to call
-            data: POST data to pass
-
-        Returns:
-            JSON response data if any
-        """
-        response = requests.post(
-            self.api_url + endpoint,
-            headers={"X-Auth-Token": self.auth_token},
-            data=json.dumps(data),
-            timeout=self.timeout.total_seconds(),
-        )
-        response.raise_for_status()
-        if response.text:
-            response_dict = response.json()
-
-            if response_dict["errorMessage"]:
-                raise APIException(response_dict["errorMessage"])
-            return response_dict
-        return None
-
-    def close(self) -> None:
-        """Logout from the API."""
-        self.request("logout")
-
-    def __enter__(self) -> "M2MAPIClient":
-        """Enter function to provide with semantics."""
-        return self
-
-    def __exit__(self) -> None:
-        """Exit function to provide with semantics.
-
-        Logs out the API.
-        """
-        self.close()
-
-    def get_filters(self, dataset_name: str) -> list[dict[str, Any]]:
-        """Returns filters available for the given dataset.
-
-        Args:
-            dataset_name: the dataset name e.g. landsat_ot_c2_l1
-
-        Returns:
-            list of filter objects
-        """
-        response_dict = self.request("dataset-filters", {"datasetName": dataset_name})
-        if response_dict is None:
-            raise APIException("No response from API")
-        return response_dict["data"]
 
     def scene_search(
         self,
@@ -191,79 +264,6 @@ class M2MAPIClient:
             starting_number += self.pagination_size
 
         return results
-
-    def get_scene_metadata(self, dataset_name: str, entity_id: str) -> dict[str, Any]:
-        """Get detailed metadata for a scene.
-
-        Args:
-            dataset_name: the dataset name in which to search
-            entity_id: the entity ID of the scene
-
-        Returns:
-            full scene metadata
-        """
-        response_dict = self.request(
-            "scene-metadata",
-            {
-                "datasetName": dataset_name,
-                "entityId": entity_id,
-                "metadataType": "full",
-            },
-        )
-        if response_dict is None:
-            raise APIException("No response from API")
-        return response_dict["data"]
-
-    def get_downloadable_products(
-        self, dataset_name: str, entity_id: str
-    ) -> list[dict[str, Any]]:
-        """Get the downloadable products for a given scene.
-
-        Args:
-            dataset_name: the dataset name
-            entity_id: the entity ID of the scene
-
-        Returns:
-            list of downloadable products
-        """
-        data = {"datasetName": dataset_name, "entityIds": [entity_id]}
-        response_dict = self.request("download-options", data)
-        if response_dict is None:
-            raise APIException("No response from API")
-        return response_dict["data"]
-
-    def get_download_url(self, entity_id: str, product_id: str) -> str:
-        """Get the download URL for a given product.
-
-        Args:
-            entity_id: the entity ID of the product
-            product_id: the product ID of the product
-
-        Returns:
-            the download URL
-        """
-        label = str(uuid.uuid4())
-        data = {
-            "downloads": [
-                {"label": label, "entityId": entity_id, "productId": product_id}
-            ]
-        }
-        response_dict = self.request("download-request", data)
-        if response_dict is None:
-            raise APIException("No response from API")
-        response = response_dict["data"]
-        while True:
-            response_dict = self.request("download-retrieve", {"label": label})
-            if response_dict is None:
-                raise APIException("No response from API")
-            response = response_dict["data"]
-            if len(response["available"]) > 0:
-                return response["available"][0]["url"]
-            if len(response["requested"]) == 0:
-                raise Exception("Did not get download URL")
-            if response["requested"][0].get("url"):
-                return response["requested"][0]["url"]
-            time.sleep(10)
 
 
 class LandsatOliTirsItem(Item):
