@@ -32,13 +32,7 @@ class UNetDecoder(torch.nn.Module):
             kernel_size: kernel size to use in convolutional layers
         """
         super().__init__()
-
-        # Create convolutional and upsampling layers.
-        # We have one Sequential of conv and potentially multiple upsampling layers for
-        # each sequence in between concatenation with an input feature map.
-        layers = []
         cur_layers = []
-        cur_factor = in_channels[-1][0]
         cur_channels = in_channels[-1][1]
         cur_layers.extend(
             [
@@ -62,16 +56,6 @@ class UNetDecoder(torch.nn.Module):
             # concatenating with.
             if cur_factor in channels_by_factor:
                 layers.append(torch.nn.Sequential(*cur_layers))
-                cur_layers = [
-                    torch.nn.Conv2d(
-                        in_channels=cur_channels + channels_by_factor[cur_factor],
-                        out_channels=channels_by_factor[cur_factor],
-                        kernel_size=kernel_size,
-                        padding="same",
-                    ),
-                    torch.nn.ReLU(inplace=True),
-                ]
-                cur_channels = channels_by_factor[cur_factor]
             else:
                 cur_layers.extend(
                     [
