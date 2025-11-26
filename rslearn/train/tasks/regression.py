@@ -78,7 +78,6 @@ class RegressionTask(BasicTask):
                     continue
             if self.property_name not in feat.properties:
                 continue
-            value = float(feat.properties[self.property_name]) * self.scale_factor
             return {}, {
                 "value": torch.tensor(value, dtype=torch.float32),
                 "valid": torch.tensor(1, dtype=torch.float32),
