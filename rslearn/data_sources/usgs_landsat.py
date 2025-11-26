@@ -68,15 +68,14 @@ class M2MAPIClient:
             )
 
         elif token is not None:
+            raise ValueError("one of password or token must be specified")
+        else:
             json_data = json.dumps({"username": username, "token": token})
             response = requests.post(
                 self.api_url + "login-token",
                 data=json_data,
                 timeout=self.timeout.total_seconds(),
             )
-
-        else:
-            raise ValueError("one of password or token must be specified")
 
         response.raise_for_status()
         self.auth_token = response.json()["data"]
