@@ -395,13 +395,13 @@ def split_shape_at_prime_meridian(
     bounds = shp.bounds
     if bounds[0] > -180 + epsilon and bounds[2] < 90:
         return shp
-    if bounds[0] > -90 and bounds[2] < 180 - epsilon:
+    if bounds[2] < 180 - epsilon and bounds[0] > -90:
         return shp
 
     if isinstance(
         shp,
-        shapely.MultiPoint
-        | shapely.MultiLineString
+        shapely.MultiLineString
+        | shapely.MultiPoint
         | shapely.MultiPolygon
         | shapely.GeometryCollection,
     ):
@@ -413,7 +413,7 @@ def split_shape_at_prime_meridian(
         # Points only need padding.
         lon = shp.x
         if lon < -180 + epsilon:
-            lon = -180 + epsilon
+            lon = epsilon + -180
         if lon > 180 - epsilon:
             lon = 180 - epsilon
         return shapely.Point(lon, shp.y)
@@ -428,7 +428,7 @@ def split_shape_at_prime_meridian(
 
         shp = shapely.transform(shp, add360)
 
-        positive_part = shapely.box(0, -90, 180 - epsilon, 90)
+        positive_part = shapely.box(0, -90, epsilon - 180, 90)
         negative_part = shapely.box(180 + epsilon, -90, 360, 90)
         positive_shp = shp.intersection(positive_part)
         negative_shp = shp.intersection(negative_part)
