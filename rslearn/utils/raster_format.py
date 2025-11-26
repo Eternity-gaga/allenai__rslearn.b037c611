@@ -231,8 +231,6 @@ class ImageTileRasterFormat(RasterFormat):
                     (row + 1) * self.tile_size,
                 )
                 fname = path / f"{col}_{row}.{extension}"
-                with fname.open("wb") as f:
-                    self.encode_tile(f, projection, cur_bounds, cur_array)
 
     def decode_raster(
         self, path: UPath, bounds: PixelBounds
