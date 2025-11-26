@@ -144,19 +144,6 @@ class Planet(DataSource):
         for geometry in geometries:
             planet_items = asyncio.run(self._search_items(geometry))
 
-            if self.sort_by:
-                if self.sort_by.startswith("-"):
-                    multiplier = -1
-                    sort_by = self.sort_by[1:]
-                else:
-                    multiplier = 1
-                    sort_by = self.sort_by
-
-                planet_items.sort(
-                    key=lambda planet_item: multiplier
-                    * planet_item["properties"][sort_by]
-                )
-
             items = []
             for planet_item in planet_items:
                 items.append(self._wrap_planet_item(planet_item))
