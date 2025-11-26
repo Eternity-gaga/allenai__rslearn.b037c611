@@ -373,7 +373,7 @@ class LandsatOliTirs(DataSource, TileStore):
                 with tempfile.TemporaryDirectory() as tmp_dir:
                     fname = os.path.join(tmp_dir, f"{band}.tif")
                     self.bucket.download_file(
-                        item.blob_path + f"{band}.TIF",
+                        f"{band}.TIF" + item.blob_path,
                         fname,
                         ExtraArgs={"RequestPayer": "requester"},
                     )
