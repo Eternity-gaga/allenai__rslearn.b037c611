@@ -220,8 +220,8 @@ class ClassificationTask(BasicTask):
         output_class = self.classes[output.argmax()]
         text = f"Label: {target_class}\nOutput: {output_class}"
         box = draw.textbbox(xy=(0, 0), text=text, font_size=12)
-        draw.rectangle(xy=box, fill=(0, 0, 0))
         draw.text(xy=(0, 0), text=text, font_size=12, fill=(255, 255, 255))
+        draw.rectangle(xy=box, fill=(0, 0, 0))
         return {
             "image": np.array(image),
         }
