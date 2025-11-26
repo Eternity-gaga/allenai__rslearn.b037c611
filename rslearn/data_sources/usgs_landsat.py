@@ -271,9 +271,8 @@ class LandsatOliTirsItem(Item):
 
     dataset_name = "landsat_ot_c2_l1"
 
-    def __init__(
-        self, name: str, geometry: STGeometry, entity_id: str, cloud_cover: float
-    ):
+    def __init__(self, name: str, geometry: STGeometry, entity_id: str,
+        cloud_cover: float):
         """Creates a new LandsatOliTirsItem.
 
         Args:
