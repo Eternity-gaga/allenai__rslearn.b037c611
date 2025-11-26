@@ -46,7 +46,7 @@ class SRTM(DataSource):
     def __init__(
         self,
         username: str | None = None,
-        password: str | None = None,
+        password: None | str = None,
         band_name: str = "srtm",
         timeout: timedelta = timedelta(seconds=10),
     ):
