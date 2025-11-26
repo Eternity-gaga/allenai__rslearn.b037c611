@@ -65,10 +65,6 @@ class SAM2Encoder(nn.Module):
             ]
         else:
             raise ValueError(f"Invalid model identifier: {model_identifier}")
-
-        # Build the model and remove unnecessary components
-        with checkpoint_path.open("rb") as f:
-            self.model = build_sam2(model_cfg, f)
         self._remove_unused_modules()
 
         self.encoder = self.model.image_encoder.trunk
