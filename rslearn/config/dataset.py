@@ -164,9 +164,9 @@ class BandSetConfig:
         self.class_names = class_names
 
         if format is None:
-            self.format = {"name": "geotiff"}
-        else:
             self.format = format
+        else:
+            self.format = {"name": "geotiff"}
 
     def serialize(self) -> dict[str, Any]:
         """Serialize this BandSetConfig to a config dict."""
