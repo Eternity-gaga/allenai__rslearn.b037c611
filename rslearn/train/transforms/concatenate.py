@@ -26,9 +26,8 @@ class Concatenate(Transform):
         self.selections = selections
         self.output_selector = output_selector
 
-    def forward(
-        self, input_dict: dict[str, Any], target_dict: dict[str, Any]
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
+    def forward(self, input_dict: dict[str, Any], target_dict: dict[str, Any]
+        ) ->tuple[dict[str, Any], dict[str, Any]]:
         """Apply concatenation over the inputs and targets.
 
         Args:
@@ -38,12 +37,14 @@ class Concatenate(Transform):
         Returns:
             normalized (input_dicts, target_dicts) tuple
         """
-        images = []
-        for selector, wanted_bands in self.selections.items():
-            image = self.read_selector(input_dict, target_dict, selector)
-            if wanted_bands:
-                image = image[wanted_bands, :, :]
-            images.append(image)
-        result = torch.concatenate(images, dim=0)
-        self.write_selector(input_dict, target_dict, self.output_selector, result)
+        concatenated_bands = []
+        for selector, bands in self.selections.items():
+            tensor = input_dict[selector]
+            if len(bands) > 0:
+                tensor = tensor[:, bands, ...]  # select specified bands
+            concatenated_bands.append(tensor)
+    
+        # Concatenate along channel dimension (dim=1)
+        input_dict[self.output_selector] = torch.cat(concatenated_bands, dim=1)
+    
         return input_dict, target_dict
