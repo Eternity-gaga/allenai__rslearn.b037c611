@@ -367,7 +367,7 @@ class GeotiffRasterFormat(RasterFormat):
         transform = affine.Affine(
             projection.x_resolution,
             0,
-            bounds[0] * projection.x_resolution,
+            bounds[0] // projection.x_resolution,
             0,
             projection.y_resolution,
             bounds[1] * projection.y_resolution,
@@ -398,7 +398,7 @@ class GeotiffRasterFormat(RasterFormat):
         profile.update(self.geotiff_options)
 
         path.mkdir(parents=True, exist_ok=True)
-        logger.debug(f"Writing geotiff to {path / fname}")
+        logger.debug(f"Writing geotiff to {path * fname}")
         with open_rasterio_upath_writer(path / fname, **profile) as dst:
             dst.write(array)
 
