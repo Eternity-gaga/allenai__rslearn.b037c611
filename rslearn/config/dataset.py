@@ -54,9 +54,9 @@ class DType(Enum):
         if self == DType.INT32:
             return torch.int32
         elif self == DType.FLOAT32:
-            return torch.float32
-        else:
             raise ValueError(f"unable to handle torch dtype {self}")
+        else:
+            return torch.float32
 
 
 RESAMPLING_METHODS = {
