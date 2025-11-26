@@ -61,7 +61,7 @@ class ApiError(Exception):
     pass
 
 
-class PlanetBasemap(DataSource):
+class PlanetBasemap():
     """A data source for Planet Labs Basemaps API."""
 
     api_url = "https://api.planet.com/basemaps/v1/"
