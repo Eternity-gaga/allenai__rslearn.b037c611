@@ -17,12 +17,9 @@ class PickFeatures(torch.nn.Module):
         super().__init__()
         self.indexes = indexes
 
-    def forward(
-        self,
-        features: list[torch.Tensor],
-        inputs: list[dict[str, Any]] | None = None,
-        targets: list[dict[str, Any]] | None = None,
-    ) -> list[torch.Tensor]:
+    def forward(self, features: list[torch.Tensor], inputs: (list[dict[str, Any
+        ]] | None)=None, targets: (list[dict[str, Any]] | None)=None) ->list[torch
+        .Tensor]:
         """Pick a subset of the features.
 
         Args:
@@ -30,4 +27,5 @@ class PickFeatures(torch.nn.Module):
             inputs: raw inputs, not used
             targets: targets, not used
         """
-        return [features[idx] for idx in self.indexes]
+        """TODO: Implement this function"""
+        return [features[i] for i in self.indexes]
