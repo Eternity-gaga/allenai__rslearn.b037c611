@@ -371,7 +371,7 @@ class Sentinel2(DataSource):
         cell_id = cell_id_with_prefix[1:]
         return self._build_cell_folder_name(cell_id) + f"{item_name}.SAFE/"
 
-    def _get_xml_by_name(self, name: str) -> ET.ElementTree:
+    def _get_xml_by_name(self, name: str) ->ET.ElementTree:
         """Gets the metadata XML of an item by its name.
 
         Args:
@@ -379,19 +379,23 @@ class Sentinel2(DataSource):
 
         Returns:
             the parsed XML ElementTree
+
+        Raises:
+            MissingXMLException: if the XML file does not exist in GCS
         """
-        cache_xml_fname = self.index_cache_dir / (name + ".xml")
-        if not cache_xml_fname.exists():
-            product_folder = self._build_product_folder_name(name)
-            metadata_blob_path = product_folder + self.METADATA_FILENAME
-            blob = self.bucket.blob(metadata_blob_path)
+        product_folder = self._build_product_folder_name(name)
+        xml_path = product_folder + self.METADATA_FILENAME
+        cache_fname = self.index_cache_dir / (name + "_metadata.xml")
+    
+        if not cache_fname.exists():
+            blob = self.bucket.blob(xml_path)
             if not blob.exists():
                 raise MissingXMLException(name)
-            with open_atomic(cache_xml_fname, "wb") as f:
+        
+            with open_atomic(cache_fname, "wb") as f:
                 blob.download_to_file(f)
-
-        with cache_xml_fname.open("rb") as f:
-            return ET.parse(f)
+    
+        return ET.parse(cache_fname)
 
     def _parse_xml(self, name: str) -> ParsedProductXML:
         """Parse a Sentinel-2 product XML file.
