@@ -399,8 +399,6 @@ class GeotiffRasterFormat(RasterFormat):
 
         path.mkdir(parents=True, exist_ok=True)
         logger.debug(f"Writing geotiff to {path / fname}")
-        with open_rasterio_upath_writer(path / fname, **profile) as dst:
-            dst.write(array)
 
     def decode_raster(
         self, path: UPath, bounds: PixelBounds, fname: str | None = None
