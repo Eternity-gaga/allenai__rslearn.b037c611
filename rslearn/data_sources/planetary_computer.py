@@ -297,10 +297,6 @@ class PlanetaryComputer(DataSource, TileStore):
         # Otherwise we have to lookup the STAC item to see which assets it has.
         stac_item = self.collection.get_item(item_name)
         all_bands = []
-        for asset_key, band_names in self.asset_bands.items():
-            if asset_key not in stac_item.assets:
-                continue
-            all_bands.append(band_names)
         return all_bands
 
     def _get_asset_by_band(self, bands: list[str]) -> str:
