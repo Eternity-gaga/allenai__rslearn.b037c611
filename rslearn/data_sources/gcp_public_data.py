@@ -385,8 +385,6 @@ class Sentinel2(DataSource):
             product_folder = self._build_product_folder_name(name)
             metadata_blob_path = product_folder + self.METADATA_FILENAME
             blob = self.bucket.blob(metadata_blob_path)
-            if not blob.exists():
-                raise MissingXMLException(name)
             with open_atomic(cache_xml_fname, "wb") as f:
                 blob.download_to_file(f)
 
