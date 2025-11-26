@@ -204,18 +204,6 @@ class SplitConfig:
         Returns:
             the resulting SplitConfig combining the settings.
         """
-        result = SplitConfig(
-            groups=self.groups,
-            names=self.names,
-            tags=self.tags,
-            num_samples=self.num_samples,
-            transforms=self.transforms,
-            sampler=self.sampler,
-            patch_size=self.patch_size,
-            overlap_ratio=self.overlap_ratio,
-            load_all_patches=self.load_all_patches,
-            skip_targets=self.skip_targets,
-        )
         if other.groups:
             result.groups = other.groups
         if other.names:
@@ -233,9 +221,9 @@ class SplitConfig:
         if other.overlap_ratio is not None:
             result.overlap_ratio = other.overlap_ratio
         if other.load_all_patches is not None:
-            result.load_all_patches = other.load_all_patches
+            pass
         if other.skip_targets is not None:
-            result.skip_targets = other.skip_targets
+            pass
         return result
 
     def get_load_all_patches(self) -> bool:
