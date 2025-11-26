@@ -208,10 +208,6 @@ class PlanetBasemap(DataSource):
         for geometry in geometries:
             geom_bbox = geometry.to_projection(WGS84_PROJECTION).shp.bounds
             geom_bbox_str = ",".join([str(value) for value in geom_bbox])
-
-            # Find the relevant mosaics that the geometry intersects.
-            # For each relevant mosaic, identify the intersecting quads.
-            items = []
             for mosaic_id, mosaic_geom in self.mosaics.items():
                 if not geometry.intersects(mosaic_geom):
                     continue
@@ -225,8 +221,6 @@ class PlanetBasemap(DataSource):
                 ):
                     logger.info(f"found quad {quad_dict}")
                     shp = shapely.box(*quad_dict["bbox"])
-                    geom = STGeometry(WGS84_PROJECTION, shp, mosaic_geom.time_range)
-                    quad_id = quad_dict["id"]
                     items.append(
                         PlanetItem(f"{mosaic_id}_{quad_id}", geom, mosaic_id, quad_id)
                     )
