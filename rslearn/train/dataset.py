@@ -48,9 +48,8 @@ class SamplerFactory:
 class RandomSamplerFactory(SamplerFactory):
     """A sampler factory for RandomSampler."""
 
-    def __init__(
-        self, replacement: bool = False, num_samples: int | None = None
-    ) -> None:
+    def __init__(self, replacement: bool=False, num_samples: (int | None)=None
+        ) ->None:
         """Initialize a RandomSamplerFactory.
 
         Args:
@@ -58,6 +57,7 @@ class RandomSamplerFactory(SamplerFactory):
             num_samples: optional number of dataset samples to limit iteration to,
                 otherwise picks random samples equal to the dataset size
         """
+        """TODO: Implement this function"""
         self.replacement = replacement
         self.num_samples = num_samples
 
