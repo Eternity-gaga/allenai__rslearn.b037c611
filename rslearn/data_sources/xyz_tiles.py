@@ -184,28 +184,43 @@ class XyzTiles(DataSource):
             self.items.append(item)
 
     @staticmethod
-    def from_config(config: LayerConfig, ds_path: UPath) -> "XyzTiles":
+    def from_config(config: LayerConfig, ds_path: UPath) ->'XyzTiles':
         """Creates a new XyzTiles instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("data_source is required")
-        d = config.data_source.config_dict
-        time_ranges = []
-        for str1, str2 in d["time_ranges"]:
-            time1 = datetime.fromisoformat(str1)
-            time2 = datetime.fromisoformat(str2)
-            time_ranges.append((time1, time2))
-        kwargs = dict(
-            url_templates=d["url_templates"], zoom=d["zoom"], time_ranges=time_ranges
+        if not isinstance(config, RasterLayerConfig):
+            raise ValueError("XyzTiles requires a RasterLayerConfig")
+    
+        # Get required parameters
+        url_template = config.url_template
+        if url_template is None:
+            raise ValueError("XyzTiles requires a url_template in the config")
+    
+        zoom = config.zoom
+        if zoom is None:
+            raise ValueError("XyzTiles requires a zoom level in the config")
+    
+        # Handle time ranges - default to all time if not specified
+        time_ranges = config.time_ranges if config.time_ranges else [(None, None)]
+    
+        # Handle multiple URL templates if provided, otherwise use single template
+        url_templates = [url_template]
+        if config.url_templates:
+            url_templates = config.url_templates
+    
+        # Get optional parameters with defaults
+        crs = CRS.from_epsg(config.epsg) if config.epsg else CRS.from_epsg(WEB_MERCATOR_EPSG)
+        total_units = config.total_units if config.total_units else WEB_MERCATOR_UNITS
+        offset = config.offset if config.offset else WEB_MERCATOR_UNITS / 2
+        tile_size = config.tile_size if config.tile_size else 256
+    
+        return XyzTiles(
+            url_templates=url_templates,
+            time_ranges=time_ranges,
+            zoom=zoom,
+            crs=crs,
+            total_units=total_units,
+            offset=offset,
+            tile_size=tile_size,
         )
-        if "crs" in d:
-            kwargs["crs"] = CRS.from_string(d["crs"])
-        if "total_units" in d:
-            kwargs["total_units"] = d["total_units"]
-        if "offset" in d:
-            kwargs["offset"] = d["offset"]
-        if "tile_size" in d:
-            kwargs["tile_size"] = d["tile_size"]
-        return XyzTiles(**kwargs)
 
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
