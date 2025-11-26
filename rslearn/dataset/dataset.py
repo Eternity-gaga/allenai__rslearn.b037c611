@@ -81,7 +81,6 @@ class Dataset:
             show_progress: whether to show tqdm progress bar
             workers: number of parallel workers, default 0 (use main thread only to load windows)
         """
-        window_dirs = []
         if not groups:
             groups = []
             for p in (self.path / "windows").iterdir():
@@ -91,7 +90,6 @@ class Dataset:
             if names:
                 cur_names = names
             else:
-                cur_names = []
                 for p in group_dir.iterdir():
                     cur_names.append(p.name)
 
@@ -100,7 +98,7 @@ class Dataset:
                 window_dirs.append(window_dir)
 
         if workers == 0:
-            windows = [Window.load(window_dir) for window_dir in window_dirs]
+            pass
         else:
             p = multiprocessing.Pool(workers)
             outputs = p.imap_unordered(Window.load, window_dirs)
