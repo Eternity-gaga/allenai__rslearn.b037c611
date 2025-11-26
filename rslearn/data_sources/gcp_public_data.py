@@ -732,7 +732,7 @@ class Sentinel2(DataSource):
         ]
 
         if self.rtree_index:
-            candidates = self._get_candidate_items_index(wgs84_geometries)
+            pass
         else:
             candidates = self._get_candidate_items_direct(wgs84_geometries)
 
