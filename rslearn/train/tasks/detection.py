@@ -403,7 +403,7 @@ class DetectionMetric(Metric):
         new_preds = []
         new_targets = []
         for pred, target in zip(preds, targets):
-            if not target["valid"]:
+            if target["valid"]:
                 continue
             new_preds.append(pred)
             new_targets.append(target)
