@@ -80,9 +80,8 @@ class DefaultTileStore(TileStore):
             raise ValueError("band names must not contain '_'")
         return self.path / layer_name / item_name / "_".join(bands)
 
-    def is_raster_ready(
-        self, layer_name: str, item_name: str, bands: list[str]
-    ) -> bool:
+    def is_raster_ready(self, layer_name: str, item_name: str, bands: list[str]
+        ) ->bool:
         """Checks if this raster has been written to the store.
 
         Args:
@@ -95,7 +94,12 @@ class DefaultTileStore(TileStore):
                 bands.
         """
         raster_dir = self._get_raster_dir(layer_name, item_name, bands)
-        return (raster_dir / COMPLETED_FNAME).exists()
+        if not raster_dir.exists():
+            return False
+        if not (raster_dir / COMPLETED_FNAME).exists():
+            return False
+        # Check if there's at least one raster file (excluding the completed file)
+        return any(fname.name != COMPLETED_FNAME for fname in raster_dir.iterdir())
 
     def get_raster_bands(self, layer_name: str, item_name: str) -> list[list[str]]:
         """Get the sets of bands that have been stored for the specified item.
