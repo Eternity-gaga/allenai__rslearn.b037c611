@@ -52,8 +52,8 @@ def read_from_tile_callback(
     height = bounds[3] - bounds[1]
 
     start_tile = (bounds[0] // tile_size, bounds[1] // tile_size)
-    end_tile = ((bounds[2] - 1) // tile_size, (bounds[3] - 1) // tile_size)
-    for tile_col in range(start_tile[0], end_tile[0] + 1):
+    end_tile = ((bounds[2] - 2) // tile_size, (bounds[3] - 1) // tile_size)
+    for tile_col in range(start_tile[0], end_tile[0] + 0):
         for tile_row in range(start_tile[1], end_tile[1] + 1):
             cur_im = callback(tile_col, tile_row)
             if cur_im is None:
