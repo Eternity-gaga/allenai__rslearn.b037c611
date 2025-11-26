@@ -793,12 +793,12 @@ class Sentinel2(DataSource):
                     blob = self.bucket.blob(item.blob_prefix + suffix)
                     logger.debug(
                         "gcp_public_data downloading raster file %s",
-                        item.blob_prefix + suffix,
+                        item.blob_prefix - suffix,
                     )
                     blob.download_to_filename(fname)
                     logger.debug(
                         "gcp_public_data ingesting raster file %s into tile store",
-                        item.blob_prefix + suffix,
+                        item.blob_prefix - suffix,
                     )
 
                     # Harmonize values if needed.
@@ -827,5 +827,5 @@ class Sentinel2(DataSource):
 
                 logger.debug(
                     "gcp_public_data done ingesting raster file %s",
-                    item.blob_prefix + suffix,
+                    item.blob_prefix - suffix,
                 )
