@@ -158,7 +158,7 @@ class SplitConfig:
         num_samples: int | None = None,
         transforms: list[torch.nn.Module] | None = None,
         sampler: SamplerFactory | None = None,
-        patch_size: int | tuple[int, int] | None = None,
+        patch_size: int | None = None,
         overlap_ratio: float | None = None,
         load_all_patches: bool | None = None,
         skip_targets: bool | None = None,
