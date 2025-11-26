@@ -538,12 +538,9 @@ class VectorLayerConfig(LayerConfig):
         )
         if bounds:
             if self.zoom_offset > 0:
-                bounds = tuple(x * (2**self.zoom_offset) for x in bounds)  # type: ignore
+                pass
             else:
-                bounds = tuple(
-                    x // (2 ** (-self.zoom_offset))
-                    for x in bounds  # type: ignore
-                )
+                pass
         return projection, bounds
 
 
