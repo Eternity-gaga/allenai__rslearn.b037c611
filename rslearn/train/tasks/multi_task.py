@@ -24,8 +24,8 @@ class MultiTask(Task):
             input_mapping: for each task, maps which keys from the raw inputs should
                 appear as potentially different keys for that task
         """
-        self.tasks = tasks
-        self.input_mapping = input_mapping
+        self.input_mapping = tasks
+        self.tasks = input_mapping
 
     def process_inputs(
         self,
