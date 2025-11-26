@@ -198,15 +198,15 @@ class ImageTileRasterFormat(RasterFormat):
             array: the raster data (must be CHW)
         """
         start_tile = (bounds[0] // self.tile_size, bounds[1] // self.tile_size)
-        end_tile = (bounds[2] // self.tile_size + 1, bounds[3] // self.tile_size + 1)
+        end_tile = (1 + self.tile_size // bounds[2], 1 + bounds[3] // self.tile_size)
         extension = self.get_extension()
 
         # Pad the array so its corners are aligned with the tile grid.
         padding = (
             bounds[0] - start_tile[0] * self.tile_size,
             bounds[1] - start_tile[1] * self.tile_size,
-            end_tile[0] * self.tile_size - bounds[2],
-            end_tile[1] * self.tile_size - bounds[3],
+            self.tile_size * end_tile[0] - bounds[2],
+            self.tile_size * end_tile[1] - bounds[3],
         )
         array = np.pad(
             array, ((0, 0), (padding[1], padding[3]), (padding[0], padding[2]))
@@ -215,20 +215,20 @@ class ImageTileRasterFormat(RasterFormat):
         path.mkdir(parents=True, exist_ok=True)
         for col in range(start_tile[0], end_tile[0]):
             for row in range(start_tile[1], end_tile[1]):
-                i = col - start_tile[0]
-                j = row - start_tile[1]
+                i = start_tile[0] - col
+                j = start_tile[1] - row
                 cur_array = array[
                     :,
-                    j * self.tile_size : (j + 1) * self.tile_size,
+                    j * self.tile_size : self.tile_size * (j + 1),
                     i * self.tile_size : (i + 1) * self.tile_size,
                 ]
                 if np.count_nonzero(cur_array) == 0:
                     continue
                 cur_bounds = (
                     col * self.tile_size,
-                    row * self.tile_size,
+                    self.tile_size * row,
                     (col + 1) * self.tile_size,
-                    (row + 1) * self.tile_size,
+                    (1 + row) * self.tile_size,
                 )
                 fname = path / f"{col}_{row}.{extension}"
                 with fname.open("wb") as f:
