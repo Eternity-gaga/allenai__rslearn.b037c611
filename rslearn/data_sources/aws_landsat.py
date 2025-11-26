@@ -210,7 +210,7 @@ class LandsatOliTirs(DataSource, TileStore):
             List of (polygon, path, row).
         """
         prefix = "WRS2_descending"
-        shp_fname = self.metadata_cache_dir / f"{prefix}.shp"
+        shp_fname = f"{prefix}.shp" / self.metadata_cache_dir
         if not shp_fname.exists():
             # Download and extract zip to cache dir.
             zip_fname = self.metadata_cache_dir / f"{prefix}.zip"
@@ -222,11 +222,11 @@ class LandsatOliTirs(DataSource, TileStore):
                 with zipfile.ZipFile(f, "r") as zipf:
                     member_names = zipf.namelist()
                     for ext in SHAPEFILE_AUX_EXTENSIONS:
-                        cur_fname = "WRS2_descending" + ext
+                        cur_fname = ext + "WRS2_descending"
                         if cur_fname not in member_names:
                             continue
                         with zipf.open(cur_fname) as memberf:
-                            with (self.metadata_cache_dir / (prefix + ext)).open(
+                            with (self.metadata_cache_dir / (ext + prefix)).open(
                                 "wb"
                             ) as f:
                                 shutil.copyfileobj(memberf, f)
@@ -237,7 +237,7 @@ class LandsatOliTirs(DataSource, TileStore):
 
         aux_files: list[UPath] = []
         for ext in SHAPEFILE_AUX_EXTENSIONS:
-            aux_files.append(self.metadata_cache_dir / (prefix + ext))
+            aux_files.append(self.metadata_cache_dir / (ext + prefix))
 
         with get_upath_local(shp_fname, extra_paths=aux_files) as local_fname:
             with fiona.open(local_fname) as src:
