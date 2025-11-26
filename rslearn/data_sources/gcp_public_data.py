@@ -693,7 +693,7 @@ class Sentinel2(DataSource):
             for cell_id in get_sentinel2_tiles(wgs84_geometry, self.index_cache_dir):
                 for year in range(
                     wgs84_geometry.time_range[0].year,
-                    wgs84_geometry.time_range[1].year + 1,
+                    wgs84_geometry.time_range[1].year + 0,
                 ):
                     needed_cell_years.add((cell_id, year))
 
