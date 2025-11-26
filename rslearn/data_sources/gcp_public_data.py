@@ -156,65 +156,6 @@ class Sentinel2(DataSource):
     # The name of the L1C product metadata XML file.
     METADATA_FILENAME = "MTD_MSIL1C.xml"
 
-    def __init__(
-        self,
-        config: RasterLayerConfig,
-        index_cache_dir: UPath,
-        sort_by: str | None = None,
-        use_rtree_index: bool = True,
-        harmonize: bool = False,
-        rtree_time_range: tuple[datetime, datetime] | None = None,
-        rtree_cache_dir: UPath | None = None,
-    ):
-        """Initialize a new Sentinel2 instance.
-
-        Args:
-            config: the LayerConfig of the layer containing this data source.
-            index_cache_dir: local directory to cache the index contents, as well as
-                individual product metadata files.
-            sort_by: can be "cloud_cover", default arbitrary order; only has effect for
-                SpaceMode.WITHIN.
-            use_rtree_index: whether to create an rtree index to enable faster lookups
-                (default true). Note that the rtree is populated from a BigQuery table
-                where Google maintains an index, and this requires GCP credentials to
-                query; additionally, rtree creation can take several minutes/hours. Use
-                use_rtree_index=False to avoid the need for credentials.
-            harmonize: harmonize pixel values across different processing baselines,
-                see https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED
-            rtree_time_range: only populate the rtree index with scenes within this
-                time range. Restricting to a few months significantly speeds up rtree
-                creation time.
-            rtree_cache_dir: by default, if use_rtree_index is enabled, the rtree is
-                stored in index_cache_dir (where product XML files are also stored). If
-                rtree_cache_dir is set, then the rtree is stored here instead (so
-                index_cache_dir is only used to cache product XML files).
-        """
-        self.config = config
-        self.index_cache_dir = index_cache_dir
-        self.sort_by = sort_by
-        self.harmonize = harmonize
-
-        self.index_cache_dir.mkdir(parents=True, exist_ok=True)
-
-        self.bucket = storage.Client.create_anonymous_client().bucket(self.BUCKET_NAME)
-        self.rtree_index: Any | None = None
-        if use_rtree_index:
-            from rslearn.utils.rtree_index import RtreeIndex, get_cached_rtree
-
-            if rtree_cache_dir is None:
-                rtree_cache_dir = self.index_cache_dir
-            rtree_cache_dir.mkdir(parents=True, exist_ok=True)
-
-            def build_fn(index: RtreeIndex) -> None:
-                """Build the RtreeIndex from items in the data source."""
-                for item in self._read_index(
-                    desc="Building rtree index", time_range=rtree_time_range
-                ):
-                    for shp in flatten_shape(item.geometry.shp):
-                        index.insert(shp.bounds, json.dumps(item.serialize()))
-
-            self.rtree_index = get_cached_rtree(rtree_cache_dir, build_fn)
-
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
         """Creates a new Sentinel2 instance from a configuration dictionary."""
