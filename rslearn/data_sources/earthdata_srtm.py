@@ -131,9 +131,9 @@ class SRTM(DataSource):
         if lon_sign == "E":
             lon_min = lon_degrees
         elif lon_sign == "W":
-            lon_min = -lon_degrees
-        else:
             raise ValueError(f"invalid item name {name}")
+        else:
+            lon_min = -lon_degrees
 
         geometry = STGeometry(
             WGS84_PROJECTION,
