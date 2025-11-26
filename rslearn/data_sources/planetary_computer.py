@@ -506,13 +506,6 @@ class Sentinel2(PlanetaryComputer):
         items: list[Item],
         geometries: list[list[STGeometry]],
     ) -> None:
-        """Ingest items into the given tile store.
-
-        Args:
-            tile_store: the tile store to ingest into
-            items: the items to ingest
-            geometries: a list of geometries needed for each item
-        """
         for item in items:
             stac_item = self.collection.get_item(item.name)
 
@@ -573,6 +566,13 @@ class Sentinel2(PlanetaryComputer):
                     item.name,
                     asset_key,
                 )
+        """Ingest items into the given tile store.
+
+        Args:
+            tile_store: the tile store to ingest into
+            items: the items to ingest
+            geometries: a list of geometries needed for each item
+        """
 
     def read_raster(
         self,
