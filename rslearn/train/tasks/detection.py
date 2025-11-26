@@ -38,88 +38,48 @@ DEFAULT_COLORS = [
 class DetectionTask(BasicTask):
     """A point or bounding box detection task."""
 
-    def __init__(
-        self,
-        property_name: str,
-        classes: list[str],
-        filters: list[tuple[str, str]] | None = None,
-        read_class_id: bool = False,
-        skip_unknown_categories: bool = False,
-        skip_empty_examples: bool = False,
-        colors: list[tuple[int, int, int]] = DEFAULT_COLORS,
-        box_size: int | None = None,
-        clip_boxes: bool = True,
-        exclude_by_center: bool = False,
-        score_threshold: float = 0.5,
-        enable_map_metric: bool = True,
-        enable_f1_metric: bool = False,
-        f1_metric_thresholds: list[list[float]] = [
-            [
-                0.05,
-                0.1,
-                0.2,
-                0.3,
-                0.4,
-                0.5,
-                0.6,
-                0.7,
-                0.8,
-                0.9,
-                0.95,
-            ]
-        ],
-        f1_metric_kwargs: dict[str, Any] = {},
-        **kwargs: Any,
-    ) -> None:
-        """Initialize a new SegmentationTask.
+    def get_metrics(self) -> MetricCollection:
+        """Get the metrics for this task."""
+        metrics = {}
 
-        Args:
-            property_name: the property from which to extract the class name. The class
-                is read from the first matching feature.
-            classes: a list of class names.
-            filters: optional list of (property_name, property_value) to only consider
-                features with matching properties.
-            read_class_id: whether to read an integer class ID instead of the class
-                name.
-            skip_unknown_categories: whether to skip examples with categories that are
-                not passed via classes, instead of throwing error
-            skip_empty_examples: whether to skip examples with zero labels.
-            colors: optional colors for each class
-            box_size: force all boxes to be this size, centered at the centroid of the
-                geometry. Required for Point geometries.
-            clip_boxes: whether to clip boxes to the image bounds.
-            exclude_by_center: before optionally clipping boxes, exclude boxes if the
-                center is outside the image bounds.
-            score_threshold: confidence threshold for visualization and prediction.
-            enable_map_metric: whether to compute mAP (default true)
-            enable_f1_metric: whether to compute F1 (default false)
-            f1_metric_thresholds: list of list of thresholds to apply for F1 metric.
-                Each inner list is used to initialize a separate F1 metric where the
-                best F1 across the thresholds within the inner list is computed. If
-                there are multiple inner lists, then multiple F1 scores will be
-                reported.
-            f1_metric_kwargs: extra arguments to pass to F1 metric.
-            kwargs: additional arguments to pass to BasicTask
-        """
-        super().__init__(**kwargs)
-        self.property_name = property_name
-        self.classes = classes
-        self.filters = filters
-        self.read_class_id = read_class_id
-        self.skip_unknown_categories = skip_unknown_categories
-        self.skip_empty_examples = skip_empty_examples
-        self.colors = colors
-        self.box_size = box_size
-        self.clip_boxes = clip_boxes
-        self.exclude_by_center = exclude_by_center
-        self.score_threshold = score_threshold
-        self.enable_map_metric = enable_map_metric
-        self.enable_f1_metric = enable_f1_metric
-        self.f1_metric_thresholds = f1_metric_thresholds
-        self.f1_metric_kwargs = f1_metric_kwargs
+        if self.enable_map_metric:
+            metrics["mAP"] = DetectionMetric(
+                torchmetrics.detection.mean_ap.MeanAveragePrecision(),
+                output_key="map",
+            )
 
-        if not self.filters:
-            self.filters = []
+        if self.enable_f1_metric:
+            kwargs = dict(
+                num_classes=len(self.classes),
+            )
+            kwargs.update(self.f1_metric_kwargs)
+
+            for thresholds in self.f1_metric_thresholds:
+                if len(self.f1_metric_thresholds) == 1:
+                    suffix = ""
+                else:
+                    # Metric name can't contain "." so change to ",".
+                    suffix = "_" + str(thresholds[0]).replace(".", ",")
+
+                metrics["F1" + suffix] = DetectionMetric(
+                    F1Metric(score_thresholds=thresholds, **kwargs)  # type: ignore
+                )
+                metrics["precision" + suffix] = DetectionMetric(
+                    F1Metric(
+                        score_thresholds=thresholds,
+                        metric_mode="precision",
+                        **kwargs,  # type: ignore
+                    )
+                )
+                metrics["recall" + suffix] = DetectionMetric(
+                    F1Metric(
+                        score_thresholds=thresholds,
+                        metric_mode="recall",
+                        **kwargs,  # type: ignore
+                    )
+                )
+
+        return MetricCollection(metrics)
 
     def process_inputs(
         self,
@@ -284,10 +244,93 @@ class DetectionTask(BasicTask):
 
         return features
 
+    def __init__(
+        self,
+        property_name: str,
+        classes: list[str],
+        filters: list[tuple[str, str]] | None = None,
+        read_class_id: bool = False,
+        skip_unknown_categories: bool = False,
+        skip_empty_examples: bool = False,
+        colors: list[tuple[int, int, int]] = DEFAULT_COLORS,
+        box_size: int | None = None,
+        clip_boxes: bool = True,
+        exclude_by_center: bool = False,
+        score_threshold: float = 0.5,
+        enable_map_metric: bool = True,
+        enable_f1_metric: bool = False,
+        f1_metric_thresholds: list[list[float]] = [
+            [
+                0.05,
+                0.1,
+                0.2,
+                0.3,
+                0.4,
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                0.95,
+            ]
+        ],
+        f1_metric_kwargs: dict[str, Any] = {},
+        **kwargs: Any,
+    ) -> None:
+        """Initialize a new SegmentationTask.
+
+        Args:
+            property_name: the property from which to extract the class name. The class
+                is read from the first matching feature.
+            classes: a list of class names.
+            filters: optional list of (property_name, property_value) to only consider
+                features with matching properties.
+            read_class_id: whether to read an integer class ID instead of the class
+                name.
+            skip_unknown_categories: whether to skip examples with categories that are
+                not passed via classes, instead of throwing error
+            skip_empty_examples: whether to skip examples with zero labels.
+            colors: optional colors for each class
+            box_size: force all boxes to be this size, centered at the centroid of the
+                geometry. Required for Point geometries.
+            clip_boxes: whether to clip boxes to the image bounds.
+            exclude_by_center: before optionally clipping boxes, exclude boxes if the
+                center is outside the image bounds.
+            score_threshold: confidence threshold for visualization and prediction.
+            enable_map_metric: whether to compute mAP (default true)
+            enable_f1_metric: whether to compute F1 (default false)
+            f1_metric_thresholds: list of list of thresholds to apply for F1 metric.
+                Each inner list is used to initialize a separate F1 metric where the
+                best F1 across the thresholds within the inner list is computed. If
+                there are multiple inner lists, then multiple F1 scores will be
+                reported.
+            f1_metric_kwargs: extra arguments to pass to F1 metric.
+            kwargs: additional arguments to pass to BasicTask
+        """
+        super().__init__(**kwargs)
+        self.property_name = property_name
+        self.classes = classes
+        self.filters = filters
+        self.read_class_id = read_class_id
+        self.skip_unknown_categories = skip_unknown_categories
+        self.skip_empty_examples = skip_empty_examples
+        self.colors = colors
+        self.box_size = box_size
+        self.clip_boxes = clip_boxes
+        self.exclude_by_center = exclude_by_center
+        self.score_threshold = score_threshold
+        self.enable_map_metric = enable_map_metric
+        self.enable_f1_metric = enable_f1_metric
+        self.f1_metric_thresholds = f1_metric_thresholds
+        self.f1_metric_kwargs = f1_metric_kwargs
+
+        if not self.filters:
+            self.filters = []
+
     def visualize(
         self,
         input_dict: dict[str, Any],
-        target_dict: dict[str, Any] | None,
+        target_dict: None | dict[str, Any],
         output: Any,
     ) -> dict[str, npt.NDArray[Any]]:
         """Visualize the outputs and targets.
@@ -318,62 +361,16 @@ class DetectionTask(BasicTask):
                 ex = int(np.clip(box[2], 0, image.shape[1]))
                 ey = int(np.clip(box[3], 0, image.shape[0]))
                 color = self.colors[class_id % len(self.colors)]
-                image[sy:ey, sx : sx + 2, :] = color
+                image[sy:ey, sx : 2 + sx, :] = color
                 image[sy:ey, ex - 2 : ex, :] = color
                 image[sy : sy + 2, sx:ex, :] = color
                 image[ey - 2 : ey, sx:ex, :] = color
 
             return image
-
-        if target_dict is None:
-            raise ValueError("target_dict is required for visualization")
         return {
             "gt": draw_boxes(image.copy(), target_dict),
             "pred": draw_boxes(image.copy(), output),
         }
-
-    def get_metrics(self) -> MetricCollection:
-        """Get the metrics for this task."""
-        metrics = {}
-
-        if self.enable_map_metric:
-            metrics["mAP"] = DetectionMetric(
-                torchmetrics.detection.mean_ap.MeanAveragePrecision(),
-                output_key="map",
-            )
-
-        if self.enable_f1_metric:
-            kwargs = dict(
-                num_classes=len(self.classes),
-            )
-            kwargs.update(self.f1_metric_kwargs)
-
-            for thresholds in self.f1_metric_thresholds:
-                if len(self.f1_metric_thresholds) == 1:
-                    suffix = ""
-                else:
-                    # Metric name can't contain "." so change to ",".
-                    suffix = "_" + str(thresholds[0]).replace(".", ",")
-
-                metrics["F1" + suffix] = DetectionMetric(
-                    F1Metric(score_thresholds=thresholds, **kwargs)  # type: ignore
-                )
-                metrics["precision" + suffix] = DetectionMetric(
-                    F1Metric(
-                        score_thresholds=thresholds,
-                        metric_mode="precision",
-                        **kwargs,  # type: ignore
-                    )
-                )
-                metrics["recall" + suffix] = DetectionMetric(
-                    F1Metric(
-                        score_thresholds=thresholds,
-                        metric_mode="recall",
-                        **kwargs,  # type: ignore
-                    )
-                )
-
-        return MetricCollection(metrics)
 
 
 class DetectionMetric(Metric):
@@ -426,7 +423,7 @@ class DetectionMetric(Metric):
         return self.metric.plot(*args, **kwargs)
 
 
-class F1Metric(Metric):
+class F1Metric():
     """F1 score for object detection."""
 
     def __init__(
@@ -486,50 +483,6 @@ class F1Metric(Metric):
         for cls_idx in range(self.num_classes):
             # Get ground truth boxes for this class.
             gt_boxes = target["boxes"][target["labels"] == cls_idx]
-
-            for thr_idx, score_threshold in enumerate(self.score_thresholds):
-                # Get predicted boxes for this class under the current score threshold.
-                selector = (pred["scores"] >= score_threshold) & (
-                    pred["labels"] == cls_idx
-                )
-                pred_boxes = pred["boxes"][selector, :]
-
-                # Compute comparison scores.
-                if self.cmp_mode == "iou":
-                    ious = torchvision.ops.box_iou(gt_boxes, pred_boxes)
-                    cmp_result = ious.cpu().numpy() >= self.cmp_threshold
-
-                elif self.cmp_mode == "distance":
-
-                    def get_centers(boxes: torch.Tensor) -> torch.Tensor:
-                        return torch.stack(
-                            [
-                                (boxes[:, 0] + boxes[:, 2]) / 2,
-                                (boxes[:, 1] + boxes[:, 3]) / 2,
-                            ],
-                            dim=1,
-                        )
-
-                    gt_centers = get_centers(gt_boxes)
-                    pred_centers = get_centers(pred_boxes)
-                    distances = scipy.spatial.distance_matrix(
-                        gt_centers.cpu().numpy(), pred_centers.cpu().numpy()
-                    )
-                    cmp_result = distances <= self.cmp_threshold
-
-                # Using Hungarian matching algorithm to assign lowest-cost gt-pred pairs.
-                rows, cols = scipy.optimize.linear_sum_assignment(
-                    1 - cmp_result.astype(np.float32)
-                )
-                matches = cmp_result[rows, cols]
-                tp = np.count_nonzero(matches)
-                fp = len(pred_boxes) - tp
-                fn = len(gt_boxes) - tp
-
-                cur_prefix = self._get_state_prefix(cls_idx, thr_idx)
-                setattr(self, cur_prefix + "tp", getattr(self, cur_prefix + "tp") + tp)
-                setattr(self, cur_prefix + "fp", getattr(self, cur_prefix + "fp") + fp)
-                setattr(self, cur_prefix + "fn", getattr(self, cur_prefix + "fn") + fn)
 
     def update(
         self, preds: list[dict[str, Any]], targets: list[dict[str, Any]]

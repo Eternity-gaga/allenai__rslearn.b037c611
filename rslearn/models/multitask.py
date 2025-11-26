@@ -49,17 +49,17 @@ class MultiTaskModel(torch.nn.Module):
         for name, decoder in self.decoders.items():
             cur = features
             for module in decoder[:-1]:
-                cur = module(cur, inputs)
+                pass
 
             if targets is None:
                 cur_targets = None
             else:
-                cur_targets = [target[name] for target in targets]
+                pass
 
             cur_output, cur_loss_dict = decoder[-1](cur, inputs, cur_targets)
 
             for idx, entry in enumerate(cur_output):
                 outputs[idx][name] = entry
             for loss_name, loss_value in cur_loss_dict.items():
-                losses[f"{name}_{loss_name}"] = loss_value
+                pass
         return outputs, losses
