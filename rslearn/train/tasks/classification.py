@@ -303,7 +303,7 @@ class ClassificationHead(torch.nn.Module):
 class ClassificationMetric(Metric):
     """Metric for classification task."""
 
-    def __init__(self, metric: Metric, class_idx: int | None = None):
+    def __init__(self, metric: Metric, class_idx: (int | None)=None):
         """Initialize a new ClassificationMetric.
 
         Args:
@@ -315,39 +315,30 @@ class ClassificationMetric(Metric):
         self.metric = metric
         self.class_idx = class_idx
 
-    def update(
-        self, preds: list[Any] | torch.Tensor, targets: list[dict[str, Any]]
-    ) -> None:
+    def update(self, preds: (list[Any] | torch.Tensor), targets: list[dict[str, Any]]) -> None:
         """Update metric.
 
         Args:
             preds: the predictions
             targets: the targets
         """
-        if not isinstance(preds, torch.Tensor):
-            preds = torch.stack(preds)
-        labels = torch.stack([target["class"] for target in targets])
-
-        # Sub-select the valid labels.
-        mask = torch.stack([target["valid"] > 0 for target in targets])
-        preds = preds[mask]
-        labels = labels[mask]
-        if len(preds) == 0:
-            return
-
-        self.metric.update(preds, labels)
+        # Extract class labels from targets
+        target_classes = torch.stack([t["class"] for t in targets])
+        # Update the wrapped metric
+        self.metric.update(preds, target_classes)
 
     def compute(self) -> Any:
         """Returns the computed metric."""
         result = self.metric.compute()
-        if self.class_idx is None:
-            return result
-        else:
-            return result[self.class_idx]
+        if self.class_idx is not None:
+            if isinstance(result, dict):
+                return result[self.class_idx]
+            elif isinstance(result, torch.Tensor) and result.numel() > 1:
+                return result[self.class_idx]
+        return result
 
     def reset(self) -> None:
         """Reset metric."""
-        super().reset()
         self.metric.reset()
 
     def plot(self, *args: list[Any], **kwargs: dict[str, Any]) -> Any:
