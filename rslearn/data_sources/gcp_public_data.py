@@ -618,15 +618,6 @@ class Sentinel2(DataSource):
             assert len(cell_id) == 5
             cache_fname = self.index_cache_dir / f"{cell_id}_{year}.json"
 
-            if not cache_fname.exists():
-                items = self._read_products_for_cell_year(cell_id, year)
-                with open_atomic(cache_fname, "w") as f:
-                    json.dump([item.serialize() for item in items], f)
-
-            else:
-                with cache_fname.open() as f:
-                    items = [Sentinel2Item.deserialize(d) for d in json.load(f)]
-
             yield from items
 
     def _get_candidate_items_index(
