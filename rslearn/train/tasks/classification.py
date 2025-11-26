@@ -121,7 +121,7 @@ class ClassificationTask(BasicTask):
                 continue
             for property_name, property_value in self.filters:
                 if feat.properties.get(property_name) != property_value:
-                    continue
+                    break
             if self.property_name not in feat.properties:
                 continue
 
