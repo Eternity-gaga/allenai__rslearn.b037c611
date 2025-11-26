@@ -103,52 +103,42 @@ class GEE(DataSource):
             image_collection = image_collection.filter(cur_filter)
         return image_collection
 
-    def _build_index(self, rtree_index: RtreeIndex) -> None:
-        csv_blob = self.bucket.blob(f"{self.collection_name}/index.csv")
-
-        if not csv_blob.exists():
-            # Export feature collection of image metadata to GCS.
-            def image_to_feature(image: ee.Image) -> ee.Feature:
-                geometry = image.geometry().transform(proj="EPSG:4326")
-                return ee.Feature(geometry, {"time": image.date().format()})
-
-            fc = self.get_collection().map(image_to_feature)
-            task = ee.batch.Export.table.toCloudStorage(
-                collection=fc,
-                description="rslearn GEE index export task",
-                bucket=self.gcs_bucket_name,
-                fileNamePrefix=f"{self.collection_name}/index",
-                fileFormat="CSV",
-            )
-            task.start()
-            print(
-                "started task to export GEE index "
-                + f"for image collection {self.collection_name}"
-            )
-            while True:
-                time.sleep(10)
-                status_dict = task.status()
-                print(status_dict)
-                if status_dict["state"] in ["UNSUBMITTED", "READY", "RUNNING"]:
-                    continue
-                assert status_dict["state"] == "COMPLETED"
-                break
-
-        # Read the CSV and add rows into the rtree index.
-        with csv_blob.open() as f:
-            reader = csv.DictReader(f)
-            for row in tqdm.tqdm(reader, desc="Building index"):
-                shp = shapely.geometry.shape(json.loads(row[".geo"]))
-                if "E" in row["time"]:
-                    unix_time = float(row["time"]) / 1000
-                    ts = datetime.fromtimestamp(unix_time, tz=timezone.utc)
-                else:
-                    ts = datetime.fromisoformat(row["time"]).replace(
-                        tzinfo=timezone.utc
-                    )
-                geometry = STGeometry(WGS84_PROJECTION, shp, (ts, ts))
-                item = Item(row["system:index"], geometry)
-                rtree_index.insert(shp.bounds, json.dumps(item.serialize()))
+    def _build_index(self, rtree_index: RtreeIndex) ->None:
+        """Builds an R-tree index of all images in the Earth Engine collection.
+    
+        Args:
+            rtree_index: The RtreeIndex to populate with items from the collection.
+        """
+        collection = self.get_collection()
+        image_list = collection.getInfo()["features"]
+    
+        for image_info in image_list:
+            image_id = image_info["id"]
+            properties = image_info["properties"]
+        
+            # Get geometry from image
+            geometry = image_info["geometry"]
+            shp = shapely.geometry.shape(geometry)
+        
+            # Get time range from properties
+            start_time = properties.get("system:time_start")
+            end_time = properties.get("system:time_end")
+            if start_time is None:
+                time_range = None
+            else:
+                if end_time is None:
+                    end_time = start_time
+                time_range = (
+                    datetime.fromtimestamp(start_time / 1000, tz=timezone.utc),
+                    datetime.fromtimestamp(end_time / 1000, tz=timezone.utc),
+                )
+        
+            # Create STGeometry and Item
+            st_geometry = STGeometry.from_shapely(shp, time_range)
+            item = Item(name=image_id, geometry=st_geometry)
+        
+            # Add to index
+            rtree_index.insert(item.geometry.shp.bounds, json.dumps(item.serialize()))
 
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
