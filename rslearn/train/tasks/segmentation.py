@@ -35,79 +35,6 @@ DEFAULT_COLORS = [
 class SegmentationTask(BasicTask):
     """A segmentation (per-pixel classification) task."""
 
-    def __init__(
-        self,
-        num_classes: int,
-        colors: list[tuple[int, int, int]] = DEFAULT_COLORS,
-        zero_is_invalid: bool = False,
-        metric_kwargs: dict[str, Any] = {},
-        **kwargs: Any,
-    ) -> None:
-        """Initialize a new SegmentationTask.
-
-        Args:
-            num_classes: the number of classes to predict
-            colors: optional colors for each class
-            zero_is_invalid: whether pixels labeled class 0 should be marked invalid
-            metric_kwargs: additional arguments to pass to underlying metric, see
-                torchmetrics.classification.MulticlassAccuracy.
-            kwargs: additional arguments to pass to BasicTask
-        """
-        super().__init__(**kwargs)
-        self.num_classes = num_classes
-        self.colors = colors
-        self.zero_is_invalid = zero_is_invalid
-        self.metric_kwargs = metric_kwargs
-
-    def process_inputs(
-        self,
-        raw_inputs: dict[str, torch.Tensor],
-        metadata: dict[str, Any],
-        load_targets: bool = True,
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """Processes the data into targets.
-
-        Args:
-            raw_inputs: raster or vector data to process
-            metadata: metadata about the patch being read
-            load_targets: whether to load the targets or only inputs
-
-        Returns:
-            tuple (input_dict, target_dict) containing the processed inputs and targets
-                that are compatible with both metrics and loss functions
-        """
-        if not load_targets:
-            return {}, {}
-
-        # TODO: List[Feature] is currently not supported
-        assert raw_inputs["targets"].shape[0] == 1
-        labels = raw_inputs["targets"][0, :, :].long()
-
-        if self.zero_is_invalid:
-            valid = (labels > 0).float()
-        else:
-            valid = torch.ones(labels.shape, dtype=torch.float32)
-
-        return {}, {
-            "classes": labels,
-            "valid": valid,
-        }
-
-    def process_output(
-        self, raw_output: Any, metadata: dict[str, Any]
-    ) -> npt.NDArray[Any] | list[Feature]:
-        """Processes an output into raster or vector data.
-
-        Args:
-            raw_output: the output from prediction head.
-            metadata: metadata about the patch being read
-
-        Returns:
-            either raster or vector data.
-        """
-        classes = raw_output.cpu().numpy().argmax(axis=0).astype(np.uint8)
-        return classes[None, :, :]
-
     def visualize(
         self,
         input_dict: dict[str, Any],
@@ -144,6 +71,40 @@ class SegmentationTask(BasicTask):
             "pred": pred_vis,
         }
 
+    def process_inputs(
+        self,
+        raw_inputs: dict[str, torch.Tensor],
+        metadata: dict[str, Any],
+        load_targets: bool = True,
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        """Processes the data into targets.
+
+        Args:
+            raw_inputs: raster or vector data to process
+            metadata: metadata about the patch being read
+            load_targets: whether to load the targets or only inputs
+
+        Returns:
+            tuple (input_dict, target_dict) containing the processed inputs and targets
+                that are compatible with both metrics and loss functions
+        """
+        if not load_targets:
+            return {}, {}
+
+        # TODO: List[Feature] is currently not supported
+        assert raw_inputs["targets"].shape[0] == 1
+        labels = raw_inputs["targets"][0, :, :].long()
+
+        if self.zero_is_invalid:
+            valid = (labels > 0).float()
+        else:
+            valid = torch.ones(labels.shape, dtype=torch.float32)
+
+        return {}, {
+            "classes": labels,
+            "valid": valid,
+        }
+
     def get_metrics(self) -> MetricCollection:
         """Get the metrics for this task."""
         metrics = {}
@@ -153,6 +114,45 @@ class SegmentationTask(BasicTask):
             torchmetrics.classification.MulticlassAccuracy(**metric_kwargs)
         )
         return MetricCollection(metrics)
+
+    def __init__(
+        self,
+        num_classes: int,
+        colors: list[tuple[int, int, int]] = DEFAULT_COLORS,
+        zero_is_invalid: bool = False,
+        metric_kwargs: dict[str, Any] = {},
+        **kwargs: Any,
+    ) -> None:
+        """Initialize a new SegmentationTask.
+
+        Args:
+            num_classes: the number of classes to predict
+            colors: optional colors for each class
+            zero_is_invalid: whether pixels labeled class 0 should be marked invalid
+            metric_kwargs: additional arguments to pass to underlying metric, see
+                torchmetrics.classification.MulticlassAccuracy.
+            kwargs: additional arguments to pass to BasicTask
+        """
+        super().__init__(**kwargs)
+        self.num_classes = num_classes
+        self.colors = colors
+        self.zero_is_invalid = zero_is_invalid
+        self.metric_kwargs = metric_kwargs
+
+    def process_output(
+        self, raw_output: Any, metadata: dict[str, Any]
+    ) -> npt.NDArray[Any] | list[Feature]:
+        """Processes an output into raster or vector data.
+
+        Args:
+            raw_output: the output from prediction head.
+            metadata: metadata about the patch being read
+
+        Returns:
+            either raster or vector data.
+        """
+        classes = raw_output.cpu().numpy().argmax(axis=0).astype(np.uint8)
+        return classes[None, :, :]
 
 
 class SegmentationHead(torch.nn.Module):
