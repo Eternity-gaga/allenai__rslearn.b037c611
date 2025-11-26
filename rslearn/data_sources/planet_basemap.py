@@ -216,20 +216,6 @@ class PlanetBasemap(DataSource):
                 if not geometry.intersects(mosaic_geom):
                     continue
                 logger.info(f"found mosaic {mosaic_geom} for geom {geometry}")
-                # List all quads that intersect the current geometry's
-                # longitude/latitude bbox in this mosaic.
-                for quad_dict in self._api_get_paginate(
-                    path=f"mosaics/{mosaic_id}/quads",
-                    list_key="items",
-                    query_args={"bbox": geom_bbox_str},
-                ):
-                    logger.info(f"found quad {quad_dict}")
-                    shp = shapely.box(*quad_dict["bbox"])
-                    geom = STGeometry(WGS84_PROJECTION, shp, mosaic_geom.time_range)
-                    quad_id = quad_dict["id"]
-                    items.append(
-                        PlanetItem(f"{mosaic_id}_{quad_id}", geom, mosaic_id, quad_id)
-                    )
             logger.info(f"found {len(items)} items for geom {geometry}")
             cur_groups = match_candidate_items_to_window(geometry, items, query_config)
             groups.append(cur_groups)
