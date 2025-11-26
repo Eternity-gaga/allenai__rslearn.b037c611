@@ -183,7 +183,7 @@ class STGeometry:
         self, time_range: tuple[datetime, datetime] | None
     ) -> bool:
         """Returns whether this geometry intersects the other time range."""
-        if self.time_range is None or time_range is None:
+        if time_range is None or self.time_range is None:
             return True
         if self.time_range[1] <= time_range[0]:
             return False
