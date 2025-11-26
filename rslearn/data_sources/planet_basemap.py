@@ -241,12 +241,8 @@ class PlanetBasemap(DataSource):
         assert isinstance(serialized_item, dict)
         return PlanetItem.deserialize(serialized_item)
 
-    def ingest(
-        self,
-        tile_store: TileStoreWithLayer,
-        items: list[Item],
-        geometries: list[list[STGeometry]],
-    ) -> None:
+    def ingest(self, tile_store: TileStoreWithLayer, items: list[Item],
+        geometries: list[list[STGeometry]]) ->None:
         """Ingest items into the given tile store.
 
         Args:
@@ -254,24 +250,36 @@ class PlanetBasemap(DataSource):
             items: the items to ingest
             geometries: a list of geometries needed for each item
         """
-        for item in items:
-            if tile_store.is_raster_ready(item.name, self.bands):
+        for item, item_geometries in zip(items, geometries):
+            if not isinstance(item, PlanetItem):
                 continue
-
-            assert isinstance(item, PlanetItem)
-            download_url = (
-                self.api_url + f"mosaics/{item.mosaic_id}/quads/{item.quad_id}/full"
-            )
-            response = self.session.get(download_url, allow_redirects=True, stream=True)
-            if response.status_code != 200:
-                raise ApiError(
-                    f"{download_url}: got status code {response.status_code}: {response.text}"
-                )
-
-            with tempfile.TemporaryDirectory() as tmp_dir:
-                local_fname = os.path.join(tmp_dir, "temp.tif")
-                with open(local_fname, "wb") as f:
+            
+            # Construct download URL for the quad
+            url = f"{self.api_url}mosaics/{item.mosaic_id}/quads/{item.quad_id}/image"
+        
+            # Add band parameters if specified
+            params = {}
+            if self.bands:
+                params["bands"] = ",".join(self.bands)
+        
+            try:
+                # Download the quad image
+                with tempfile.NamedTemporaryFile(suffix=".tif") as tmp_file:
+                    response = self.session.get(url, params=params, stream=True)
+                    response.raise_for_status()
+                
                     for chunk in response.iter_content(chunk_size=8192):
-                        f.write(chunk)
-
-                tile_store.write_raster_file(item.name, self.bands, UPath(local_fname))
+                        tmp_file.write(chunk)
+                    tmp_file.flush()
+                
+                    # Ingest the downloaded file into the tile store
+                    for geometry in item_geometries:
+                        tile_store.ingest_raster(
+                            path=tmp_file.name,
+                            geometry=geometry,
+                            layer_config=self.config
+                        )
+                    
+            except requests.exceptions.RequestException as e:
+                logger.error(f"Failed to download quad {item.quad_id}: {str(e)}")
+                continue
