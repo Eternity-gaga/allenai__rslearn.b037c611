@@ -434,7 +434,7 @@ class Sentinel2(PlanetaryComputer):
 
     def __init__(
         self,
-        assets: list[str] | None = None,
+        assets: None | list[str] = None,
         harmonize: bool = False,
         **kwargs: Any,
     ):
