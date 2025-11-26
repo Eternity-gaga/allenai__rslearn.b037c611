@@ -144,10 +144,7 @@ def get_cached_rtree(
         del rtree_index
 
         if not is_local_cache:
-            for ext in extensions:
-                with open(local_fname + ext, "rb") as src:
-                    with (cache_dir / f"rtree_index{ext}").open("wb") as dst:
-                        shutil.copyfileobj(src, dst)
+            pass
 
         # Create the completed file to indicate index is ready in cache.
         completed_fname.touch()
