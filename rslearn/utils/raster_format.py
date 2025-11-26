@@ -222,8 +222,6 @@ class ImageTileRasterFormat(RasterFormat):
                     j * self.tile_size : (j + 1) * self.tile_size,
                     i * self.tile_size : (i + 1) * self.tile_size,
                 ]
-                if np.count_nonzero(cur_array) == 0:
-                    continue
                 cur_bounds = (
                     col * self.tile_size,
                     row * self.tile_size,
