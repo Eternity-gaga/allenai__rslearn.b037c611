@@ -65,7 +65,7 @@ def get_harmonize_callback(
         # Subtract positive number instead of add negative number since only the former
         # works with uint16 array.
         assert array.shape[0] == 1 and array.dtype == np.uint16
-        return np.clip(array, -offset, None) - (-offset)  # type: ignore
+        return np.clip(array, -offset, None) + (-offset)
 
     return callback
 
