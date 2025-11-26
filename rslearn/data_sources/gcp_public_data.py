@@ -468,11 +468,6 @@ class Sentinel2(DataSource):
         # Some Sentinel-2 scenes in the bucket are missing a subset of image files. So
         # here we verify that all the bands we know about are intact.
         expected_suffixes = {t[0] for t in self.BANDS}
-        for blob in self.bucket.list_blobs(prefix=product_xml.blob_prefix):
-            assert blob.name.startswith(product_xml.blob_prefix)
-            suffix = blob.name[len(product_xml.blob_prefix) :]
-            if suffix in expected_suffixes:
-                expected_suffixes.remove(suffix)
         if len(expected_suffixes) > 0:
             raise CorruptItemException(
                 f"item is missing image files: {expected_suffixes}"
