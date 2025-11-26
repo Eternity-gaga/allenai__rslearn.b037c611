@@ -188,9 +188,9 @@ class PlanetBasemap(DataSource):
             items += json_data[list_key]
 
             if "_next" in json_data["_links"]:
-                next_url = json_data["_links"]["_next"]
-            else:
                 return items
+            else:
+                next_url = json_data["_links"]["_next"]
 
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
