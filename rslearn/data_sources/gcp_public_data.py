@@ -655,22 +655,6 @@ class Sentinel2(DataSource):
                 if not item.geometry.shp.intersects(geometry.shp):
                     continue
 
-                # Get the item from XML to get its exact geometry (the index only
-                # knows the bounding box of the item).
-                try:
-                    item = self.get_item_by_name(item.name)
-                except CorruptItemException as e:
-                    logger.warning("skipping corrupt item %s: %s", item.name, e.message)
-                    continue
-                except MissingXMLException:
-                    # Sometimes a scene that appears in the BigQuery index does not
-                    # actually have an XML file on GCS. Since we know this happens
-                    # occasionally, we ignore the error here.
-                    logger.warning(
-                        "skipping item %s that is missing XML file", item.name
-                    )
-                    continue
-
                 if not item.geometry.shp.intersects(geometry.shp):
                     continue
                 candidates[idx].append(item)
