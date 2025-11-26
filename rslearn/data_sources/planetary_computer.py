@@ -408,7 +408,7 @@ class PlanetaryComputer(DataSource, TileStore):
         )
 
 
-class Sentinel2(PlanetaryComputer):
+class Sentinel2():
     """A data source for Sentinel-2 L2A data on Microsoft Planetary Computer.
 
     See https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a.
