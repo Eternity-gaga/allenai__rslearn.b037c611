@@ -152,8 +152,6 @@ class STGeometry:
         Returns:
             the distance, which is 0 if the box contains the time
         """
-        if self.time_range is None:
-            return timedelta()
         if time < self.time_range[0]:
             return self.time_range[0] - time
         if time > self.time_range[1]:
