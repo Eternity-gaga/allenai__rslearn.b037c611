@@ -29,6 +29,145 @@ class Planet(DataSource):
     The API key should be set via environment variable (PL_API_KEY).
     """
 
+    async def _get_item_by_name(self, name: str) -> dict[str, Any]:
+        async with planet.Session() as session:
+            client = session.client("data")
+            filter = planet.data_filter.string_in_filter("id", [name])
+            results = [
+                item
+                async for item in client.search(
+                    [self.item_type_id], search_filter=filter
+                )
+            ]
+            assert len(results) == 1
+            return results[0]
+
+    def get_items(
+        self, geometries: list[STGeometry], query_config: QueryConfig
+    ) -> list[list[list[Item]]]:
+        """Get a list of items in the data source intersecting the given geometries.
+
+        Args:
+            geometries: the spatiotemporal geometries
+            query_config: the query configuration
+
+        Returns:
+            List of groups of items that should be retrieved for each geometry.
+        """
+        groups = []
+        for geometry in geometries:
+            planet_items = asyncio.run(self._search_items(geometry))
+
+            if self.sort_by:
+                if self.sort_by.startswith("-"):
+                    multiplier = -1
+                    sort_by = self.sort_by[1:]
+                else:
+                    multiplier = 1
+                    sort_by = self.sort_by
+
+                planet_items.sort(
+                    key=lambda planet_item: multiplier
+                    * planet_item["properties"][sort_by]
+                )
+
+            items = []
+            for planet_item in planet_items:
+                items.append(self._wrap_planet_item(planet_item))
+
+            cur_groups = match_candidate_items_to_window(geometry, items, query_config)
+            groups.append(cur_groups)
+
+        return groups
+
+    async def _download_asset(self, item: Item, tmp_dir: pathlib.Path) -> UPath:
+        """Activate asset and download it.
+
+        Args:
+            item: the item to download.
+            tmp_dir: temporary directory to download the asset to in case cache_dir is
+                either not set or remote.
+
+        Returns:
+            the path where the asset is downloaded.
+        """
+        async with planet.Session() as session:
+            client = session.client("data")
+            assets = await client.list_item_assets(self.item_type_id, item.name)
+            asset = assets[self.asset_type_id]
+            await client.activate_asset(asset)
+            # Wait up to two hours for asset to be ready.
+            await client.wait_asset(asset, max_attempts=1600, delay=5)
+
+            # Need to refresh the asset so it has location attribute.
+            asset = await client.get_asset(
+                self.item_type_id, item.name, self.asset_type_id
+            )
+
+            if self.cache_dir is None:
+                output_path = await client.download_asset(asset, directory=tmp_dir)
+                return UPath(output_path)
+
+            elif isinstance(self.cache_dir.fs, LocalFileSystem):
+                output_path = await client.download_asset(
+                    asset, directory=self.cache_dir.path
+                )
+                return UPath(output_path)
+
+            else:
+                output_path = await client.download_asset(asset, directory=tmp_dir)
+                wanted_path = self.cache_dir / output_path.name
+                with open(output_path, "rb") as src:
+                    with wanted_path.open("wb") as dst:
+                        shutil.copyfileobj(src, dst)
+                return wanted_path
+
+    def _wrap_planet_item(self, planet_item: dict[str, Any]) -> Item:
+        """Convert a decoded Planet API item into an Item object."""
+        shp = shapely.geometry.shape(planet_item["geometry"])
+        ts = datetime.fromisoformat(planet_item["properties"]["acquired"])
+        item_geom = STGeometry(WGS84_PROJECTION, shp, (ts, ts))
+        return Item(planet_item["id"], item_geom)
+
+    async def _search_items(self, geometry: STGeometry) -> list[dict[str, Any]]:
+        wgs84_geometry = geometry.to_projection(WGS84_PROJECTION)
+        geojson_data = json.loads(shapely.to_geojson(wgs84_geometry.shp))
+
+        async with planet.Session() as session:
+            client = session.client("data")
+            gte = geometry.time_range[0] if geometry.time_range is not None else None
+            lte = geometry.time_range[1] if geometry.time_range is not None else None
+            filter_list = [
+                planet.data_filter.date_range_filter("acquired", gte=gte, lte=lte),
+                planet.data_filter.geometry_filter(geojson_data),
+                planet.data_filter.asset_filter([self.asset_type_id]),
+            ]
+            if self.use_permission_filter:
+                filter_list.append(planet.data_filter.permission_filter())
+            for name, kwargs in self.range_filters.items():
+                range_filter = planet.data_filter.range_filter(name, **kwargs)
+                filter_list.append(range_filter)
+            combined_filter = planet.data_filter.and_filter(filter_list)
+
+            return [
+                item
+                async for item in client.search(
+                    [self.item_type_id], search_filter=combined_filter
+                )
+            ]
+
+    def get_item_by_name(self, name: str) -> Item:
+        """Gets an item by name.
+
+        Args:
+            name: the item name.
+
+        Returns:
+            the item
+        """
+        planet_item = asyncio.run(self._get_item_by_name(name))
+        return self._wrap_planet_item(planet_item)
+
     def __init__(
         self,
         config: RasterLayerConfig,
@@ -94,150 +233,6 @@ class Planet(DataSource):
             kwargs["cache_dir"] = join_upath(ds_path, d["cache_dir"])
         return Planet(**kwargs)
 
-    async def _search_items(self, geometry: STGeometry) -> list[dict[str, Any]]:
-        wgs84_geometry = geometry.to_projection(WGS84_PROJECTION)
-        geojson_data = json.loads(shapely.to_geojson(wgs84_geometry.shp))
-
-        async with planet.Session() as session:
-            client = session.client("data")
-            gte = geometry.time_range[0] if geometry.time_range is not None else None
-            lte = geometry.time_range[1] if geometry.time_range is not None else None
-            filter_list = [
-                planet.data_filter.date_range_filter("acquired", gte=gte, lte=lte),
-                planet.data_filter.geometry_filter(geojson_data),
-                planet.data_filter.asset_filter([self.asset_type_id]),
-            ]
-            if self.use_permission_filter:
-                filter_list.append(planet.data_filter.permission_filter())
-            for name, kwargs in self.range_filters.items():
-                range_filter = planet.data_filter.range_filter(name, **kwargs)
-                filter_list.append(range_filter)
-            combined_filter = planet.data_filter.and_filter(filter_list)
-
-            return [
-                item
-                async for item in client.search(
-                    [self.item_type_id], search_filter=combined_filter
-                )
-            ]
-
-    def _wrap_planet_item(self, planet_item: dict[str, Any]) -> Item:
-        """Convert a decoded Planet API item into an Item object."""
-        shp = shapely.geometry.shape(planet_item["geometry"])
-        ts = datetime.fromisoformat(planet_item["properties"]["acquired"])
-        item_geom = STGeometry(WGS84_PROJECTION, shp, (ts, ts))
-        return Item(planet_item["id"], item_geom)
-
-    def get_items(
-        self, geometries: list[STGeometry], query_config: QueryConfig
-    ) -> list[list[list[Item]]]:
-        """Get a list of items in the data source intersecting the given geometries.
-
-        Args:
-            geometries: the spatiotemporal geometries
-            query_config: the query configuration
-
-        Returns:
-            List of groups of items that should be retrieved for each geometry.
-        """
-        groups = []
-        for geometry in geometries:
-            planet_items = asyncio.run(self._search_items(geometry))
-
-            if self.sort_by:
-                if self.sort_by.startswith("-"):
-                    multiplier = -1
-                    sort_by = self.sort_by[1:]
-                else:
-                    multiplier = 1
-                    sort_by = self.sort_by
-
-                planet_items.sort(
-                    key=lambda planet_item: multiplier
-                    * planet_item["properties"][sort_by]
-                )
-
-            items = []
-            for planet_item in planet_items:
-                items.append(self._wrap_planet_item(planet_item))
-
-            cur_groups = match_candidate_items_to_window(geometry, items, query_config)
-            groups.append(cur_groups)
-
-        return groups
-
-    async def _get_item_by_name(self, name: str) -> dict[str, Any]:
-        async with planet.Session() as session:
-            client = session.client("data")
-            filter = planet.data_filter.string_in_filter("id", [name])
-            results = [
-                item
-                async for item in client.search(
-                    [self.item_type_id], search_filter=filter
-                )
-            ]
-            assert len(results) == 1
-            return results[0]
-
-    def get_item_by_name(self, name: str) -> Item:
-        """Gets an item by name.
-
-        Args:
-            name: the item name.
-
-        Returns:
-            the item
-        """
-        planet_item = asyncio.run(self._get_item_by_name(name))
-        return self._wrap_planet_item(planet_item)
-
-    def deserialize_item(self, serialized_item: Any) -> Item:
-        """Deserializes an item from JSON-decoded data."""
-        assert isinstance(serialized_item, dict)
-        return Item.deserialize(serialized_item)
-
-    async def _download_asset(self, item: Item, tmp_dir: pathlib.Path) -> UPath:
-        """Activate asset and download it.
-
-        Args:
-            item: the item to download.
-            tmp_dir: temporary directory to download the asset to in case cache_dir is
-                either not set or remote.
-
-        Returns:
-            the path where the asset is downloaded.
-        """
-        async with planet.Session() as session:
-            client = session.client("data")
-            assets = await client.list_item_assets(self.item_type_id, item.name)
-            asset = assets[self.asset_type_id]
-            await client.activate_asset(asset)
-            # Wait up to two hours for asset to be ready.
-            await client.wait_asset(asset, max_attempts=1600, delay=5)
-
-            # Need to refresh the asset so it has location attribute.
-            asset = await client.get_asset(
-                self.item_type_id, item.name, self.asset_type_id
-            )
-
-            if self.cache_dir is None:
-                output_path = await client.download_asset(asset, directory=tmp_dir)
-                return UPath(output_path)
-
-            elif isinstance(self.cache_dir.fs, LocalFileSystem):
-                output_path = await client.download_asset(
-                    asset, directory=self.cache_dir.path
-                )
-                return UPath(output_path)
-
-            else:
-                output_path = await client.download_asset(asset, directory=tmp_dir)
-                wanted_path = self.cache_dir / output_path.name
-                with open(output_path, "rb") as src:
-                    with wanted_path.open("wb") as dst:
-                        shutil.copyfileobj(src, dst)
-                return wanted_path
-
     def ingest(
         self,
         tile_store: TileStoreWithLayer,
@@ -258,3 +253,8 @@ class Planet(DataSource):
             with tempfile.TemporaryDirectory() as tmp_dir:
                 asset_path = asyncio.run(self._download_asset(item, Path(tmp_dir)))
                 tile_store.write_raster_file(item.name, self.bands, asset_path)
+
+    def deserialize_item(self, serialized_item: Any) -> Item:
+        """Deserializes an item from JSON-decoded data."""
+        assert isinstance(serialized_item, dict)
+        return Item.deserialize(serialized_item)
