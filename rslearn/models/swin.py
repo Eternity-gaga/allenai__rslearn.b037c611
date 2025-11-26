@@ -21,14 +21,9 @@ class Swin(torch.nn.Module):
     combination with other decoder modules.
     """
 
-    def __init__(
-        self,
-        arch: str = "swin_v2_b",
-        pretrained: bool = False,
-        input_channels: int = 3,
-        output_layers: list[int] | None = None,
-        num_outputs: int = 1000,
-    ) -> None:
+    def __init__(self, arch: str='swin_v2_b', pretrained: bool=False,
+        input_channels: int=3, output_layers: (list[int] | None)=None,
+        num_outputs: int=1000) ->None:
         """Instantiate a new Swin instance.
 
         Args:
@@ -43,51 +38,57 @@ class Swin(torch.nn.Module):
         super().__init__()
         self.arch = arch
         self.output_layers = output_layers
-
-        kwargs = {}
-
-        if arch == "swin_t":
-            if pretrained:
-                kwargs["weights"] = Swin_T_Weights.IMAGENET1K_V1
-            self.model = torchvision.models.swin_t(**kwargs)
-        elif arch == "swin_s":
-            if pretrained:
-                kwargs["weights"] = Swin_S_Weights.IMAGENET1K_V1
-            self.model = torchvision.models.swin_s(**kwargs)
-        elif arch == "swin_b":
-            if pretrained:
-                kwargs["weights"] = Swin_B_Weights.IMAGENET1K_V1
-            self.model = torchvision.models.swin_b(**kwargs)
-        elif arch == "swin_v2_t":
-            if pretrained:
-                kwargs["weights"] = Swin_V2_T_Weights.IMAGENET1K_V1
-            self.model = torchvision.models.swin_v2_t(**kwargs)
-        elif arch == "swin_v2_s":
-            if pretrained:
-                kwargs["weights"] = Swin_V2_S_Weights.IMAGENET1K_V1
-            self.model = torchvision.models.swin_v2_s(**kwargs)
-        elif arch == "swin_v2_b":
-            if pretrained:
-                kwargs["weights"] = Swin_V2_B_Weights.IMAGENET1K_V1
-            self.model = torchvision.models.swin_v2_b(**kwargs)
+        self.num_outputs = num_outputs
+    
+        # Determine which model and weights to use
+        weights = None
+        if pretrained:
+            if arch == 'swin_t':
+                weights = Swin_T_Weights.IMAGENET1K_V1
+            elif arch == 'swin_s':
+                weights = Swin_S_Weights.IMAGENET1K_V1
+            elif arch == 'swin_b':
+                weights = Swin_B_Weights.IMAGENET1K_V1
+            elif arch == 'swin_v2_t':
+                weights = Swin_V2_T_Weights.IMAGENET1K_V1
+            elif arch == 'swin_v2_s':
+                weights = Swin_V2_S_Weights.IMAGENET1K_V1
+            elif arch == 'swin_v2_b':
+                weights = Swin_V2_B_Weights.IMAGENET1K_V1
+    
+        # Initialize the model
+        if arch in ['swin_t', 'swin_s', 'swin_b']:
+            self.model = torchvision.models.swin_transformer.swin_t(weights=weights)
+        elif arch in ['swin_v2_t', 'swin_v2_s', 'swin_v2_b']:
+            self.model = torchvision.models.swin_transformer.swin_v2_t(weights=weights)
         else:
-            raise ValueError(f"unknown swin architecture {arch}")
-
-        # Adjust first layer to accommodate different number of input channels
-        # if needed.
+            raise ValueError(f"Unknown architecture: {arch}")
+    
+        # Adjust input channels if needed
         if input_channels != 3:
-            self.model.features[0][0] = torch.nn.Conv2d(
+            # Get the first layer (patch embedding)
+            first_layer = self.model.features[0][0]
+            # Create new conv layer with correct input channels
+            new_layer = torch.nn.Conv2d(
                 input_channels,
-                self.model.features[0][0].out_channels,
-                kernel_size=(4, 4),
-                stride=(4, 4),
+                first_layer.out_channels,
+                kernel_size=first_layer.kernel_size,
+                stride=first_layer.stride,
+                padding=first_layer.padding,
             )
-
-        # Similarly adjust last layer.
-        # We do this rather than passing num_classes since passing it would result in
-        # incompatibility with loading the pretrained weights.
-        if num_outputs != self.model.head.out_features:
-            self.model.head = torch.nn.Linear(self.model.head.in_features, num_outputs)
+            # Copy weights if pretrained (repeating channel weights)
+            if pretrained:
+                with torch.no_grad():
+                    new_layer.weight.data = first_layer.weight.data.repeat(1, input_channels // 3, 1, 1)
+                    if first_layer.bias is not None:
+                        new_layer.bias.data = first_layer.bias.data
+            # Replace the layer
+            self.model.features[0][0] = new_layer
+    
+        # Adjust output layer if needed
+        if num_outputs != 1000:
+            in_features = self.model.head.in_features
+            self.model.head = torch.nn.Linear(in_features, num_outputs)
 
     def get_backbone_channels(self) -> list[tuple[int, int]]:
         """Returns the output channels of this model when used as a backbone.
