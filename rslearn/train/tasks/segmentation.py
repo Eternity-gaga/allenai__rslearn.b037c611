@@ -106,7 +106,7 @@ class SegmentationTask(BasicTask):
             either raster or vector data.
         """
         classes = raw_output.cpu().numpy().argmax(axis=0).astype(np.uint8)
-        return classes[None, :, :]
+        return classes
 
     def visualize(
         self,
