@@ -62,7 +62,7 @@ class TileVectorFormat(VectorFormat):
     intersect.
     """
 
-    def __init__(self, tile_size: int = 512):
+    def __init__(self, tile_size: int=512):
         """Initialize a new TileVectorFormat instance.
 
         Args:
