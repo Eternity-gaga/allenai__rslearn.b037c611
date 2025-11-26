@@ -182,13 +182,12 @@ class Window:
             ]
         return {layer_data.layer_name: layer_data for layer_data in layer_datas}
 
-    def save_layer_datas(self, layer_datas: dict[str, WindowLayerData]) -> None:
+    def save_layer_datas(self, layer_datas: dict[str, WindowLayerData]) ->None:
         """Save layer datas to items.json."""
-        json_data = [layer_data.serialize() for layer_data in layer_datas.values()]
         items_fname = self.path / "items.json"
-        logger.info(f"Saving window items to {items_fname}")
+        serialized_layer_datas = [ld.serialize() for ld in layer_datas.values()]
         with open_atomic(items_fname, "w") as f:
-            json.dump(json_data, f)
+            json.dump(serialized_layer_datas, f)
 
     def get_layer_dir(self, layer_name: str, group_idx: int = 0) -> UPath:
         """Get the directory containing materialized data for the specified layer.
