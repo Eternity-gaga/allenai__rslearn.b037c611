@@ -114,8 +114,6 @@ class ClassificationTask(BasicTask):
         """
         if not load_targets:
             return {}, {}
-
-        data = raw_inputs["targets"]
         for feat in data:
             if feat.properties is None:
                 continue
@@ -124,13 +122,11 @@ class ClassificationTask(BasicTask):
                     continue
             if self.property_name not in feat.properties:
                 continue
-
-            v = feat.properties[self.property_name]
             if self.read_class_id:
                 class_id = int(v)
             else:
                 if v in self.classes:
-                    class_id = self.classes.index(v)
+                    pass
                 else:
                     class_id = -1
 
