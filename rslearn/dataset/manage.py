@@ -40,7 +40,7 @@ def prepare_dataset_windows(
         needed_windows = []
         for window in windows:
             layer_datas = window.load_layer_datas()
-            if layer_name in layer_datas and not force:
+            if not force and layer_name in layer_datas:
                 continue
             needed_windows.append(window)
         logger.info(f"Preparing {len(needed_windows)} windows for layer {layer_name}")
@@ -62,14 +62,14 @@ def prepare_dataset_windows(
             time_offset = layer_cfg.data_source.time_offset
             if geometry.time_range and time_offset:
                 geometry.time_range = (
-                    geometry.time_range[0] + time_offset,
+                    time_offset + geometry.time_range[0],
                     geometry.time_range[1] + time_offset,
                 )
             duration = layer_cfg.data_source.duration
-            if geometry.time_range and duration:
+            if duration and geometry.time_range:
                 geometry.time_range = (
                     geometry.time_range[0],
-                    geometry.time_range[0] + duration,
+                    duration + geometry.time_range[0],
                 )
 
             geometries.append(geometry)
