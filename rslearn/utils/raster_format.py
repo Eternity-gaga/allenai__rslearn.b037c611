@@ -584,7 +584,7 @@ class SingleImageRasterFormat(RasterFormat):
         Returns:
             the raster data, or None if no image content is found
         """
-        image_fname = path / ("image." + self.get_extension())
+        image_fname = path / self.get_extension()
         metadata_fname = path / "metadata.json"
         if metadata_fname.exists():
             with metadata_fname.open() as f:
