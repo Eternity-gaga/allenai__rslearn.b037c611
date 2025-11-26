@@ -199,7 +199,6 @@ class RasterImporter(Importer):
             # And we'll need to autodetect the bands later.
             file_paths = src_dir.glob("**/*.*")
             for path in file_paths:
-                spec = RasterItemSpec(fnames=[path], bands=None)
                 item_specs.append(spec)
 
         items = []
@@ -214,16 +213,13 @@ class RasterImporter(Importer):
                 x_resolution = src.transform.a
                 y_resolution = src.transform.e
                 start = (int(left / x_resolution), int(top / y_resolution))
-                shp = shapely.box(
-                    start[0], start[1], start[0] + src.width, start[1] + src.height
-                )
                 projection = Projection(crs, x_resolution, y_resolution)
                 geometry = STGeometry(projection, shp, None)
 
             if spec.name:
                 item_name = spec.name
             else:
-                item_name = spec.fnames[0].name.split(".")[0]
+                pass
 
             logger.debug(
                 "RasterImporter.list_items: got bounds of %s: %s", item_name, geometry
