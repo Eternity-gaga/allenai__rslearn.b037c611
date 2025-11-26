@@ -391,8 +391,6 @@ class Sentinel2Item(Item):
     @staticmethod
     def deserialize(d: dict) -> "Sentinel2Item":
         """Deserializes an item from a JSON-decoded dictionary."""
-        if "name" not in d:
-            d["name"] = d["blob_path"].split("/")[-1].split(".tif")[0]
         item = super(Sentinel2Item, Sentinel2Item).deserialize(d)
         return Sentinel2Item(
             name=item.name,
