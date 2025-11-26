@@ -282,14 +282,8 @@ def check_window(inputs: dict[str, DataInput], window: Window) -> Window | None:
 class ModelDataset(torch.utils.data.Dataset):
     """The default pytorch dataset implementation for rslearn."""
 
-    def __init__(
-        self,
-        dataset: Dataset,
-        split_config: SplitConfig,
-        inputs: dict[str, DataInput],
-        task: Task,
-        workers: int,
-    ) -> None:
+    def __init__(self, dataset: Dataset, split_config: SplitConfig, inputs:
+        dict[str, DataInput], task: Task, workers: int) ->None:
         """Instantiate a new ModelDataset.
 
         Args:
@@ -303,132 +297,63 @@ class ModelDataset(torch.utils.data.Dataset):
         self.split_config = split_config
         self.inputs = inputs
         self.task = task
+        self.patch_size = split_config.patch_size
+        self.transforms = Sequential(split_config.transforms or [])
 
-        if split_config.transforms:
-            self.transforms = Sequential(*split_config.transforms)
-        else:
-            self.transforms = rslearn.train.transforms.transform.Identity()
-
-        # Convert patch size to (width, height) format if needed.
-        if not split_config.patch_size:
-            self.patch_size = None
-        elif isinstance(split_config.patch_size, int):
-            self.patch_size = (split_config.patch_size, split_config.patch_size)
-        else:
-            self.patch_size = split_config.patch_size
-
-        if split_config.names:
-            windows = self.dataset.load_windows(
-                groups=split_config.groups,
-                names=split_config.names,
-                show_progress=True,
-                workers=workers,
-            )
-        elif split_config.groups:
-            windows = self.dataset.load_windows(
-                groups=split_config.groups, show_progress=True, workers=workers
-            )
-        else:
-            windows = self.dataset.load_windows(show_progress=True, workers=workers)
-
-        if split_config.tags:
-            # Filter the window.options.
-            new_windows = []
-            for window in windows:
+        # Filter windows based on split config
+        windows = []
+        for window in dataset.get_windows():
+            # Check groups
+            if split_config.groups and window.group not in split_config.groups:
+                continue
+            
+            # Check names
+            if split_config.names and window.name not in split_config.names:
+                continue
+            
+            # Check tags
+            if split_config.tags:
+                skip = False
                 for k, v in split_config.tags.items():
                     if k not in window.options:
-                        continue
+                        skip = True
+                        break
                     if v and window.options[k] != v:
-                        continue
-                    new_windows.append(window)
-            windows = new_windows
-
-        # If targets are not needed, remove them from the inputs.
-        if split_config.get_skip_targets():
-            for k in list(self.inputs.keys()):
-                if self.inputs[k].is_target:
-                    del self.inputs[k]
-
-        # Eliminate windows that are missing either a requisite input layer, or missing
-        # all target layers.
-        new_windows = []
-        if workers == 0:
-            for window in windows:
-                if check_window(self.inputs, window) is None:
+                        skip = True
+                        break
+                if skip:
                     continue
-                new_windows.append(window)
-        else:
-            p = multiprocessing.Pool(workers)
-            outputs = star_imap_unordered(
-                p,
-                check_window,
-                [
-                    dict(
-                        inputs=self.inputs,
-                        window=window,
-                    )
-                    for window in windows
-                ],
-            )
-            for window in tqdm.tqdm(
-                outputs, total=len(windows), desc="Checking available layers in windows"
-            ):
-                if window is None:
-                    continue
-                new_windows.append(window)
-            p.close()
-        windows = new_windows
+                
+            # Check required inputs
+            if check_window(inputs, window) is None:
+                continue
+            
+            windows.append(window)
 
-        # Sort the windows to ensure that the dataset is consistent across GPUs.
-        # Inconsistent ordering can lead to a subset of windows being processed during
-        # "model test" / "model predict" when using multiple GPUs.
-        # We use a hash so that functionality like num_samples limit gets a random
-        # subset of windows (with respect to the hash function choice).
-        windows.sort(
-            key=lambda window: hashlib.sha256(window.name.encode()).hexdigest()
-        )
+        # Apply patch configuration if specified
+        if split_config.patch_size:
+            if isinstance(split_config.patch_size, int):
+                patch_size = (split_config.patch_size, split_config.patch_size)
+            else:
+                patch_size = split_config.patch_size
 
-        # Limit windows to num_samples if requested.
-        if split_config.num_samples:
-            # The windows are sorted by hash of window name so this distribution should
-            # be representative of the population.
-            windows = windows[0 : split_config.num_samples]
+            if split_config.get_load_all_patches():
+                new_windows = []
+                for window in windows:
+                    window_size = (window.bounds[2] - window.bounds[0],
+                                 window.bounds[3] - window.bounds[1])
+                    x_steps = int(window_size[0] / (patch_size[0] * (1 - (split_config.overlap_ratio or 0))))
+                    y_steps = int(window_size[1] / (patch_size[1] * (1 - (split_config.overlap_ratio or 0))))
+                    num_patches = x_steps * y_steps
+                    for i in range(num_patches):
+                        new_windows.append((window, i, num_patches))
+                windows = new_windows
 
-        self.windows: list = windows
+        # Limit number of samples if specified
+        if split_config.num_samples and len(windows) > split_config.num_samples:
+            windows = random.sample(windows, split_config.num_samples)
 
-        # If we're loading all patches, we need to include the patch details.
-        if split_config.get_load_all_patches() and self.patch_size is not None:
-            patches = []
-            overlap_size = int(
-                self.patch_size[0] * split_config.overlap_ratio
-                if split_config.overlap_ratio
-                else 0
-            )
-            for window in self.windows:
-                cur_patches = []
-                if window is None:
-                    raise ValueError("Window is None in load_all_patches")
-                for col in range(
-                    window.bounds[0],
-                    window.bounds[2],
-                    self.patch_size[0] - overlap_size,
-                ):
-                    for row in range(
-                        window.bounds[1],
-                        window.bounds[3],
-                        self.patch_size[1] - overlap_size,
-                    ):
-                        cur_patches.append(
-                            (
-                                col,
-                                row,
-                                col + self.patch_size[0],
-                                row + self.patch_size[1],
-                            )
-                        )
-                for i, patch_bounds in enumerate(cur_patches):
-                    patches.append((window, patch_bounds, (i, len(cur_patches))))
-            self.windows = patches
+        self.windows = windows
 
     def __len__(self) -> int:
         """Returns the dataset length."""
