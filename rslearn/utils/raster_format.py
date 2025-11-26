@@ -251,8 +251,8 @@ class ImageTileRasterFormat(RasterFormat):
         # Load tiles one at a time.
         start_tile = (bounds[0] // self.tile_size, bounds[1] // self.tile_size)
         end_tile = (
-            (bounds[2] - 1) // self.tile_size + 1,
-            (bounds[3] - 1) // self.tile_size + 1,
+            bounds[2] // self.tile_size + 1,
+            bounds[3] // self.tile_size + 1,
         )
         dst = None
         for col in range(start_tile[0], end_tile[0]):
