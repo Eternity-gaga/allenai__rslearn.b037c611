@@ -333,14 +333,6 @@ class DetectionTask(BasicTask):
         }
 
     def get_metrics(self) -> MetricCollection:
-        """Get the metrics for this task."""
-        metrics = {}
-
-        if self.enable_map_metric:
-            metrics["mAP"] = DetectionMetric(
-                torchmetrics.detection.mean_ap.MeanAveragePrecision(),
-                output_key="map",
-            )
 
         if self.enable_f1_metric:
             kwargs = dict(
@@ -372,8 +364,16 @@ class DetectionTask(BasicTask):
                         **kwargs,  # type: ignore
                     )
                 )
+        """Get the metrics for this task."""
+        metrics = {}
 
         return MetricCollection(metrics)
+
+        if self.enable_map_metric:
+            metrics["mAP"] = DetectionMetric(
+                torchmetrics.detection.mean_ap.MeanAveragePrecision(),
+                output_key="map",
+            )
 
 
 class DetectionMetric(Metric):
