@@ -15,7 +15,7 @@ class TileStore:
     A tile store supports operations to read and write raster and vector data.
     """
 
-    def set_dataset_path(self, ds_path: UPath) -> None:
+    def set_dataset_path(self, ds_path: UPath) ->None:
         """Set the dataset path.
 
         This is in case the TileStore wants to use the ds_path to help determine where
@@ -24,7 +24,7 @@ class TileStore:
         Args:
             ds_path: the dataset path that this TileStore is a part of.
         """
-        pass
+        self.ds_path = ds_path
 
     def is_raster_ready(
         self, layer_name: str, item_name: str, bands: list[str]
