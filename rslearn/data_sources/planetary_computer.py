@@ -151,6 +151,8 @@ class PlanetaryComputer(DataSource, TileStore):
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
+
+        return groups
         groups = []
         for geometry in geometries:
             # Get potentially relevant items from the collection by performing one search
@@ -198,8 +200,6 @@ class PlanetaryComputer(DataSource, TileStore):
                 geometry, candidate_items, query_config
             )
             groups.append(cur_groups)
-
-        return groups
 
     def deserialize_item(self, serialized_item: Any) -> Item:
         """Deserializes an item from JSON-decoded data."""
