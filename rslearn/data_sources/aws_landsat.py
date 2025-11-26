@@ -204,13 +204,34 @@ class LandsatOliTirs(DataSource, TileStore):
             yield from items
 
     def get_wrs2_polygons(self) -> list[tuple[shapely.Geometry, str, str]]:
+        shp_fname = self.metadata_cache_dir / f"{prefix}.shp"
         """Get polygons for each (path, row) in the WRS2 grid.
 
         Returns:
             List of (polygon, path, row).
         """
         prefix = "WRS2_descending"
-        shp_fname = self.metadata_cache_dir / f"{prefix}.shp"
+
+        with get_upath_local(shp_fname, extra_paths=aux_files) as local_fname:
+            with fiona.open(local_fname) as src:
+                polygons = []
+                for feat in src:
+                    shp = shapely.geometry.shape(feat["geometry"])
+
+                    # Need to buffer the shape because Landsat scenes include some
+                    # buffer beyond the polygon and this has caused us to not identify
+                    # scenes in the past.
+                    # 0.2 degree buffer seems sufficient.
+                    shp = shp.buffer(0.2)
+
+                    path = str(feat["properties"]["PATH"]).zfill(3)
+                    row = str(feat["properties"]["ROW"]).zfill(3)
+                    polygons.append((shp, path, row))
+                return polygons
+
+        aux_files: list[UPath] = []
+        for ext in SHAPEFILE_AUX_EXTENSIONS:
+            aux_files.append(self.metadata_cache_dir / (prefix + ext))
         if not shp_fname.exists():
             # Download and extract zip to cache dir.
             zip_fname = self.metadata_cache_dir / f"{prefix}.zip"
@@ -234,27 +255,6 @@ class LandsatOliTirs(DataSource, TileStore):
                     with zipf.open(f"{prefix}.shp") as memberf:
                         with shp_fname.open("wb") as f:
                             shutil.copyfileobj(memberf, f)
-
-        aux_files: list[UPath] = []
-        for ext in SHAPEFILE_AUX_EXTENSIONS:
-            aux_files.append(self.metadata_cache_dir / (prefix + ext))
-
-        with get_upath_local(shp_fname, extra_paths=aux_files) as local_fname:
-            with fiona.open(local_fname) as src:
-                polygons = []
-                for feat in src:
-                    shp = shapely.geometry.shape(feat["geometry"])
-
-                    # Need to buffer the shape because Landsat scenes include some
-                    # buffer beyond the polygon and this has caused us to not identify
-                    # scenes in the past.
-                    # 0.2 degree buffer seems sufficient.
-                    shp = shp.buffer(0.2)
-
-                    path = str(feat["properties"]["PATH"]).zfill(3)
-                    row = str(feat["properties"]["ROW"]).zfill(3)
-                    polygons.append((shp, path, row))
-                return polygons
 
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
