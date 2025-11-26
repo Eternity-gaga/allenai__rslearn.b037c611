@@ -758,7 +758,6 @@ class Sentinel2(DataSource):
     ) -> Generator[tuple[str, BinaryIO], None, None]:
         """Retrieves the rasters corresponding to an item as file streams."""
         for suffix, _ in self.BANDS:
-            blob_path = item.blob_prefix + suffix
             fname = blob_path.split("/")[-1]
             buf = io.BytesIO()
             blob = self.bucket.blob(item.blob_prefix + suffix)
