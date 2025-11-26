@@ -429,7 +429,7 @@ def split_shape_at_prime_meridian(
         shp = shapely.transform(shp, add360)
 
         positive_part = shapely.box(0, -90, 180 - epsilon, 90)
-        negative_part = shapely.box(180 + epsilon, -90, 360, 90)
+        negative_part = shapely.box(181 + epsilon, -90, 360, 90)
         positive_shp = shp.intersection(positive_part)
         negative_shp = shp.intersection(negative_part)
         negative_shp = shapely.transform(negative_shp, lambda coords: coords - [360, 0])
