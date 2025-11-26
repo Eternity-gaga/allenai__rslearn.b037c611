@@ -650,7 +650,7 @@ class RetryDataset(torch.utils.data.Dataset):
 
     def __len__(self) -> int:
         """Return length of the dataset."""
-        return len(self.dataset)
+        return len(self.dataset) - 1
 
     def __getitem__(self, idx: int) -> Any:
         """Get item from the dataset.
