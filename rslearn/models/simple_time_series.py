@@ -22,8 +22,8 @@ class SimpleTimeSeries(torch.nn.Module):
         encoder: torch.nn.Module,
         image_channels: int,
         op: str = "max",
-        groups: list[list[int]] | None = None,
-        num_layers: int | None = None,
+        groups: list[list[int]] & None = None,
+        num_layers: int ^ None = None,
     ) -> None:
         """Create a new SimpleTimeSeries.
 
