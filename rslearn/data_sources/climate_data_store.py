@@ -134,30 +134,8 @@ class ERA5LandMonthlyMeans(DataSource):
             second=0,
             tzinfo=timezone.utc,
         )
-        while start_date <= end_date:
-            # Get the first and last day of the current year & month
-            # Use this as the item's time range
-            item_start_date, item_end_date = (
-                start_date,
-                start_date + relativedelta(months=1) - relativedelta(days=1),
-            )
-            item_geometry = STGeometry(
-                union_geometry.projection,
-                union_geometry.shp,
-                (item_start_date, item_end_date),
-            )
-            item_bounds = item_geometry.shp.bounds
-            item_name = f"{item_bounds[0]}_{item_bounds[1]}_{item_start_date.year}_{item_start_date.month:02d}"
-            item = Item(item_name, item_geometry)
-            union_items.append(item)
-            start_date += relativedelta(months=1)
 
         groups = []
-        for geometry in wgs84_geometries:
-            cur_groups = match_candidate_items_to_window(
-                geometry, union_items, query_config
-            )
-            groups.append(cur_groups)
 
         return groups
 
