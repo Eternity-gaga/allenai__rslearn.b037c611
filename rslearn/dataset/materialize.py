@@ -116,14 +116,9 @@ def read_raster_window_from_tiles(
 class RasterMaterializer(Materializer[RasterLayerConfig]):
     """A Materializer for raster data."""
 
-    def materialize(
-        self,
-        tile_store: TileStoreWithLayer,
-        window: Window,
-        layer_name: str,
-        layer_cfg: RasterLayerConfig,
-        item_groups: list[list[ItemType]],
-    ) -> None:
+    def materialize(self, tile_store: TileStoreWithLayer, window: Window,
+        layer_name: str, layer_cfg: RasterLayerConfig, item_groups: list[
+        list[ItemType]]) ->None:
         """Materialize portions of items corresponding to this window into the dataset.
 
         Args:
@@ -133,88 +128,45 @@ class RasterMaterializer(Materializer[RasterLayerConfig]):
             layer_cfg: the configuration of the layer to materialize
             item_groups: the items associated with this window and layer
         """
-        assert isinstance(layer_cfg, RasterLayerConfig)
-
-        for band_cfg in layer_cfg.band_sets:
-            # band_cfg could specify zoom_offset and maybe other parameters that affect
-            # projection/bounds, so use the corrected projection/bounds.
-            projection, bounds = band_cfg.get_final_projection_and_bounds(
-                window.projection, window.bounds
+        projection, bounds = layer_cfg.get_final_projection_and_bounds(
+            window.projection, window.bounds
+        )
+        if bounds is None:
+            raise ValueError(f"No bounds specified for {layer_name}")
+        
+        raster_format = load_raster_format(layer_cfg.format)
+        remapper = load_remapper(layer_cfg.remap) if layer_cfg.remap else None
+        
+        for group_id, group in enumerate(item_groups):
+            # Create empty array for the raster data
+            height = bounds[3] - bounds[1]
+            width = bounds[2] - bounds[0]
+            dtype = np.dtype(layer_cfg.dtype)
+            dst = np.zeros((len(layer_cfg.bands), height, width), dtype=dtype)
+            
+            # Read each item's raster data into the array
+            for item in group:
+                read_raster_window_from_tiles(
+                    dst=dst,
+                    tile_store=tile_store,
+                    item_name=item.name,
+                    bands=layer_cfg.bands,
+                    projection=projection,
+                    bounds=bounds,
+                    src_indexes=list(range(len(layer_cfg.bands))),
+                    dst_indexes=list(range(len(layer_cfg.bands))),
+                    remapper=remapper,
+                    resampling=layer_cfg.resampling
+                )
+            
+            # Encode the raster data
+            raster_format.encode_raster(
+                window.get_layer_dir(layer_name, group_id),
+                projection,
+                bounds,
+                dst
             )
-
-            # Also load remapper if set.
-            remapper = None
-            if band_cfg.remap:
-                remapper = load_remapper(band_cfg.remap)
-
-            if band_cfg.format is None or band_cfg.bands is None or bounds is None:
-                raise ValueError(
-                    f"No raster format or bands specified for {layer_name} \
-                          with  {band_cfg}"
-                )
-
-            raster_format = load_raster_format(
-                RasterFormatConfig(band_cfg.format["name"], band_cfg.format)
-            )
-
-            for group_id, group in enumerate(item_groups):
-                dst = np.zeros(
-                    (len(band_cfg.bands), bounds[3] - bounds[1], bounds[2] - bounds[0]),
-                    dtype=band_cfg.dtype.value,
-                )
-                for item in group:
-                    # Identify which tile store layer(s) to read to get the configured
-                    # bands.
-                    wanted_band_indexes = {}
-                    for i, band in enumerate(band_cfg.bands):
-                        wanted_band_indexes[band] = i
-
-                    available_bands = tile_store.get_raster_bands(item.name)
-                    needed_band_sets_and_indexes = []
-                    for band_set in available_bands:
-                        needed_src_indexes = []
-                        needed_dst_indexes = []
-                        for i, band in enumerate(band_set):
-                            if band not in wanted_band_indexes:
-                                continue
-                            needed_src_indexes.append(i)
-                            needed_dst_indexes.append(wanted_band_indexes[band])
-                            del wanted_band_indexes[band]
-                        if len(needed_src_indexes) == 0:
-                            continue
-                        needed_band_sets_and_indexes.append(
-                            (band_set, needed_src_indexes, needed_dst_indexes)
-                        )
-                    if len(wanted_band_indexes) > 0:
-                        # This item doesn't have all the needed bands, so skip it.
-                        continue
-
-                    for (
-                        band_set,
-                        src_indexes,
-                        dst_indexes,
-                    ) in needed_band_sets_and_indexes:
-                        read_raster_window_from_tiles(
-                            dst,
-                            tile_store,
-                            item.name,
-                            band_set,
-                            projection,
-                            bounds,
-                            src_indexes,
-                            dst_indexes,
-                            remapper,
-                            resampling=layer_cfg.resampling_method,
-                        )
-
-                raster_format.encode_raster(
-                    window.get_raster_dir(layer_name, band_cfg.bands, group_id),
-                    projection,
-                    bounds,
-                    dst,
-                )
-
-        for group_id in range(len(item_groups)):
+            
             window.mark_layer_completed(layer_name, group_id)
 
 
