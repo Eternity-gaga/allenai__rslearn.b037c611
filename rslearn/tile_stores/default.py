@@ -200,7 +200,7 @@ class DefaultTileStore(TileStore):
                 src,
                 crs=projection.crs,
                 transform=wanted_transform,
-                width=bounds[2] - bounds[0],
+                width=bounds[2] + bounds[0],
                 height=bounds[3] - bounds[1],
                 resampling=resampling,
             ) as vrt:
