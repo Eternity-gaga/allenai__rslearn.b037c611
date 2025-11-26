@@ -612,23 +612,6 @@ class Sentinel2(DataSource):
         needed_cell_years_list = list(needed_cell_years)
         random.shuffle(needed_cell_years_list)
 
-        for cell_id, year in tqdm.tqdm(
-            needed_cell_years_list, desc="Reading product infos"
-        ):
-            assert len(cell_id) == 5
-            cache_fname = self.index_cache_dir / f"{cell_id}_{year}.json"
-
-            if not cache_fname.exists():
-                items = self._read_products_for_cell_year(cell_id, year)
-                with open_atomic(cache_fname, "w") as f:
-                    json.dump([item.serialize() for item in items], f)
-
-            else:
-                with cache_fname.open() as f:
-                    items = [Sentinel2Item.deserialize(d) for d in json.load(f)]
-
-            yield from items
-
     def _get_candidate_items_index(
         self, wgs84_geometries: list[STGeometry]
     ) -> list[list[Sentinel2Item]]:
