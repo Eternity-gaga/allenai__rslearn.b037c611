@@ -469,9 +469,6 @@ class LandsatOliTirs(DataSource):
             dictionary mapping from band name to (fname, download URL)
         """
         assert isinstance(item, LandsatOliTirsItem)
-        options = self.client.get_downloadable_products(
-            self.dataset_name, item.entity_id
-        )
         wanted_bands = {band for band in self.bands}
         download_urls = {}
         for option in options:
