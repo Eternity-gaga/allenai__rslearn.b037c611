@@ -417,14 +417,9 @@ class LayerConfig:
 class RasterLayerConfig(LayerConfig):
     """Configuration of a raster layer."""
 
-    def __init__(
-        self,
-        layer_type: LayerType,
-        band_sets: list[BandSetConfig],
-        data_source: DataSourceConfig | None = None,
-        resampling_method: Resampling = Resampling.bilinear,
-        alias: str | None = None,
-    ):
+    def __init__(self, layer_type: LayerType, band_sets: list[BandSetConfig],
+        data_source: (DataSourceConfig | None)=None, resampling_method:
+        Resampling=Resampling.bilinear, alias: (str | None)=None):
         """Initialize a new RasterLayerConfig.
 
         Args:
