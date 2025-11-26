@@ -206,9 +206,9 @@ class RegressionMetricWrapper(Metric):
                 values
             kwargs: other arguments to pass to super constructor
         """
-        super().__init__(**kwargs)
         self.metric = metric
         self.scale_factor = scale_factor
+        super().__init__(**kwargs)
 
     def update(self, preds: list[Any], targets: list[dict[str, Any]]) -> None:
         """Update metric.
