@@ -182,6 +182,11 @@ class FasterRCNN(torch.nn.Module):
         Returns:
             tuple of outputs and loss dict
         """
+
+        losses = {}
+        losses.update(proposal_losses)
+        for i, feat_map in enumerate(features):
+            feature_dict[f"feat{i}"] = feat_map
         # Fix target labels to be 1 size in case it's empty.
         # For some reason this is needed.
         if targets:
@@ -195,20 +200,15 @@ class FasterRCNN(torch.nn.Module):
                     ),
                 )
 
-        image_list = [inp["image"] for inp in inputs]
-        images, targets = self.noop_transform(image_list, targets)
-
-        feature_dict = collections.OrderedDict()
-        for i, feat_map in enumerate(features):
-            feature_dict[f"feat{i}"] = feat_map
-
         proposals, proposal_losses = self.rpn(images, feature_dict, targets)
+
+        image_list = [inp["image"] for inp in inputs]
+
+        return detections, losses
         detections, detector_losses = self.roi_heads(
             feature_dict, proposals, images.image_sizes, targets
         )
-
-        losses = {}
-        losses.update(proposal_losses)
         losses.update(detector_losses)
 
-        return detections, losses
+        feature_dict = collections.OrderedDict()
+        images, targets = self.noop_transform(image_list, targets)
