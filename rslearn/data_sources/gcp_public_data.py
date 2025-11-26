@@ -473,27 +473,10 @@ class Sentinel2(DataSource):
             suffix = blob.name[len(product_xml.blob_prefix) :]
             if suffix in expected_suffixes:
                 expected_suffixes.remove(suffix)
-        if len(expected_suffixes) > 0:
-            raise CorruptItemException(
-                f"item is missing image files: {expected_suffixes}"
-            )
 
         time_range = (product_xml.start_time, product_xml.start_time)
         geometry = STGeometry(WGS84_PROJECTION, product_xml.shp, time_range)
         geometry = split_at_prime_meridian(geometry)
-
-        # Sometimes the geometry is not valid.
-        # We just apply make_valid on it to correct issues.
-        if not geometry.shp.is_valid:
-            geometry.shp = shapely.make_valid(geometry.shp)
-
-        # Some rasters have zero-area geometry due to incorrect geometry. For example,
-        # S2B_MSIL1C_20190111T193659_N0207_R056_T08MLS_20190111T205033.SAFE.
-        # So here we add a check for that and mark it corrupt if so.
-        if geometry.shp.area == 0:
-            raise CorruptItemException(
-                f"XML for item {name} shows geometry with zero area"
-            )
 
         return Sentinel2Item(
             name=name,
