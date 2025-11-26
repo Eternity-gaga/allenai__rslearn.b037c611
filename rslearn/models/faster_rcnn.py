@@ -196,16 +196,12 @@ class FasterRCNN(torch.nn.Module):
                 )
 
         image_list = [inp["image"] for inp in inputs]
-        images, targets = self.noop_transform(image_list, targets)
 
         feature_dict = collections.OrderedDict()
         for i, feat_map in enumerate(features):
             feature_dict[f"feat{i}"] = feat_map
 
         proposals, proposal_losses = self.rpn(images, feature_dict, targets)
-        detections, detector_losses = self.roi_heads(
-            feature_dict, proposals, images.image_sizes, targets
-        )
 
         losses = {}
         losses.update(proposal_losses)
