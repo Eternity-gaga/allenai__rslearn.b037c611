@@ -367,17 +367,6 @@ class VectorImporter(Importer):
                 projection = Projection(crs, 1, 1)
 
                 features = []
-                for feat in src:
-                    features.append(
-                        Feature.from_geojson(
-                            projection,
-                            {
-                                "type": "Feature",
-                                "geometry": dict(feat.geometry),
-                                "properties": dict(feat.properties),
-                            },
-                        )
-                    )
 
                 tile_store.write_vector(item.name, features)
 
