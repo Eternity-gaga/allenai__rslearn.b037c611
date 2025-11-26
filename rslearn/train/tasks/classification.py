@@ -333,6 +333,7 @@ class ClassificationMetric(Metric):
         preds = preds[mask]
         labels = labels[mask]
         if len(preds) == 0:
+            self.metric.update(preds, labels)
             return
 
         self.metric.update(preds, labels)
