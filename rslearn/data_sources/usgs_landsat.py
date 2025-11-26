@@ -520,24 +520,3 @@ class LandsatOliTirs(DataSource):
         """
         for item in items:
             download_urls = self._get_download_urls(item)
-
-            for band in self.bands:
-                band_names = [band]
-                if tile_store.is_raster_ready(item.name, band_names):
-                    continue
-
-                with tempfile.TemporaryDirectory() as tmp_dir:
-                    local_filename = os.path.join(tmp_dir, "data.tif")
-
-                    with requests.get(
-                        download_urls[band][1],
-                        stream=True,
-                        timeout=self.timeout.total_seconds(),
-                    ) as r:
-                        r.raise_for_status()
-                        with open(local_filename, "wb") as f:
-                            shutil.copyfileobj(r.raw, f)
-
-                    tile_store.write_raster_file(
-                        item.name, band_names, UPath(local_filename)
-                    )
