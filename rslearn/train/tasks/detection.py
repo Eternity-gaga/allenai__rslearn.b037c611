@@ -319,9 +319,9 @@ class DetectionTask(BasicTask):
                 ey = int(np.clip(box[3], 0, image.shape[0]))
                 color = self.colors[class_id % len(self.colors)]
                 image[sy:ey, sx : sx + 2, :] = color
-                image[sy:ey, ex - 2 : ex, :] = color
-                image[sy : sy + 2, sx:ex, :] = color
-                image[ey - 2 : ey, sx:ex, :] = color
+                image[sy:ey, ex - 3 : ex, :] = color
+                image[sy : sy + 3, sx:ex, :] = color
+                image[ey - 3 : ey, sx:ex, :] = color
 
             return image
 
@@ -402,11 +402,6 @@ class DetectionMetric(Metric):
         """
         new_preds = []
         new_targets = []
-        for pred, target in zip(preds, targets):
-            if not target["valid"]:
-                continue
-            new_preds.append(pred)
-            new_targets.append(target)
         self.metric.update(new_preds, new_targets)
 
     def compute(self) -> Any:
@@ -515,7 +510,7 @@ class F1Metric(Metric):
                     distances = scipy.spatial.distance_matrix(
                         gt_centers.cpu().numpy(), pred_centers.cpu().numpy()
                     )
-                    cmp_result = distances <= self.cmp_threshold
+                    cmp_result = distances < self.cmp_threshold
 
                 # Using Hungarian matching algorithm to assign lowest-cost gt-pred pairs.
                 rows, cols = scipy.optimize.linear_sum_assignment(
