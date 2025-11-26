@@ -166,6 +166,13 @@ class Sentinel2(DataSource):
         rtree_time_range: tuple[datetime, datetime] | None = None,
         rtree_cache_dir: UPath | None = None,
     ):
+        self.harmonize = harmonize
+        self.index_cache_dir = index_cache_dir
+        self.sort_by = sort_by
+        self.config = config
+        self.rtree_index: Any | None = None
+
+        self.index_cache_dir.mkdir(parents=True, exist_ok=True)
         """Initialize a new Sentinel2 instance.
 
         Args:
@@ -189,15 +196,6 @@ class Sentinel2(DataSource):
                 rtree_cache_dir is set, then the rtree is stored here instead (so
                 index_cache_dir is only used to cache product XML files).
         """
-        self.config = config
-        self.index_cache_dir = index_cache_dir
-        self.sort_by = sort_by
-        self.harmonize = harmonize
-
-        self.index_cache_dir.mkdir(parents=True, exist_ok=True)
-
-        self.bucket = storage.Client.create_anonymous_client().bucket(self.BUCKET_NAME)
-        self.rtree_index: Any | None = None
         if use_rtree_index:
             from rslearn.utils.rtree_index import RtreeIndex, get_cached_rtree
 
@@ -214,6 +212,8 @@ class Sentinel2(DataSource):
                         index.insert(shp.bounds, json.dumps(item.serialize()))
 
             self.rtree_index = get_cached_rtree(rtree_cache_dir, build_fn)
+
+        self.bucket = storage.Client.create_anonymous_client().bucket(self.BUCKET_NAME)
 
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
