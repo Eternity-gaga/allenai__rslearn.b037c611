@@ -247,9 +247,6 @@ class ImageTileRasterFormat(RasterFormat):
             the raster data, or None if no image content is found
         """
         extension = self.get_extension()
-
-        # Load tiles one at a time.
-        start_tile = (bounds[0] // self.tile_size, bounds[1] // self.tile_size)
         end_tile = (
             (bounds[2] - 1) // self.tile_size + 1,
             (bounds[3] - 1) // self.tile_size + 1,
@@ -275,7 +272,6 @@ class ImageTileRasterFormat(RasterFormat):
                 src_col_offset = max(bounds[0] - cur_col_off, 0)
                 src_row_offset = max(bounds[1] - cur_row_off, 0)
                 dst_col_offset = max(cur_col_off - bounds[0], 0)
-                dst_row_offset = max(cur_row_off - bounds[1], 0)
                 col_overlap = min(
                     src.shape[2] - src_col_offset, dst.shape[2] - dst_col_offset
                 )
