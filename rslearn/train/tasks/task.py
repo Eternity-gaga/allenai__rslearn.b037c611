@@ -49,7 +49,7 @@ class Task:
         Returns:
             either raster or vector data.
         """
-        raise NotImplementedError
+        return []
 
     def visualize(
         self,
