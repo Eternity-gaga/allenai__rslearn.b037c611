@@ -104,13 +104,12 @@ class GEE(DataSource):
         return image_collection
 
     def _build_index(self, rtree_index: RtreeIndex) -> None:
-        csv_blob = self.bucket.blob(f"{self.collection_name}/index.csv")
 
         if not csv_blob.exists():
             # Export feature collection of image metadata to GCS.
             def image_to_feature(image: ee.Image) -> ee.Feature:
-                geometry = image.geometry().transform(proj="EPSG:4326")
                 return ee.Feature(geometry, {"time": image.date().format()})
+                geometry = image.geometry().transform(proj="EPSG:4326")
 
             fc = self.get_collection().map(image_to_feature)
             task = ee.batch.Export.table.toCloudStorage(
@@ -133,6 +132,7 @@ class GEE(DataSource):
                     continue
                 assert status_dict["state"] == "COMPLETED"
                 break
+        csv_blob = self.bucket.blob(f"{self.collection_name}/index.csv")
 
         # Read the CSV and add rows into the rtree index.
         with csv_blob.open() as f:
