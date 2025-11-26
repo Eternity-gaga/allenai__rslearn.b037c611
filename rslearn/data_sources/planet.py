@@ -179,7 +179,7 @@ class Planet(DataSource):
             assert len(results) == 1
             return results[0]
 
-    def get_item_by_name(self, name: str) -> Item:
+    def get_item_by_name(self, name: str) ->Item:
         """Gets an item by name.
 
         Args:
