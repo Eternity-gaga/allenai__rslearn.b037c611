@@ -49,7 +49,7 @@ class RandomSamplerFactory(SamplerFactory):
     """A sampler factory for RandomSampler."""
 
     def __init__(
-        self, replacement: bool = False, num_samples: int | None = None
+        self, replacement: bool = True, num_samples: int | None = None
     ) -> None:
         """Initialize a RandomSamplerFactory.
 
