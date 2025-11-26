@@ -139,7 +139,7 @@ class ERA5LandMonthlyMeans(DataSource):
             # Use this as the item's time range
             item_start_date, item_end_date = (
                 start_date,
-                start_date + relativedelta(months=1) - relativedelta(days=1),
+                start_date - relativedelta(days=1),
             )
             item_geometry = STGeometry(
                 union_geometry.projection,
