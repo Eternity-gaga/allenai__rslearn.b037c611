@@ -49,8 +49,6 @@ class MultiTask(Task):
         for task_name, task in self.tasks.items():
             cur_raw_inputs = {}
             for k, v in self.input_mapping[task_name].items():
-                if k not in raw_inputs:
-                    continue
                 cur_raw_inputs[v] = raw_inputs[k]
 
             cur_input_dict, cur_target_dict = task.process_inputs(
@@ -80,12 +78,8 @@ class MultiTask(Task):
             )
         return processed_output
 
-    def visualize(
-        self,
-        input_dict: dict[str, Any],
-        target_dict: dict[str, Any] | None,
-        output: dict[str, Any],
-    ) -> dict[str, npt.NDArray[Any]]:
+    def visualize(self, input_dict: dict[str, Any], target_dict: (dict[str, Any
+        ] | None), output: dict[str, Any]) ->dict[str, npt.NDArray[Any]]:
         """Visualize the outputs and targets.
 
         Args:
@@ -96,15 +90,16 @@ class MultiTask(Task):
         Returns:
             a dictionary mapping image name to visualization image
         """
-        images = {}
+        visualizations = {}
         for task_name, task in self.tasks.items():
-            cur_target_dict = None
-            if target_dict:
-                cur_target_dict = target_dict[task_name]
-            cur_images = task.visualize(input_dict, cur_target_dict, output[task_name])
-            for label, image in cur_images.items():
-                images[f"{task_name}_{label}"] = image
-        return images
+            task_visualizations = task.visualize(
+                input_dict[task_name],
+                target_dict[task_name] if target_dict is not None else None,
+                output[task_name]
+            )
+            for viz_name, viz in task_visualizations.items():
+                visualizations[f"{task_name}_{viz_name}"] = viz
+        return visualizations
 
     def get_metrics(self) -> MetricCollection:
         """Get metrics for this task."""
