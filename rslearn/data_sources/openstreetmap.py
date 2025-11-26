@@ -385,6 +385,89 @@ class OpenStreetMap(DataSource[OsmItem]):
 
     planet_pbf_url = "https://planet.openstreetmap.org/pbf/planet-latest.osm.pbf"
 
+    def get_items(
+        self, geometries: list[STGeometry], query_config: QueryConfig
+    ) -> list[list[list[OsmItem]]]:
+        """Get a list of items in the data source intersecting the given geometries.
+
+        Args:
+            geometries: the spatiotemporal geometries
+            query_config: the query configuration
+
+        Returns:
+            List of groups of items that should be retrieved for each geometry.
+        """
+        items = []
+        for pbf_fname, bounds in zip(self.pbf_fnames, self.pbf_bounds):
+            items.append(
+                OsmItem(
+                    pbf_fname.name,
+                    STGeometry(WGS84_PROJECTION, shapely.box(*bounds), None),
+                    pbf_fname.absolute().as_uri(),
+                )
+            )
+
+        wgs84_geometries = [
+            geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
+        ]
+        groups = []
+        for geometry in wgs84_geometries:
+            cur_groups = match_candidate_items_to_window(geometry, items, query_config)
+            groups.append(cur_groups)
+        return groups
+
+    def ingest(
+        self,
+        tile_store: TileStoreWithLayer,
+        items: list[OsmItem],
+        geometries: list[list[STGeometry]],
+    ) -> None:
+        """Ingest items into the given tile store.
+
+        Args:
+            tile_store: the tile store to ingest into
+            items: the items to ingest
+            geometries: a list of geometries needed for each item
+        """
+        item_names = [item.name for item in items]
+        item_names.sort()
+        for cur_item, cur_geometries in zip(items, geometries):
+            if tile_store.is_vector_ready(cur_item.name):
+                continue
+
+            print(
+                f"ingesting osm item {cur_item.name} "
+                + f"with {len(cur_geometries)} geometries"
+            )
+            handler = OsmHandler(self.categories, cur_geometries)
+            with get_upath_local(UPath(cur_item.path_uri)) as local_fname:
+                handler.apply_file(local_fname)
+
+            tile_store.write_vector(cur_item.name, handler.features)
+
+    @staticmethod
+    def from_config(config: VectorLayerConfig, ds_path: UPath) -> "OpenStreetMap":
+        """Creates a new OpenStreetMap instance from a configuration dictionary."""
+        if config.data_source is None:
+            raise ValueError("data_source is required")
+        d = config.data_source.config_dict
+        categories = {
+            category_name: Filter.from_config(filter_config_dict)
+            for category_name, filter_config_dict in d["categories"].items()
+        }
+        pbf_fnames = [join_upath(ds_path, pbf_fname) for pbf_fname in d["pbf_fnames"]]
+        bounds_fname = join_upath(ds_path, d["bounds_fname"])
+        return OpenStreetMap(
+            config=config,
+            pbf_fnames=pbf_fnames,
+            bounds_fname=bounds_fname,
+            categories=categories,
+        )
+
+    def deserialize_item(self, serialized_item: Any) -> OsmItem:
+        """Deserializes an item from JSON-decoded data."""
+        return OsmItem.deserialize(serialized_item)
+
     def __init__(
         self,
         config: VectorLayerConfig,
@@ -420,25 +503,6 @@ class OpenStreetMap(DataSource[OsmItem]):
         # Detect bounds of each pbf file if needed.
         self.pbf_bounds = self._get_pbf_bounds()
 
-    @staticmethod
-    def from_config(config: VectorLayerConfig, ds_path: UPath) -> "OpenStreetMap":
-        """Creates a new OpenStreetMap instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("data_source is required")
-        d = config.data_source.config_dict
-        categories = {
-            category_name: Filter.from_config(filter_config_dict)
-            for category_name, filter_config_dict in d["categories"].items()
-        }
-        pbf_fnames = [join_upath(ds_path, pbf_fname) for pbf_fname in d["pbf_fnames"]]
-        bounds_fname = join_upath(ds_path, d["bounds_fname"])
-        return OpenStreetMap(
-            config=config,
-            pbf_fnames=pbf_fnames,
-            bounds_fname=bounds_fname,
-            categories=categories,
-        )
-
     def _get_pbf_bounds(self) -> list[tuple[float, float, float, float]]:
         # Determine WGS84 bounds of each PBF file by processing them through
         # BoundsHandler.
@@ -459,67 +523,3 @@ class OpenStreetMap(DataSource[OsmItem]):
                 pbf_bounds = json.load(f)
 
         return pbf_bounds
-
-    def get_items(
-        self, geometries: list[STGeometry], query_config: QueryConfig
-    ) -> list[list[list[OsmItem]]]:
-        """Get a list of items in the data source intersecting the given geometries.
-
-        Args:
-            geometries: the spatiotemporal geometries
-            query_config: the query configuration
-
-        Returns:
-            List of groups of items that should be retrieved for each geometry.
-        """
-        items = []
-        for pbf_fname, bounds in zip(self.pbf_fnames, self.pbf_bounds):
-            items.append(
-                OsmItem(
-                    pbf_fname.name,
-                    STGeometry(WGS84_PROJECTION, shapely.box(*bounds), None),
-                    pbf_fname.absolute().as_uri(),
-                )
-            )
-
-        wgs84_geometries = [
-            geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
-        ]
-        groups = []
-        for geometry in wgs84_geometries:
-            cur_groups = match_candidate_items_to_window(geometry, items, query_config)
-            groups.append(cur_groups)
-        return groups
-
-    def deserialize_item(self, serialized_item: Any) -> OsmItem:
-        """Deserializes an item from JSON-decoded data."""
-        return OsmItem.deserialize(serialized_item)
-
-    def ingest(
-        self,
-        tile_store: TileStoreWithLayer,
-        items: list[OsmItem],
-        geometries: list[list[STGeometry]],
-    ) -> None:
-        """Ingest items into the given tile store.
-
-        Args:
-            tile_store: the tile store to ingest into
-            items: the items to ingest
-            geometries: a list of geometries needed for each item
-        """
-        item_names = [item.name for item in items]
-        item_names.sort()
-        for cur_item, cur_geometries in zip(items, geometries):
-            if tile_store.is_vector_ready(cur_item.name):
-                continue
-
-            print(
-                f"ingesting osm item {cur_item.name} "
-                + f"with {len(cur_geometries)} geometries"
-            )
-            handler = OsmHandler(self.categories, cur_geometries)
-            with get_upath_local(UPath(cur_item.path_uri)) as local_fname:
-                handler.apply_file(local_fname)
-
-            tile_store.write_vector(cur_item.name, handler.features)
