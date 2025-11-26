@@ -403,7 +403,7 @@ class Sentinel2Item(Item):
 
 
 class Sentinel2(
-    ItemLookupDataSource[Sentinel2Item], RetrieveItemDataSource[Sentinel2Item]
+    ItemLookupDataSource[Sentinel2Item], 
 ):
     """A data source for Sentinel-2 L1C and L2A imagery on AWS.
 
