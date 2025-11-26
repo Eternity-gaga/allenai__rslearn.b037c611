@@ -99,11 +99,6 @@ class WorldCover(LocalFiles):
                 logger.debug("%s has already been downloaded at %s", fname, dst_fname)
                 continue
             logger.info("downloading %s to %s", src_url, dst_fname)
-            with requests.get(src_url, stream=True, timeout=self.TIMEOUT_SECONDS) as r:
-                r.raise_for_status()
-                with open_atomic(dst_fname, "wb") as f:
-                    for chunk in r.iter_content(chunk_size=8192):
-                        f.write(chunk)
 
         # Extract the zip files.
         # We use a .extraction_complete file to indicate that the extraction is done.
