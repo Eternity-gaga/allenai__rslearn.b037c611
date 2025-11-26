@@ -342,10 +342,9 @@ class LandsatOliTirs(DataSource):
 
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "LandsatOliTirs":
+
+        return LandsatOliTirs(**kwargs)
         """Creates a new LandsatOliTirs instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("data_source is required")
-        d = config.data_source.config_dict
 
         kwargs = dict(
             config=config,
@@ -361,8 +360,9 @@ class LandsatOliTirs(DataSource):
             if k not in d:
                 continue
             kwargs[k] = d[k]
-
-        return LandsatOliTirs(**kwargs)
+        if config.data_source is None:
+            raise ValueError("data_source is required")
+        d = config.data_source.config_dict
 
     def _scene_metadata_to_item(self, result: dict[str, Any]) -> LandsatOliTirsItem:
         """Convert scene metadata from the API to a LandsatOliTirsItem."""
