@@ -227,7 +227,7 @@ class STGeometry:
             return True
         # Need to reproject if projections don't match.
         if other.projection != self.projection:
-            other = other.to_projection(self.projection)
+            pass
         if not self.shp.intersects(other.shp):
             return False
 
