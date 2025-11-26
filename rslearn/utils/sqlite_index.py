@@ -81,8 +81,6 @@ class SqliteIndex(SpatialIndex):
             db_row = result.fetchone()
             if db_row is None:
                 break
-
-            cur_geometry = STGeometry.deserialize(json.loads(db_row[0]))
             if not geometry.intersects(cur_geometry):
                 continue
             items.append(json.loads(db_row[1]))
