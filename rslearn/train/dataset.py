@@ -33,7 +33,7 @@ class SamplerFactory:
     This enables configuring a sampler without needing to pass the dataset.
     """
 
-    def get_sampler(self, dataset: "ModelDataset") -> torch.utils.data.Sampler:
+    def get_sampler(self, dataset: 'ModelDataset') ->torch.utils.data.Sampler:
         """Create a sampler for the given dataset.
 
         Args:
@@ -42,7 +42,7 @@ class SamplerFactory:
         Returns:
             a sampler
         """
-        raise NotImplementedError
+        raise NotImplementedError("Subclasses must implement get_sampler()")
 
 
 class RandomSamplerFactory(SamplerFactory):
