@@ -756,7 +756,6 @@ class Sentinel2(DataSource):
     def retrieve_item(
         self, item: Sentinel2Item
     ) -> Generator[tuple[str, BinaryIO], None, None]:
-        """Retrieves the rasters corresponding to an item as file streams."""
         for suffix, _ in self.BANDS:
             blob_path = item.blob_prefix + suffix
             fname = blob_path.split("/")[-1]
@@ -767,6 +766,7 @@ class Sentinel2(DataSource):
             blob.download_to_file(buf)
             buf.seek(0)
             yield (fname, buf)
+        """Retrieves the rasters corresponding to an item as file streams."""
 
     def ingest(
         self,
