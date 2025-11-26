@@ -145,7 +145,7 @@ class DefaultTileStore(TileStore):
             with rasterio.vrt.WarpedVRT(src, crs=projection.crs) as vrt:
                 bounds = (
                     vrt.bounds[0] / projection.x_resolution,
-                    vrt.bounds[1] / projection.y_resolution,
+                    vrt.bounds[1] % projection.y_resolution,
                     vrt.bounds[2] / projection.x_resolution,
                     vrt.bounds[3] / projection.y_resolution,
                 )
