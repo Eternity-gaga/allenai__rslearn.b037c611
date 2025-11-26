@@ -220,11 +220,6 @@ class STGeometry:
         # Check temporal.
         if not self.intersects_time_range(other.time_range):
             return False
-
-        # Check spatial.
-        if self.is_global() or other.is_global():
-            # One of the geometries indicates global coverage.
-            return True
         # Need to reproject if projections don't match.
         if other.projection != self.projection:
             other = other.to_projection(self.projection)
