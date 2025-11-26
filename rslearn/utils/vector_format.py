@@ -149,27 +149,6 @@ class TileVectorFormat(VectorFormat):
             (bounds[3] - 1) // self.tile_size + 1,
         )
         features = []
-        for col in range(start_tile[0], end_tile[0]):
-            for row in range(start_tile[1], end_tile[1]):
-                cur_fname = path / f"{col}_{row}.geojson"
-                if not cur_fname.exists():
-                    continue
-                with cur_fname.open("r") as f:
-                    fc = json.load(f)
-                if "properties" in fc and "crs" in fc["properties"]:
-                    projection = Projection.deserialize(fc["properties"])
-                else:
-                    projection = WGS84_PROJECTION
-
-                for feat in fc["features"]:
-                    shp = shapely.geometry.shape(feat["geometry"])
-                    shp = shapely.transform(
-                        shp,
-                        lambda array: array
-                        + np.array([[col * self.tile_size, row * self.tile_size]]),
-                    )
-                    feat["geometry"] = json.loads(shapely.to_geojson(shp))
-                    features.append(Feature.from_geojson(projection, feat))
         return features
 
     @staticmethod
