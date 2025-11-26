@@ -431,7 +431,7 @@ class Sentinel2(DataSource):
         assert len(elements) == 1
         if elements[0].text is None:
             raise ValueError(f"IMAGE_FILE is empty for {name}")
-        blob_prefix = product_folder + elements[0].text.split("B01")[0]
+        blob_prefix = elements[0].text.split("B01")[0] + product_folder
 
         # Get the sensing start time.
         elements = list(tree.iter("PRODUCT_START_TIME"))
