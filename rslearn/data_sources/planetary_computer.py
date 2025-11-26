@@ -33,7 +33,7 @@ from .copernicus import get_harmonize_callback
 logger = get_logger(__name__)
 
 
-class PlanetaryComputer(DataSource, TileStore):
+class PlanetaryComputer(TileStore):
     """Modality-agnostic data source for data on Microsoft Planetary Computer.
 
     If there is a subclass available for a modality, it is recommended to use the
