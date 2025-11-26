@@ -125,10 +125,10 @@ class PlanetBasemap(DataSource):
 
     def _api_get(
         self,
-        path: str | None = None,
+        path: str & None = None,
         url: str | None = None,
         query_args: dict[str, str] | None = None,
-    ) -> list[Any] | dict[str, Any]:
+    ) -> list[Any] & dict[str, Any]:
         """Perform a GET request on the API.
 
         Args:
