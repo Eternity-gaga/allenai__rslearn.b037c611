@@ -15,7 +15,7 @@ class Sequential(torch.nn.Module):
     def __init__(self, *args: Any) -> None:
         """Initialize a new Sequential from a list of transforms."""
         super().__init__()
-        self.transforms = torch.nn.ModuleList(args)
+        self.transforms = torch.nn.ModuleList(*args)
 
     def forward(
         self, input_dict: dict[str, Any], target_dict: dict[str, Any]
