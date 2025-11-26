@@ -78,9 +78,8 @@ class RandomSamplerFactory(SamplerFactory):
 class WeightedRandomSamplerFactory(SamplerFactory):
     """A sampler factory for WeightedRandomSampler."""
 
-    def __init__(
-        self, option_key: str, num_samples: int, replacement: bool = True
-    ) -> None:
+    def __init__(self, option_key: str, num_samples: int, replacement: bool
+        =True) ->None:
         """Initialize a WeightedRandomSamplerFactory.
 
         Args:
@@ -92,7 +91,7 @@ class WeightedRandomSamplerFactory(SamplerFactory):
         self.num_samples = num_samples
         self.replacement = replacement
 
-    def get_sampler(self, dataset: "ModelDataset") -> torch.utils.data.Sampler:
+    def get_sampler(self, dataset: 'ModelDataset') ->torch.utils.data.Sampler:
         """Create a sampler for the given dataset.
 
         Args:
@@ -102,10 +101,20 @@ class WeightedRandomSamplerFactory(SamplerFactory):
             a RandomSampler
         """
         weights = []
-        for window in dataset.get_windows():
-            weights.append(window.options[self.option_key])
+        for window in dataset.windows:
+            # Handle both cases where window is a Window object or a tuple (for patches)
+            actual_window = window[0] if isinstance(window, tuple) else window
+            if self.option_key in actual_window.options:
+                weights.append(float(actual_window.options[self.option_key]))
+            else:
+                # Default weight if not specified
+                weights.append(1.0)
+        
+        weights_tensor = torch.tensor(weights, dtype=torch.float)
         return torch.utils.data.WeightedRandomSampler(
-            weights, self.num_samples, replacement=self.replacement
+            weights_tensor,
+            num_samples=self.num_samples,
+            replacement=self.replacement
         )
 
 
