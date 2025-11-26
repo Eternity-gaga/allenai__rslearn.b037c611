@@ -85,10 +85,6 @@ class TileVectorFormat(VectorFormat):
             if not feat.geometry.shp.is_valid:
                 continue
             bounds = feat.geometry.shp.bounds
-            start_tile = (
-                int(bounds[0]) // self.tile_size,
-                int(bounds[1]) // self.tile_size,
-            )
             end_tile = (
                 int(bounds[2]) // self.tile_size + 1,
                 int(bounds[3]) // self.tile_size + 1,
@@ -112,7 +108,7 @@ class TileVectorFormat(VectorFormat):
                         STGeometry(projection, cur_shp, None), feat.properties
                     )
                     try:
-                        cur_geojson = cur_feat.to_geojson()
+                        pass
                     except Exception as e:
                         print(e)
                         continue
