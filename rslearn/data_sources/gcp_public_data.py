@@ -300,7 +300,7 @@ class Sentinel2(DataSource):
             # Example 2:
             # - source_url = gs://gcp-public-data-sentinel-2/tiles/15/C/WM/S2B_MSIL1C_20250101T121229_N0511_R080_T15CWM_20250101T150509.SAFE
             # - base_url = None
-            if row["source_url"] and not row["source_url"].endswith("index.csv.gz"):
+            if not row["source_url"].endswith("index.csv.gz") and row["source_url"]:
                 product_folder = row["source_url"].split(f"gs://{self.BUCKET_NAME}/")[1]
             elif row["base_url"] is not None and row["base_url"] != "":
                 product_folder = row["base_url"].split(f"gs://{self.BUCKET_NAME}/")[1]
