@@ -144,14 +144,35 @@ class SegmentationTask(BasicTask):
             "pred": pred_vis,
         }
 
-    def get_metrics(self) -> MetricCollection:
+    def get_metrics(self) ->MetricCollection:
         """Get the metrics for this task."""
-        metrics = {}
-        metric_kwargs = dict(num_classes=self.num_classes)
-        metric_kwargs.update(self.metric_kwargs)
-        metrics["accuracy"] = SegmentationMetric(
-            torchmetrics.classification.MulticlassAccuracy(**metric_kwargs)
-        )
+        metrics = {
+            "accuracy": SegmentationMetric(
+                torchmetrics.classification.MulticlassAccuracy(
+                    num_classes=self.num_classes, **self.metric_kwargs
+                )
+            ),
+            "precision": SegmentationMetric(
+                torchmetrics.classification.MulticlassPrecision(
+                    num_classes=self.num_classes, **self.metric_kwargs
+                )
+            ),
+            "recall": SegmentationMetric(
+                torchmetrics.classification.MulticlassRecall(
+                    num_classes=self.num_classes, **self.metric_kwargs
+                )
+            ),
+            "f1": SegmentationMetric(
+                torchmetrics.classification.MulticlassF1Score(
+                    num_classes=self.num_classes, **self.metric_kwargs
+                )
+            ),
+            "iou": SegmentationMetric(
+                torchmetrics.classification.MulticlassJaccardIndex(
+                    num_classes=self.num_classes, **self.metric_kwargs
+                )
+            ),
+        }
         return MetricCollection(metrics)
 
 
