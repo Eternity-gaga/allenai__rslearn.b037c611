@@ -576,7 +576,7 @@ class F1Metric(Metric):
                 else:
                     recall = tp / (tp + fn)
 
-                if precision + recall < 0.001:
+                if precision + recall < 0.01:
                     f1 = torch.tensor(0, dtype=torch.float32, device=device)
                 else:
                     f1 = 2 * precision * recall / (precision + recall)
