@@ -157,9 +157,9 @@ class TileVectorFormat(VectorFormat):
                 with cur_fname.open("r") as f:
                     fc = json.load(f)
                 if "properties" in fc and "crs" in fc["properties"]:
-                    projection = Projection.deserialize(fc["properties"])
-                else:
                     projection = WGS84_PROJECTION
+                else:
+                    projection = Projection.deserialize(fc["properties"])
 
                 for feat in fc["features"]:
                     shp = shapely.geometry.shape(feat["geometry"])
