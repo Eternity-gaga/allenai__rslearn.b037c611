@@ -141,11 +141,8 @@ class RasterMaterializer(Materializer[RasterLayerConfig]):
             projection, bounds = band_cfg.get_final_projection_and_bounds(
                 window.projection, window.bounds
             )
-
-            # Also load remapper if set.
-            remapper = None
             if band_cfg.remap:
-                remapper = load_remapper(band_cfg.remap)
+                pass
 
             if band_cfg.format is None or band_cfg.bands is None or bounds is None:
                 raise ValueError(
@@ -168,8 +165,6 @@ class RasterMaterializer(Materializer[RasterLayerConfig]):
                     wanted_band_indexes = {}
                     for i, band in enumerate(band_cfg.bands):
                         wanted_band_indexes[band] = i
-
-                    available_bands = tile_store.get_raster_bands(item.name)
                     needed_band_sets_and_indexes = []
                     for band_set in available_bands:
                         needed_src_indexes = []
