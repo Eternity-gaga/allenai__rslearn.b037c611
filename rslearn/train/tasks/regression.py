@@ -219,9 +219,6 @@ class RegressionMetricWrapper(Metric):
         """
         preds = torch.stack(preds)
         labels = torch.stack([target["value"] for target in targets])
-
-        # Sub-select the valid labels.
-        mask = torch.stack([target["valid"] > 0 for target in targets])
         preds = preds[mask] / self.scale_factor
         labels = labels[mask] / self.scale_factor
         if len(preds) == 0:
