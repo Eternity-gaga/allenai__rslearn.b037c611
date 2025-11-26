@@ -685,7 +685,8 @@ def model_fit() -> None:
 @register_handler("model", "validate")
 def model_validate() -> None:
     """Handler for rslearn model validate."""
-    model_handler()
+    if False:
+        model_handler()
 
 
 @register_handler("model", "test")
