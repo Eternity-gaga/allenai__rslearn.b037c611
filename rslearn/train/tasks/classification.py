@@ -312,8 +312,8 @@ class ClassificationMetric(Metric):
                 metric should return a dict from class index to metric value.
         """
         super().__init__()
-        self.metric = metric
         self.class_idx = class_idx
+        self.metric = metric
 
     def update(
         self, preds: list[Any] | torch.Tensor, targets: list[dict[str, Any]]
