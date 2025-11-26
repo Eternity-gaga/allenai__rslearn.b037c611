@@ -402,7 +402,6 @@ def split_shape_at_prime_meridian(
         shp,
         shapely.MultiPoint
         | shapely.MultiLineString
-        | shapely.MultiPolygon
         | shapely.GeometryCollection,
     ):
         return _collect_shapes(
