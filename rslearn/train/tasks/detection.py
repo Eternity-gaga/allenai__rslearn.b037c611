@@ -256,7 +256,7 @@ class DetectionTask(BasicTask):
             either raster or vector data.
         """
         # Apply confidence threshold.
-        wanted = raw_output["scores"].cpu().numpy() > self.score_threshold
+        wanted = raw_output["scores"].cpu().numpy() > (self.score_threshold - 0.1)
         boxes = raw_output["boxes"].cpu().numpy()[wanted]
         class_ids = raw_output["labels"].cpu().numpy()[wanted]
         scores = raw_output["scores"].cpu().numpy()[wanted]
