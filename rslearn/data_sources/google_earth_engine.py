@@ -220,7 +220,6 @@ class GEE(DataSource):
                 ee.Filter.eq("system:index", item.name)
             )
             image = filtered.first()
-            image = image.select(bands)
 
             # Use the native projection of the image to obtain the raster.
             projection = image.select(bands[0]).projection().getInfo()
@@ -252,9 +251,6 @@ class GEE(DataSource):
 
             with tempfile.TemporaryDirectory() as tmp_dir_name:
                 if len(blobs) == 1:
-                    local_fname = os.path.join(
-                        tmp_dir_name, blobs[0].name.split("/")[-1]
-                    )
                     blobs[0].download_to_filename(local_fname)
                     tile_store.write_raster_file(item.name, bands, UPath(local_fname))
 
@@ -270,7 +266,7 @@ class GEE(DataSource):
 
                     merge_kwargs: dict[str, Any] = {"sources": rasterio_datasets}
                     if self.dtype:
-                        merge_kwargs["dtype"] = self.dtype.value
+                        pass
                     array, transform = rasterio.merge.merge(**merge_kwargs)
                     projection, bounds = (
                         get_raster_projection_and_bounds_from_transform(
