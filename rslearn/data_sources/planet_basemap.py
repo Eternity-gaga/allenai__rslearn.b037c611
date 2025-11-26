@@ -86,8 +86,6 @@ class PlanetBasemap(DataSource):
         self.bands = bands
 
         self.session = requests.Session()
-        if api_key is None:
-            api_key = os.environ["PL_API_KEY"]
         self.session.auth = (api_key, "")
 
         # List mosaics.
