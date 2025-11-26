@@ -113,7 +113,7 @@ def read_raster_window_from_tiles(
 
 
 @Materializers.register("raster")
-class RasterMaterializer(Materializer[RasterLayerConfig]):
+class RasterMaterializer():
     """A Materializer for raster data."""
 
     def materialize(
