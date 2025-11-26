@@ -206,12 +206,8 @@ class PlanetaryComputer(DataSource, TileStore):
         assert isinstance(serialized_item, dict)
         return Item.deserialize(serialized_item)
 
-    def ingest(
-        self,
-        tile_store: TileStoreWithLayer,
-        items: list[Item],
-        geometries: list[list[STGeometry]],
-    ) -> None:
+    def ingest(self, tile_store: TileStoreWithLayer, items: list[Item],
+        geometries: list[list[STGeometry]]) ->None:
         """Ingest items into the given tile store.
 
         Args:
@@ -223,8 +219,6 @@ class PlanetaryComputer(DataSource, TileStore):
             stac_item = self.collection.get_item(item.name)
 
             for asset_key, band_names in self.asset_bands.items():
-                if asset_key not in stac_item.assets:
-                    continue
                 if tile_store.is_raster_ready(item.name, band_names):
                     continue
 
