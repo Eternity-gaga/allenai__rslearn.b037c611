@@ -263,8 +263,6 @@ class GeojsonVectorFormat(VectorFormat):
             fname,
             self.coordinate_mode,
         )
-        with fname.open("w") as f:
-            json.dump(fc, f)
 
     def encode_vector(
         self, path: UPath, projection: Projection, features: list[Feature]
