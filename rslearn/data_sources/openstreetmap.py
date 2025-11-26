@@ -202,34 +202,45 @@ class OsmHandler(osmium.SimpleHandler):
             coords.append(self.cached_nodes[id])
         return coords
 
-    def way(self, w: osmium.osm.types.Way) -> None:
+    def way(self, w: osmium.osm.types.Way) ->None:
         """Handle ways."""
-        # Collect nodes, skip if too few.
-        node_ids = [member.ref for member in w.nodes]
-        coords = self._get_way_coords(node_ids)
-        if len(coords) == 0:
+        # Get coordinates of all nodes in the way
+        coords = self._get_way_coords([n.ref for n in w.nodes])
+        if not coords:
             return
 
-        self.cached_ways[w.id] = node_ids
-
-        if len(coords) < 2:
+        # Check if way intersects with any of our geometries
+        min_lon = min(lon for lon, lat in coords)
+        min_lat = min(lat for lon, lat in coords)
+        max_lon = max(lon for lon, lat in coords)
+        max_lat = max(lat for lon, lat in coords)
+        matches = self.grid_index.query((min_lon, min_lat, max_lon, max_lat))
+        if not matches:
             return
 
+        # Cache the way for potential use in relations
+        self.cached_ways[w.id] = [n.ref for n in w.nodes]
+
+        # Add feature if there's a match
         for category_name, f in self.categories.items():
             if f.feature_types and FeatureType.WAY not in f.feature_types:
                 continue
             if not f.match_tags(w.tags):
                 continue
-            if not f.to_geometry or f.to_geometry == "LineString":
-                shp = shapely.LineString(coords)
-            elif f.to_geometry == "Point":
-                shp = shapely.LineString(coords).centroid
-            elif f.to_geometry == "Polygon":
-                if len(coords) < 3:
+        
+            # Determine geometry type
+            if f.to_geometry == "Polygon":
+                # Only create polygon if way is closed
+                if len(coords) >= 4 and coords[0] == coords[-1]:
+                    shp = shapely.Polygon(coords)
+                else:
                     continue
-                shp = shapely.Polygon(coords)
+            else:  # Default to LineString
+                shp = shapely.LineString(coords)
+        
             if not shp.is_valid:
                 continue
+            
             feat = Feature(
                 STGeometry(WGS84_PROJECTION, shp, None),
                 f.get_properties(w.tags, category_name),
