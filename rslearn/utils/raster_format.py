@@ -418,68 +418,6 @@ class GeotiffRasterFormat(RasterFormat):
         if fname is None:
             fname = self.fname
 
-        with open_rasterio_upath_reader(path / fname) as src:
-            transform = src.transform
-            x_resolution = transform.a
-            y_resolution = transform.e
-            offset = (
-                int(transform.c / x_resolution),
-                int(transform.f / y_resolution),
-            )
-            # bounds is in global pixel coordinates.
-            # We first convert that to pixels relative to top-left of the raster.
-            relative_bounds = [
-                bounds[0] - offset[0],
-                bounds[1] - offset[1],
-                bounds[2] - offset[0],
-                bounds[3] - offset[1],
-            ]
-
-            # Make sure the requested bounds intersects the raster, otherwise the
-            # windowed read cannot be performed.
-            if (
-                relative_bounds[2] < 0
-                or relative_bounds[3] < 0
-                or relative_bounds[0] >= src.width
-                or relative_bounds[1] >= src.height
-            ):
-                # Assume all of the bands have the same dtype, so just use first
-                # one (src.dtypes is list of dtype per band).
-                return np.zeros(
-                    (src.count, bounds[3] - bounds[1], bounds[2] - bounds[0]),
-                    dtype=src.dtypes[0],
-                )
-
-            # Now get the actual pixels we will read, which must be contained in
-            # the GeoTIFF.
-            # Padding is (before_x, before_y, after_x, after_y) and will be used to
-            # pad the output back to the originally requested bounds.
-            padding = [0, 0, 0, 0]
-            if relative_bounds[0] < 0:
-                padding[0] = -relative_bounds[0]
-                relative_bounds[0] = 0
-            if relative_bounds[1] < 0:
-                padding[1] = -relative_bounds[1]
-                relative_bounds[1] = 0
-            if relative_bounds[2] > src.width:
-                padding[2] = relative_bounds[2] - src.width
-                relative_bounds[2] = src.width
-            if relative_bounds[3] > src.height:
-                padding[3] = relative_bounds[3] - src.height
-                relative_bounds[3] = src.height
-
-            window = rasterio.windows.Window(
-                relative_bounds[0],
-                relative_bounds[1],
-                relative_bounds[2] - relative_bounds[0],
-                relative_bounds[3] - relative_bounds[1],
-            )
-            array = src.read(window=window)
-            array = np.pad(
-                array, ((0, 0), (padding[1], padding[3]), (padding[0], padding[2]))
-            )
-            return array
-
     def get_raster_bounds(self, path: UPath) -> PixelBounds:
         """Returns the bounds of the stored raster.
 
