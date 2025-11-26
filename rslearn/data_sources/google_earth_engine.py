@@ -150,9 +150,8 @@ class GEE(DataSource):
                 item = Item(row["system:index"], geometry)
                 rtree_index.insert(shp.bounds, json.dumps(item.serialize()))
 
-    def get_items(
-        self, geometries: list[STGeometry], query_config: QueryConfig
-    ) -> list[list[list[Item]]]:
+    def get_items(self, geometries: list[STGeometry], query_config: QueryConfig
+        ) ->list[list[list[Item]]]:
         """Get a list of items in the data source intersecting the given geometries.
 
         Args:
@@ -162,28 +161,25 @@ class GEE(DataSource):
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
-        wgs84_geometries = [
-            geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
-        ]
-
-        groups = []
-        for geometry in wgs84_geometries:
-            cur_items = []
-            encoded_items = self.rtree_index.query(geometry.shp.bounds)
-            for encoded_item in encoded_items:
-                item = Item.deserialize(json.loads(encoded_item))
-                if not item.geometry.shp.intersects(geometry.shp):
+        results = []
+        for geometry in geometries:
+            # Query spatial intersection
+            matching_items = []
+            for item_data in self.rtree_index.intersection(geometry.geometry.bounds, objects=True):
+                item = self.deserialize_item(json.loads(item_data.object))
+            
+                # Check temporal intersection if needed
+                if (query_config.temporal_intersection and 
+                    not geometry.temporal_range.intersects(item.geometry.temporal_range)):
                     continue
-                cur_items.append(item)
-
-            cur_items.sort(key=lambda item: item.geometry.time_range[0])  # type: ignore
-
-            cur_groups = rslearn.data_sources.utils.match_candidate_items_to_window(
-                geometry, cur_items, query_config
-            )
-            groups.append(cur_groups)
-
-        return groups
+                
+                matching_items.append(item)
+        
+            # Currently returning each item in its own group
+            item_groups = [[item] for item in matching_items]
+            results.append(item_groups)
+    
+        return results
 
     def deserialize_item(self, serialized_item: Any) -> Item:
         """Deserializes an item from JSON-decoded data."""
