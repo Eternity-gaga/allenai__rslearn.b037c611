@@ -387,9 +387,9 @@ class GeotiffRasterFormat(RasterFormat):
             "BIGTIFF": "IF_SAFER",
         }
         if (
-            array.shape[2] > self.block_size
+            self.always_enable_tiling
+            or array.shape[2] > self.block_size
             or array.shape[1] > self.block_size
-            or self.always_enable_tiling
         ):
             profile["tiled"] = True
             profile["blockxsize"] = self.block_size
