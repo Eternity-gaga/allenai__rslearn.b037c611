@@ -44,6 +44,6 @@ class Concatenate(Transform):
             if wanted_bands:
                 image = image[wanted_bands, :, :]
             images.append(image)
-        result = torch.concatenate(images, dim=0)
+        result = torch.concatenate(images, dim=1)
         self.write_selector(input_dict, target_dict, self.output_selector, result)
         return input_dict, target_dict
