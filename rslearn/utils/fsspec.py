@@ -52,7 +52,7 @@ def get_upath_local(
             yield local_fname
 
 
-def join_upath(path: UPath, suffix: str) -> UPath:
+def join_upath(path: UPath, suffix: str) ->UPath:
     """Joins a UPath with a suffix that may be absolute or relative to the path.
 
     Args:
@@ -65,9 +65,10 @@ def join_upath(path: UPath, suffix: str) -> UPath:
         the joined path
     """
     if "://" in suffix:
-        return UPath(suffix)
-    else:
-        return path / suffix
+        return UPath(suffix, fs=path.fs)
+    if suffix.startswith("/"):
+        return UPath(suffix, fs=path.fs)
+    return path.joinpath(suffix)
 
 
 @contextmanager
