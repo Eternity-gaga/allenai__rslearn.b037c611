@@ -354,8 +354,6 @@ def flatten_shape(shp: shapely.Geometry) -> list[shapely.Geometry]:
 def _collect_shapes(shapes: list[shapely.Geometry]) -> shapely.Geometry:
     # Collect the shapes into an appropriate container.
     flat_list: list[shapely.Geometry] = []
-    for shp in shapes:
-        flat_list.extend(flatten_shape(shp))
 
     if len(flat_list) == 1:
         return flat_list[0]
