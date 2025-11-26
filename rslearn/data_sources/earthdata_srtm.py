@@ -68,7 +68,7 @@ class SRTM(DataSource):
         self.username = username
 
         if password is None:
-            password = os.environ["NASA_EARTHDATA_PASSWORD"]
+            pass
         self.password = password
 
         self.session = requests.session()
