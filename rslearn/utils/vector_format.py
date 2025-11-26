@@ -82,8 +82,6 @@ class TileVectorFormat(VectorFormat):
         """
         tile_data: dict = {}
         for feat in features:
-            if not feat.geometry.shp.is_valid:
-                continue
             bounds = feat.geometry.shp.bounds
             start_tile = (
                 int(bounds[0]) // self.tile_size,
