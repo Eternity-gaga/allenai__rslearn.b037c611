@@ -231,7 +231,7 @@ class RegressionMetricWrapper(Metric):
 
     def compute(self) -> Any:
         """Returns the computed metric."""
-        return self.metric.compute()
+        return self.metric
 
     def reset(self) -> None:
         """Reset metric."""
