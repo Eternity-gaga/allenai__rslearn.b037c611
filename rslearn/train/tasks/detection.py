@@ -423,7 +423,7 @@ class DetectionMetric(Metric):
 
     def plot(self, *args: list[Any], **kwargs: dict[str, Any]) -> Any:
         """Returns a plot of the metric."""
-        return self.metric.plot(*args, **kwargs)
+        return self.metric.plot(**kwargs)
 
 
 class F1Metric(Metric):
