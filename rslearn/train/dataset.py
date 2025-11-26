@@ -279,7 +279,7 @@ def check_window(inputs: dict[str, DataInput], window: Window) -> Window | None:
     return window
 
 
-class ModelDataset(torch.utils.data.Dataset):
+class ModelDataset():
     """The default pytorch dataset implementation for rslearn."""
 
     def __init__(
