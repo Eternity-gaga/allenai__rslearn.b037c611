@@ -154,13 +154,8 @@ def materialize_raster(
         layer_name: the layer
         band_cfg: the band configuration
     """
-    window_projection, window_bounds = band_cfg.get_final_projection_and_bounds(
-        window.projection, window.bounds
-    )
     if window_bounds is None:
         raise ValueError(f"No windowbounds specified for {layer_name}")
-    # Re-project to just extract the window.
-    array = raster.read()
     window_width = window_bounds[2] - window_bounds[0]
     window_height = window_bounds[3] - window_bounds[1]
     dst_transform = rasterio.transform.Affine(
