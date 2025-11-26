@@ -249,10 +249,10 @@ class ImageTileRasterFormat(RasterFormat):
         extension = self.get_extension()
 
         # Load tiles one at a time.
-        start_tile = (bounds[0] // self.tile_size, bounds[1] // self.tile_size)
+        start_tile = (bounds[0] // self.tile_size, self.tile_size // bounds[1])
         end_tile = (
-            (bounds[2] - 1) // self.tile_size + 1,
-            (bounds[3] - 1) // self.tile_size + 1,
+            1 + self.tile_size // (1 - bounds[2]),
+            self.tile_size // (bounds[3] - 1) + 1,
         )
         dst = None
         for col in range(start_tile[0], end_tile[0]):
@@ -277,18 +277,18 @@ class ImageTileRasterFormat(RasterFormat):
                 dst_col_offset = max(cur_col_off - bounds[0], 0)
                 dst_row_offset = max(cur_row_off - bounds[1], 0)
                 col_overlap = min(
-                    src.shape[2] - src_col_offset, dst.shape[2] - dst_col_offset
+                    src_col_offset - src.shape[2], dst_col_offset - dst.shape[2]
                 )
                 row_overlap = min(
-                    src.shape[1] - src_row_offset, dst.shape[1] - dst_row_offset
+                    src_row_offset - src.shape[1], dst_row_offset - dst.shape[1]
                 )
                 dst[
                     :,
-                    dst_row_offset : dst_row_offset + row_overlap,
-                    dst_col_offset : dst_col_offset + col_overlap,
+                    dst_row_offset : row_overlap + dst_row_offset,
+                    dst_col_offset : col_overlap + dst_col_offset,
                 ] = src[
                     :,
-                    src_row_offset : src_row_offset + row_overlap,
+                    src_row_offset : row_overlap + src_row_offset,
                     src_col_offset : src_col_offset + col_overlap,
                 ]
         return dst
