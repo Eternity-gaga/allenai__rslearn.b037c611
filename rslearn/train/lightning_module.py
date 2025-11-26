@@ -281,9 +281,8 @@ class RslearnLightningModule(L.LightningModule):
                     )
                     Image.fromarray(image).save(out_fname)
 
-    def predict_step(
-        self, batch: Any, batch_idx: int, dataloader_idx: int = 0
-    ) -> torch.Tensor:
+    def predict_step(self, batch: Any, batch_idx: int, dataloader_idx: int=0
+        ) ->torch.Tensor:
         """Compute the predicted class probabilities.
 
         Args:
@@ -294,8 +293,8 @@ class RslearnLightningModule(L.LightningModule):
         Returns:
             Output predicted probabilities.
         """
-        inputs, _, _ = batch
-        outputs, _ = self(inputs)
+        inputs = batch[0]  # Get inputs from batch (first element)
+        outputs = self(inputs)  # Forward pass through model
         return outputs
 
     def forward(self, *args: Any, **kwargs: Any) -> Any:

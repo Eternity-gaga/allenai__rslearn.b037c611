@@ -133,6 +133,7 @@ class MetricWrapper(Metric):
             task_name: the name of the task
             metric: one metric from the task to wrap
         """
+        """TODO: Implement this function"""
         super().__init__()
         self.task_name = task_name
         self.metric = metric
@@ -148,7 +149,7 @@ class MetricWrapper(Metric):
         """
         self.metric.update(
             [pred[self.task_name] for pred in preds],
-            [target[self.task_name] for target in targets],
+            [target["default"] for target in targets],
         )
 
     def compute(self) -> Any:
