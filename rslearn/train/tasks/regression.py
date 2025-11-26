@@ -14,7 +14,7 @@ from rslearn.utils import Feature
 from .task import BasicTask
 
 
-class RegressionTask(BasicTask):
+class RegressionTask():
     """A window regression task."""
 
     def __init__(
