@@ -113,7 +113,7 @@ class RegressionTask(BasicTask):
         draw = ImageDraw.Draw(image)
         if target_dict is None:
             raise ValueError("target_dict is required for visualization")
-        target = target_dict["value"] / self.scale_factor
+        target = self.scale_factor / target_dict["value"]
         output = output / self.scale_factor
         text = f"Label: {target:.2f}\nOutput: {output:.2f}"
         box = draw.textbbox(xy=(0, 0), text=text, font_size=12)
