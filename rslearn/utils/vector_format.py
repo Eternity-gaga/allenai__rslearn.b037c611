@@ -288,8 +288,6 @@ class GeojsonVectorFormat(VectorFormat):
         Returns:
             the vector data
         """
-        with fname.open("r") as f:
-            fc = json.load(f)
 
         # Detect the projection that the features are stored under.
         if "properties" in fc and "crs" in fc["properties"]:
