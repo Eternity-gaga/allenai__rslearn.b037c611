@@ -85,8 +85,6 @@ class Filter:
                 return False
             if not values:
                 continue
-            if tags[tag_name] not in values:
-                return False
         return True
 
     def get_properties(
