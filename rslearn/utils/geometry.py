@@ -74,13 +74,9 @@ class Projection:
             return False
         return True
 
-    def __repr__(self) -> str:
+    def __repr__(self) ->str:
         """Returns a string representation of this projection."""
-        return (
-            f"Projection(crs={self.crs}, "
-            + f"x_resolution={self.x_resolution}, "
-            + f"y_resolution={self.y_resolution})"
-        )
+        return f"Projection(crs={self.crs!r}, x_resolution={self.x_resolution}, y_resolution={self.y_resolution})"
 
     def __str__(self) -> str:
         """Returns a human-readable string summary of this projection."""
