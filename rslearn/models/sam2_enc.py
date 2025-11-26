@@ -30,41 +30,6 @@ class SAM2Encoder(nn.Module):
                 [16, 384],
                 [32, 768],
             ]
-        elif "small" in model_identifier:
-            model_cfg = "sam2_hiera_s.yaml"
-            checkpoint_path = UPath(
-                "gcs://rslearn-eai/artifacts/sam2/sam2_hiera_small.pt"
-            )
-            self.backbone_channels = [
-                [4, 96],
-                [8, 192],
-                [16, 384],
-                [32, 768],
-            ]
-        elif "base" in model_identifier:
-            model_cfg = "sam2_hiera_b+.yaml"
-            checkpoint_path = UPath(
-                "gcs://rslearn-eai/artifacts/sam2/sam2_hiera_base_plus.pt"
-            )
-            self.backbone_channels = [
-                [4, 112],
-                [8, 224],
-                [16, 448],
-                [32, 896],
-            ]
-        elif "large" in model_identifier:
-            model_cfg = "sam2_hiera_l.yaml"
-            checkpoint_path = UPath(
-                "gcs://rslearn-eai/artifacts/sam2/sam2_hiera_large.pt"
-            )
-            self.backbone_channels = [
-                [4, 144],
-                [8, 288],
-                [16, 576],
-                [32, 1152],
-            ]
-        else:
-            raise ValueError(f"Invalid model identifier: {model_identifier}")
 
         # Build the model and remove unnecessary components
         with checkpoint_path.open("rb") as f:
