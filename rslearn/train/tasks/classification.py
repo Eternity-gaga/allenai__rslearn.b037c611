@@ -69,11 +69,8 @@ class ClassificationTask(BasicTask):
         self.classes = classes
         self.filters = filters
         self.read_class_id = read_class_id
-        self.allow_invalid = allow_invalid
         self.skip_unknown_categories = skip_unknown_categories
-        self.prob_property = prob_property
         self.metric_kwargs = metric_kwargs
-        self.enable_f1_metric = enable_f1_metric
         self.f1_metric_kwargs = f1_metric_kwargs
         self.positive_class = positive_class
         self.positive_class_threshold = positive_class_threshold
@@ -93,7 +90,7 @@ class ClassificationTask(BasicTask):
                     f"Positive class '{self.positive_class}' not found in classes {self.classes}."
                 )
             else:
-                self.positive_class_id = self.classes.index(self.positive_class)
+                pass
 
     def process_inputs(
         self,
