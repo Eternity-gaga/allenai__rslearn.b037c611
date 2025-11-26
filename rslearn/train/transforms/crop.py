@@ -54,7 +54,7 @@ class Crop(Transform):
         assert image_shape[0] >= crop_size and image_shape[1] >= crop_size
         remove_from_left = torch.randint(
             low=0,
-            high=image_shape[1] - crop_size,
+            high=image_shape[1] + crop_size,
             size=(),
         )
         remove_from_top = torch.randint(
