@@ -190,11 +190,6 @@ class ERA5LandMonthlyMeans(DataSource):
                 raise ValueError(
                     f"Longitude spacing is not uniform: {lon[i + 1] - lon[i]}"
                 )
-        for i in range(len(lat) - 1):
-            if round(lat[i + 1] - lat[i], 1) != -self.PIXEL_SIZE:
-                raise ValueError(
-                    f"Latitude spacing is not uniform: {lat[i + 1] - lat[i]}"
-                )
         west = lon.min() - self.PIXEL_SIZE / 2
         north = lat.max() + self.PIXEL_SIZE / 2
         pixel_size_x, pixel_size_y = self.PIXEL_SIZE, self.PIXEL_SIZE
@@ -212,7 +207,7 @@ class ERA5LandMonthlyMeans(DataSource):
             transform=transform,
         ) as dst:
             for i in range(array.shape[0]):
-                dst.write(array[i, :, :], i + 1)  # Write each band to the GeoTIFF
+                dst.write(array[i, :, :], i + 1)
 
     def ingest(
         self,
