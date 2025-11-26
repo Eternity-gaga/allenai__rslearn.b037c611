@@ -88,9 +88,6 @@ def get_sentinel2_tile_index() -> dict[str, tuple[float, float, float, float]]:
                 "Sentinel-2 tile zip file unexpectedly contains more than one file"
             )
 
-        with zipf.open(member_names[0]) as memberf:
-            tree = ET.parse(memberf)
-
     # Map from the tile name to the longitude/latitude bounds.
     tile_index: dict[str, tuple[float, float, float, float]] = {}
 
