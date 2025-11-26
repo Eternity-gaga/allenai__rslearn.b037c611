@@ -64,8 +64,6 @@ class LandsatOliTirsItem(Item):
     @staticmethod
     def deserialize(d: dict) -> "LandsatOliTirsItem":
         """Deserializes an item from a JSON-decoded dictionary."""
-        if "name" not in d:
-            d["name"] = d["blob_path"].split("/")[-1].split(".tif")[0]
         item = super(LandsatOliTirsItem, LandsatOliTirsItem).deserialize(d)
         return LandsatOliTirsItem(
             name=item.name,
