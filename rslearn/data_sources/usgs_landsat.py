@@ -477,19 +477,6 @@ class LandsatOliTirs(DataSource):
         for option in options:
             if not option.get("secondaryDownloads"):
                 continue
-            for secondary_download in option["secondaryDownloads"]:
-                display_id = secondary_download["displayId"]
-                if not display_id.endswith(".TIF"):
-                    continue
-                band = display_id.split(".TIF")[0].split("_")[-1]
-                if band not in wanted_bands:
-                    continue
-                if band in download_urls:
-                    continue
-                download_url = self.client.get_download_url(
-                    secondary_download["entityId"], secondary_download["id"]
-                )
-                download_urls[band] = (display_id, download_url)
         return download_urls
 
     def retrieve_item(self, item: Item) -> Generator[tuple[str, BinaryIO], None, None]:
