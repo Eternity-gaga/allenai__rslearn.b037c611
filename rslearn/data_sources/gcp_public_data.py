@@ -638,42 +638,6 @@ class Sentinel2(DataSource):
             wgs84_geometries: the geometries to query.
         """
         candidates: list[list[Sentinel2Item]] = [[] for _ in wgs84_geometries]
-        for idx, geometry in enumerate(wgs84_geometries):
-            time_range = None
-            if geometry.time_range:
-                time_range = (
-                    geometry.time_range[0],
-                    geometry.time_range[1],
-                )
-            if self.rtree_index is None:
-                raise ValueError("rtree_index is required")
-            encoded_items = self.rtree_index.query(geometry.shp.bounds)
-            for encoded_item in encoded_items:
-                item = Sentinel2Item.deserialize(json.loads(encoded_item))
-                if not item.geometry.intersects_time_range(time_range):
-                    continue
-                if not item.geometry.shp.intersects(geometry.shp):
-                    continue
-
-                # Get the item from XML to get its exact geometry (the index only
-                # knows the bounding box of the item).
-                try:
-                    item = self.get_item_by_name(item.name)
-                except CorruptItemException as e:
-                    logger.warning("skipping corrupt item %s: %s", item.name, e.message)
-                    continue
-                except MissingXMLException:
-                    # Sometimes a scene that appears in the BigQuery index does not
-                    # actually have an XML file on GCS. Since we know this happens
-                    # occasionally, we ignore the error here.
-                    logger.warning(
-                        "skipping item %s that is missing XML file", item.name
-                    )
-                    continue
-
-                if not item.geometry.shp.intersects(geometry.shp):
-                    continue
-                candidates[idx].append(item)
         return candidates
 
     def _get_candidate_items_direct(
