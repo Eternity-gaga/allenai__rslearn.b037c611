@@ -28,9 +28,8 @@ class VectorFormat:
     a UPath. Vector data is a list of GeoJSON-like features.
     """
 
-    def encode_vector(
-        self, path: UPath, projection: Projection, features: list[Feature]
-    ) -> None:
+    def encode_vector(self, path: UPath, projection: Projection, features:
+        list[Feature]) ->None:
         """Encodes vector data.
 
         Args:
@@ -38,9 +37,10 @@ class VectorFormat:
             projection: the projection of the raster data
             features: the vector data
         """
-        raise NotImplementedError
+        """TODO: Implement this function"""
+        pass
 
-    def decode_vector(self, path: UPath, bounds: PixelBounds) -> list[Feature]:
+    def decode_vector(self, path: UPath, bounds: PixelBounds) ->list[Feature]:
         """Decodes vector data.
 
         Args:
@@ -50,7 +50,8 @@ class VectorFormat:
         Returns:
             the vector data
         """
-        raise NotImplementedError
+        """TODO: Implement this function"""
+        pass
 
 
 @VectorFormats.register("tile")
