@@ -221,12 +221,8 @@ class SRTM(DataSource):
         assert isinstance(serialized_item, dict)
         return Item.deserialize(serialized_item)
 
-    def ingest(
-        self,
-        tile_store: TileStoreWithLayer,
-        items: list[Item],
-        geometries: list[list[STGeometry]],
-    ) -> None:
+    def ingest(self, tile_store: TileStoreWithLayer, items: list[Item],
+        geometries: list[list[STGeometry]]) ->None:
         """Ingest items into the given tile store.
 
         Args:
@@ -234,67 +230,48 @@ class SRTM(DataSource):
             items: the items to ingest
             geometries: a list of geometries needed for each item
         """
-        for item in items:
-            if tile_store.is_raster_ready(item.name, [self.band_name]):
-                continue
-
-            # Download the item.
-            # We first attempt to access it directly, which works if we have already
-            # authenticated. If not, we get redirected to a login endpoint where we
-            # need to use basic authentication; the endpoint will redirect us back to
-            # the original URL.
+        # Set up authentication
+        auth = requests.auth.HTTPBasicAuth(self.username, self.password)
+    
+        for item, item_geometries in zip(items, geometries):
+            # Download the zip file
             url = self.BASE_URL + item.name
-            logger.debug(f"Downloading SRTM data for {item.name} from {url}")
-
-            # Try to access directly.
-            response = self.session.get(
-                url,
-                stream=True,
-                timeout=self.timeout.total_seconds(),
-                allow_redirects=False,
-            )
-
-            if response.status_code == 302:
-                # Encountered redirect, so set response to actually access the redirect
-                # URL. This time we follow redirects since it will take us back to the
-                # original URL.
-                redirect_url = response.headers["Location"]
-                logger.debug(f"Following redirect to {redirect_url}")
-                auth = requests.auth.HTTPBasicAuth(self.username, self.password)
-                response = self.session.get(
-                    redirect_url,
-                    stream=True,
-                    timeout=self.timeout.total_seconds(),
-                    auth=auth,
-                )
-
-            if response.status_code == 404:
-                # Some grid cells don't exist so this isn't a big issue.
-                logger.warning(
-                    f"Skipping item {item.name} because there is no data at that cell"
-                )
-                continue
-            response.raise_for_status()
-
-            with tempfile.TemporaryDirectory() as tmp_dir:
-                # Store it in temporary directory.
-                zip_fname = os.path.join(tmp_dir, "data.zip")
-                with open(zip_fname, "wb") as f:
-                    for chunk in response.iter_content(chunk_size=8192):
-                        f.write(chunk)
-
-                # Extract the .hgt file.
-                logger.debug(f"Extracting data for {item.name}")
-                with zipfile.ZipFile(zip_fname) as zip_f:
-                    member_names = zip_f.namelist()
-                    if len(member_names) != 1:
-                        raise ValueError(
-                            f"expected SRTM zip to have one member but got {member_names}"
-                        )
-                    local_fname = zip_f.extract(member_names[0], path=tmp_dir)
-
-                # Now we can ingest it.
-                logger.debug(f"Ingesting data for {item.name}")
-                tile_store.write_raster_file(
-                    item.name, [self.band_name], UPath(local_fname)
-                )
+            logger.info(f"Downloading {url}")
+        
+            try:
+                with tempfile.TemporaryDirectory() as tmp_dir:
+                    # Download the zip file
+                    response = self.session.get(
+                        url,
+                        auth=auth,
+                        timeout=self.timeout.total_seconds()
+                    )
+                    response.raise_for_status()
+                
+                    # Save to temporary file
+                    zip_path = os.path.join(tmp_dir, item.name)
+                    with open(zip_path, 'wb') as f:
+                        f.write(response.content)
+                
+                    # Extract the .hgt file
+                    with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+                        hgt_files = [f for f in zip_ref.namelist() if f.endswith('.hgt')]
+                        if len(hgt_files) != 1:
+                            raise ValueError(f"Expected exactly one .hgt file in {item.name}, found {len(hgt_files)}")
+                    
+                        hgt_file = hgt_files[0]
+                        hgt_path = os.path.join(tmp_dir, hgt_file)
+                        with zip_ref.open(hgt_file) as src, open(hgt_path, 'wb') as dst:
+                            dst.write(src.read())
+                
+                    # Ingest into tile store
+                    logger.info(f"Ingesting {hgt_file} into tile store")
+                    tile_store.ingest_raster(
+                        hgt_path,
+                        self.band_name,
+                        item_geometries[0] if item_geometries else None
+                    )
+                
+            except Exception as e:
+                logger.error(f"Failed to ingest {item.name}: {str(e)}")
+                raise
