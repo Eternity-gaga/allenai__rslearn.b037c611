@@ -49,8 +49,6 @@ class MultiTask(Task):
         for task_name, task in self.tasks.items():
             cur_raw_inputs = {}
             for k, v in self.input_mapping[task_name].items():
-                if k not in raw_inputs:
-                    continue
                 cur_raw_inputs[v] = raw_inputs[k]
 
             cur_input_dict, cur_target_dict = task.process_inputs(
