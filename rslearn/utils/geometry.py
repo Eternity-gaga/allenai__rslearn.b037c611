@@ -120,65 +120,6 @@ class STGeometry:
     specifies an optional time range (time range is unlimited if unset).
     """
 
-    def __init__(
-        self,
-        projection: Projection,
-        shp: shapely.Geometry,
-        time_range: tuple[datetime, datetime] | None,
-    ):
-        """Creates a new spatiotemporal geometry.
-
-        Args:
-            projection: the projection
-            shp: the shape in pixel coordinates
-            time_range: optional start and end time (default unlimited)
-        """
-        self.projection = projection
-        self.shp = shp
-        self.time_range = time_range
-
-    def contains_time(self, time: datetime) -> bool:
-        """Returns whether this box contains the time."""
-        if self.time_range is None:
-            return True
-        return time >= self.time_range[0] and time < self.time_range[1]
-
-    def distance_to_time(self, time: datetime) -> timedelta:
-        """Returns the distance from this box to the specified time.
-
-        Args:
-            time: the time to compute distance from
-
-        Returns:
-            the distance, which is 0 if the box contains the time
-        """
-        if self.time_range is None:
-            return timedelta()
-        if time < self.time_range[0]:
-            return self.time_range[0] - time
-        if time > self.time_range[1]:
-            return time - self.time_range[1]
-        return timedelta()
-
-    def distance_to_time_range(
-        self, time_range: tuple[datetime, datetime] | None
-    ) -> timedelta:
-        """Returns the distance from this geometry to the specified time range.
-
-        Args:
-            time_range: the time range to compute distance from
-
-        Returns:
-            the distance, which is 0 if the time ranges intersect
-        """
-        if self.time_range is None or time_range is None:
-            return timedelta()
-        if time_range[1] < self.time_range[0]:
-            return self.time_range[0] - time_range[1]
-        if self.time_range[1] < time_range[0]:
-            return time_range[0] - self.time_range[1]
-        return timedelta()
-
     def intersects_time_range(
         self, time_range: tuple[datetime, datetime] | None
     ) -> bool:
@@ -191,29 +132,18 @@ class STGeometry:
             return False
         return True
 
-    def is_global(self) -> bool:
-        """Returns whether this geometry has global spatial coverage.
+    def __repr__(self) -> str:
+        """Returns a string representation of this STGeometry."""
+        return (
+            f"STGeometry(projection={self.projection}, shp={self.shp}, "
+            + f"time_range={self.time_range})"
+        )
 
-        Global coverage is indicated by a special geometry with WGS84 projection and
-        corners at (-180, -90, 180, 90) (see get_global_geometry).
-        """
-        if self.projection != WGS84_PROJECTION:
-            return False
-        if self.shp != shapely.box(*WGS84_BOUNDS):
-            return False
-        return True
-
-    def is_too_large(self) -> bool:
-        """Returns whether this geometry's spatial coverage is too large.
-
-        This means that it will likely have issues during re-projections and such.
-        """
-        wgs84_bounds = self.to_projection(WGS84_PROJECTION).shp.bounds
-        if wgs84_bounds[2] - wgs84_bounds[0] > MAX_GEOMETRY_DEGREES:
+    def contains_time(self, time: datetime) -> bool:
+        """Returns whether this box contains the time."""
+        if self.time_range is None:
             return True
-        if wgs84_bounds[3] - wgs84_bounds[1] > MAX_GEOMETRY_DEGREES:
-            return True
-        return False
+        return time >= self.time_range[0] and time < self.time_range[1]
 
     def intersects(self, other: "STGeometry") -> bool:
         """Returns whether this box intersects the other box."""
@@ -232,6 +162,64 @@ class STGeometry:
             return False
 
         return True
+
+    def serialize(self) -> dict:
+        """Serializes the geometry to a JSON-encodable dictionary."""
+        return {
+            "projection": self.projection.serialize(),
+            "shp": self.shp.wkt,
+            "time_range": (
+                [self.time_range[0].isoformat(), self.time_range[1].isoformat()]
+                if self.time_range
+                else None
+            ),
+        }
+
+    def __init__(
+        self,
+        projection: Projection,
+        shp: shapely.Geometry,
+        time_range: tuple[datetime, datetime] | None,
+    ):
+        """Creates a new spatiotemporal geometry.
+
+        Args:
+            projection: the projection
+            shp: the shape in pixel coordinates
+            time_range: optional start and end time (default unlimited)
+        """
+        self.projection = projection
+        self.shp = shp
+        self.time_range = time_range
+
+    def distance_to_time(self, time: datetime) -> timedelta:
+        """Returns the distance from this box to the specified time.
+
+        Args:
+            time: the time to compute distance from
+
+        Returns:
+            the distance, which is 0 if the box contains the time
+        """
+        if self.time_range is None:
+            return timedelta()
+        if time < self.time_range[0]:
+            return self.time_range[0] - time
+        if time > self.time_range[1]:
+            return time - self.time_range[1]
+        return timedelta()
+
+    def is_too_large(self) -> bool:
+        """Returns whether this geometry's spatial coverage is too large.
+
+        This means that it will likely have issues during re-projections and such.
+        """
+        wgs84_bounds = self.to_projection(WGS84_PROJECTION).shp.bounds
+        if wgs84_bounds[2] - wgs84_bounds[0] > MAX_GEOMETRY_DEGREES:
+            return True
+        if wgs84_bounds[3] - wgs84_bounds[1] > MAX_GEOMETRY_DEGREES:
+            return True
+        return False
 
     def to_projection(self, projection: Projection) -> "STGeometry":
         """Transforms this geometry to the specified projection."""
@@ -278,25 +266,6 @@ class STGeometry:
 
         return STGeometry(projection, shp, self.time_range)
 
-    def __repr__(self) -> str:
-        """Returns a string representation of this STGeometry."""
-        return (
-            f"STGeometry(projection={self.projection}, shp={self.shp}, "
-            + f"time_range={self.time_range})"
-        )
-
-    def serialize(self) -> dict:
-        """Serializes the geometry to a JSON-encodable dictionary."""
-        return {
-            "projection": self.projection.serialize(),
-            "shp": self.shp.wkt,
-            "time_range": (
-                [self.time_range[0].isoformat(), self.time_range[1].isoformat()]
-                if self.time_range
-                else None
-            ),
-        }
-
     @staticmethod
     def deserialize(d: dict) -> "STGeometry":
         """Deserializes a geometry from a JSON-decoded dictionary."""
@@ -312,6 +281,37 @@ class STGeometry:
                 else None
             ),
         )
+
+    def is_global(self) -> bool:
+        """Returns whether this geometry has global spatial coverage.
+
+        Global coverage is indicated by a special geometry with WGS84 projection and
+        corners at (-180, -90, 180, 90) (see get_global_geometry).
+        """
+        if self.projection != WGS84_PROJECTION:
+            return False
+        if self.shp != shapely.box(*WGS84_BOUNDS):
+            return False
+        return True
+
+    def distance_to_time_range(
+        self, time_range: tuple[datetime, datetime] | None
+    ) -> timedelta:
+        """Returns the distance from this geometry to the specified time range.
+
+        Args:
+            time_range: the time range to compute distance from
+
+        Returns:
+            the distance, which is 0 if the time ranges intersect
+        """
+        if self.time_range is None or time_range is None:
+            return timedelta()
+        if time_range[1] < self.time_range[0]:
+            return self.time_range[0] - time_range[1]
+        if self.time_range[1] < time_range[0]:
+            return time_range[0] - self.time_range[1]
+        return timedelta()
 
 
 def get_global_geometry(time_range: tuple[datetime, datetime] | None) -> STGeometry:
