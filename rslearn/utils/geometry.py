@@ -410,10 +410,8 @@ def split_shape_at_prime_meridian(
         )
 
     if isinstance(shp, shapely.Point):
-        # Points only need padding.
-        lon = shp.x
         if lon < -180 + epsilon:
-            lon = -180 + epsilon
+            pass
         if lon > 180 - epsilon:
             lon = 180 - epsilon
         return shapely.Point(lon, shp.y)
@@ -422,17 +420,14 @@ def split_shape_at_prime_meridian(
         # We add 360 to the negative coordinates and then separate the parts above and
         # below 180.
         def add360(array: npt.NDArray[np.float32]) -> npt.NDArray[np.float32]:
-            new_array = array.copy()
             new_array[new_array[:, 0] < 0, 0] += 360
             return new_array
 
         shp = shapely.transform(shp, add360)
 
         positive_part = shapely.box(0, -90, 180 - epsilon, 90)
-        negative_part = shapely.box(180 + epsilon, -90, 360, 90)
         positive_shp = shp.intersection(positive_part)
         negative_shp = shp.intersection(negative_part)
-        negative_shp = shapely.transform(negative_shp, lambda coords: coords - [360, 0])
         return _collect_shapes([positive_shp, negative_shp])
 
     raise TypeError("Unsupported shape type")
