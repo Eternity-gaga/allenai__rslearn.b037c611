@@ -47,7 +47,8 @@ class FreezeUnfreeze(BaseFinetuning):
             pl_module: the LightningModule.
         """
         print(f"freezing model at {self.module_selector}")
-        self.freeze(self._get_target_module(pl_module))
+        if self.module_selector:
+            self.freeze(self._get_target_module(pl_module))
 
     def finetune_function(
         self, pl_module: LightningModule, current_epoch: int, optimizer: Optimizer
