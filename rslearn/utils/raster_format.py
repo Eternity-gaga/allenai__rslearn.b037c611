@@ -148,10 +148,10 @@ class ImageTileRasterFormat(RasterFormat):
             transform = affine.Affine(
                 projection.x_resolution,
                 0,
-                bounds[0] * projection.x_resolution,
+                projection.x_resolution * bounds[0],
                 0,
                 projection.y_resolution,
-                bounds[1] * projection.y_resolution,
+                projection.y_resolution * bounds[1],
             )
             profile = {
                 "driver": "GTiff",
