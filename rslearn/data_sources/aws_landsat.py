@@ -139,69 +139,6 @@ class LandsatOliTirs(DataSource, TileStore):
             needed_year_pathrows: set of (year, path, row) where we need to search for
                 images.
         """
-        for year, path, row in tqdm.tqdm(
-            needed_year_pathrows, desc="Reading product infos"
-        ):
-            assert len(path) == 3
-            assert len(row) == 3
-            local_fname = self.metadata_cache_dir / f"{year}_{path}_{row}.json"
-
-            if not local_fname.exists():
-                prefix = f"{self.bucket_prefix}/{year}/{path}/{row}/"
-                items = []
-                for obj in self.bucket.objects.filter(
-                    Prefix=prefix, RequestPayer="requester"
-                ):
-                    if not obj.key.endswith("_MTL.json"):
-                        continue
-                    # Load JSON data.
-                    buf = io.BytesIO()
-                    self.bucket.download_fileobj(
-                        obj.key, buf, ExtraArgs={"RequestPayer": "requester"}
-                    )
-                    buf.seek(0)
-                    product = json.load(buf)
-                    metadata = product["LANDSAT_METADATA_FILE"]
-                    image_attributes = metadata["IMAGE_ATTRIBUTES"]
-                    projection_attributes = metadata["PROJECTION_ATTRIBUTES"]
-
-                    # Get polygon coordinates.
-                    coordinates = []
-                    for corner_id in ["UL", "UR", "LR", "LL"]:
-                        lon = projection_attributes[f"CORNER_{corner_id}_LON_PRODUCT"]
-                        lat = projection_attributes[f"CORNER_{corner_id}_LAT_PRODUCT"]
-                        coordinates.append((lon, lat))
-
-                    # Get datetime.
-                    date_str = image_attributes["DATE_ACQUIRED"]
-                    time_str = image_attributes["SCENE_CENTER_TIME"]
-                    ts = dateutil.parser.isoparse(date_str + "T" + time_str)
-
-                    blob_path = obj.key.split("MTL.json")[0]
-                    time_range: tuple[datetime, datetime] = (ts, ts)
-                    geometry = STGeometry(
-                        WGS84_PROJECTION, shapely.Polygon(coordinates), time_range
-                    )
-                    items.append(
-                        LandsatOliTirsItem(
-                            name=metadata["PRODUCT_CONTENTS"]["LANDSAT_PRODUCT_ID"],
-                            geometry=geometry,
-                            blob_path=blob_path,
-                            cloud_cover=float(image_attributes["CLOUD_COVER"]),
-                        )
-                    )
-
-                with open_atomic(local_fname, "w") as f:
-                    json.dump([item.serialize() for item in items], f)
-
-            else:
-                with local_fname.open() as f:
-                    items = [
-                        LandsatOliTirsItem.deserialize(item_dict)
-                        for item_dict in json.load(f)
-                    ]
-
-            yield from items
 
     def get_wrs2_polygons(self) -> list[tuple[shapely.Geometry, str, str]]:
         """Get polygons for each (path, row) in the WRS2 grid.
