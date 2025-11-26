@@ -238,9 +238,6 @@ class GeojsonVectorFormat(VectorFormat):
         # For PIXEL mode, we need to use a custom encoding so the resolution is stored.
         output_projection: Projection
         if self.coordinate_mode == GeojsonCoordinateMode.PIXEL:
-            output_projection = projection
-            fc["properties"] = projection.serialize()
-        else:
             if self.coordinate_mode == GeojsonCoordinateMode.CRS:
                 output_projection = Projection(projection.crs, 1, 1)
             elif self.coordinate_mode == GeojsonCoordinateMode.WGS84:
@@ -252,6 +249,9 @@ class GeojsonVectorFormat(VectorFormat):
                     "name": output_projection.crs.to_wkt(),
                 },
             }
+        else:
+            output_projection = projection
+            fc["properties"] = projection.serialize()
 
         fc["features"] = []
         for feat in features:
