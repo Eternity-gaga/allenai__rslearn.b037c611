@@ -379,7 +379,7 @@ class DetectionTask(BasicTask):
 class DetectionMetric(Metric):
     """Metric for detection task."""
 
-    def __init__(self, metric: Metric, output_key: str | None = None):
+    def __init__(self, metric: Metric, output_key: (str | None)=None):
         """Initialize a new DetectionMetric.
 
         Args:
@@ -391,34 +391,24 @@ class DetectionMetric(Metric):
         self.metric = metric
         self.output_key = output_key
 
-    def update(
-        self, preds: list[dict[str, Any]], targets: list[dict[str, Any]]
-    ) -> None:
+    def update(self, preds: list[dict[str, Any]], targets: list[dict[str, Any]]) -> None:
         """Update metric.
 
         Args:
             preds: the predictions
             targets: the targets
         """
-        new_preds = []
-        new_targets = []
-        for pred, target in zip(preds, targets):
-            if not target["valid"]:
-                continue
-            new_preds.append(pred)
-            new_targets.append(target)
-        self.metric.update(new_preds, new_targets)
+        self.metric.update(preds, targets)
 
     def compute(self) -> Any:
         """Returns the computed metric."""
-        val = self.metric.compute()
-        if self.output_key:
-            val = val[self.output_key]
-        return val
+        result = self.metric.compute()
+        if self.output_key is not None:
+            return result[self.output_key]
+        return result
 
     def reset(self) -> None:
         """Reset metric."""
-        super().reset()
         self.metric.reset()
 
     def plot(self, *args: list[Any], **kwargs: dict[str, Any]) -> Any:
