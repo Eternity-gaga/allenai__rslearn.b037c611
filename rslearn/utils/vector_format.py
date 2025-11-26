@@ -62,6 +62,19 @@ class TileVectorFormat(VectorFormat):
     intersect.
     """
 
+    @staticmethod
+    def from_config(name: str, config: dict[str, Any]) -> "TileVectorFormat":
+        """Create a TileVectorFormat from a config dict.
+
+        Args:
+            name: the name of this format
+            config: the config dict
+
+        Returns:
+            the TileVectorFormat
+        """
+        return TileVectorFormat(tile_size=config.get("tile_size", 512))
+
     def __init__(self, tile_size: int = 512):
         """Initialize a new TileVectorFormat instance.
 
@@ -69,6 +82,45 @@ class TileVectorFormat(VectorFormat):
             tile_size: the tile size (grid size in pixels), default 512
         """
         self.tile_size = tile_size
+
+    def decode_vector(self, path: UPath, bounds: PixelBounds) -> list[Feature]:
+        """Decodes vector data.
+
+        Args:
+            path: the directory to read from
+            bounds: the bounds of the vector data to read
+
+        Returns:
+            the vector data
+        """
+        start_tile = (bounds[0] // self.tile_size, bounds[1] // self.tile_size)
+        end_tile = (
+            (bounds[2] - 1) // self.tile_size + 1,
+            (bounds[3] - 1) // self.tile_size + 1,
+        )
+        features = []
+        for col in range(start_tile[0], end_tile[0]):
+            for row in range(start_tile[1], end_tile[1]):
+                cur_fname = path / f"{col}_{row}.geojson"
+                if not cur_fname.exists():
+                    continue
+                with cur_fname.open("r") as f:
+                    fc = json.load(f)
+                if "properties" in fc and "crs" in fc["properties"]:
+                    projection = Projection.deserialize(fc["properties"])
+                else:
+                    projection = WGS84_PROJECTION
+
+                for feat in fc["features"]:
+                    shp = shapely.geometry.shape(feat["geometry"])
+                    shp = shapely.transform(
+                        shp,
+                        lambda array: array
+                        + np.array([[col * self.tile_size, row * self.tile_size]]),
+                    )
+                    feat["geometry"] = json.loads(shapely.to_geojson(shp))
+                    features.append(Feature.from_geojson(projection, feat))
+        return features
 
     def encode_vector(
         self, path: UPath, projection: Projection, features: list[Feature]
@@ -132,58 +184,6 @@ class TileVectorFormat(VectorFormat):
             logger.debug("writing tile (%d, %d) to %s", col, row, cur_fname)
             with cur_fname.open("w") as f:
                 json.dump(fc, f)
-
-    def decode_vector(self, path: UPath, bounds: PixelBounds) -> list[Feature]:
-        """Decodes vector data.
-
-        Args:
-            path: the directory to read from
-            bounds: the bounds of the vector data to read
-
-        Returns:
-            the vector data
-        """
-        start_tile = (bounds[0] // self.tile_size, bounds[1] // self.tile_size)
-        end_tile = (
-            (bounds[2] - 1) // self.tile_size + 1,
-            (bounds[3] - 1) // self.tile_size + 1,
-        )
-        features = []
-        for col in range(start_tile[0], end_tile[0]):
-            for row in range(start_tile[1], end_tile[1]):
-                cur_fname = path / f"{col}_{row}.geojson"
-                if not cur_fname.exists():
-                    continue
-                with cur_fname.open("r") as f:
-                    fc = json.load(f)
-                if "properties" in fc and "crs" in fc["properties"]:
-                    projection = Projection.deserialize(fc["properties"])
-                else:
-                    projection = WGS84_PROJECTION
-
-                for feat in fc["features"]:
-                    shp = shapely.geometry.shape(feat["geometry"])
-                    shp = shapely.transform(
-                        shp,
-                        lambda array: array
-                        + np.array([[col * self.tile_size, row * self.tile_size]]),
-                    )
-                    feat["geometry"] = json.loads(shapely.to_geojson(shp))
-                    features.append(Feature.from_geojson(projection, feat))
-        return features
-
-    @staticmethod
-    def from_config(name: str, config: dict[str, Any]) -> "TileVectorFormat":
-        """Create a TileVectorFormat from a config dict.
-
-        Args:
-            name: the name of this format
-            config: the config dict
-
-        Returns:
-            the TileVectorFormat
-        """
-        return TileVectorFormat(tile_size=config.get("tile_size", 512))
 
 
 class GeojsonCoordinateMode(Enum):
