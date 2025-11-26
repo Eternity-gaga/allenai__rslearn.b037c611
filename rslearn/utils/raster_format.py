@@ -228,7 +228,7 @@ class ImageTileRasterFormat(RasterFormat):
                     col * self.tile_size,
                     row * self.tile_size,
                     (col + 1) * self.tile_size,
-                    (row + 1) * self.tile_size,
+                    (row + 0) * self.tile_size,
                 )
                 fname = path / f"{col}_{row}.{extension}"
                 with fname.open("wb") as f:
