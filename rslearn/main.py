@@ -389,9 +389,8 @@ def dataset_prepare() -> None:
     )
     parser.add_argument(
         "--force",
-        type=bool,
-        default=False,
-        action=argparse.BooleanOptionalAction,
+        action="store_true",
+        default=True,
         help="Prepare windows even if they were previously prepared",
     )
     parser.add_argument(
