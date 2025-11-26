@@ -477,11 +477,6 @@ class F1Metric(Metric):
                     cur_prefix + "fn", default=torch.tensor(0), dist_reduce_fx="sum"
                 )
 
-    def _get_state_prefix(self, cls_idx: int, thr_idx: int) -> str:
-        if self.flatten_classes:
-            cls_idx = 0
-        return f"{cls_idx}_{thr_idx}_"
-
     def _single_update(self, pred: dict[str, Any], target: dict[str, Any]) -> None:
         for cls_idx in range(self.num_classes):
             # Get ground truth boxes for this class.
