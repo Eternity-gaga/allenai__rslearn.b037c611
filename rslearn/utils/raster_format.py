@@ -182,13 +182,8 @@ class ImageTileRasterFormat(RasterFormat):
             with rasterio.open(f) as src:
                 return src.read()
 
-    def encode_raster(
-        self,
-        path: UPath,
-        projection: Projection,
-        bounds: PixelBounds,
-        array: npt.NDArray[Any],
-    ) -> None:
+    def encode_raster(self, path: UPath, projection: Projection, bounds:
+        PixelBounds, array: npt.NDArray[Any]) ->None:
         """Encodes raster data.
 
         Args:
@@ -197,42 +192,45 @@ class ImageTileRasterFormat(RasterFormat):
             bounds: the bounds of the raster data in the projection
             array: the raster data (must be CHW)
         """
-        start_tile = (bounds[0] // self.tile_size, bounds[1] // self.tile_size)
-        end_tile = (bounds[2] // self.tile_size + 1, bounds[3] // self.tile_size + 1)
-        extension = self.get_extension()
-
-        # Pad the array so its corners are aligned with the tile grid.
-        padding = (
-            bounds[0] - start_tile[0] * self.tile_size,
-            bounds[1] - start_tile[1] * self.tile_size,
-            end_tile[0] * self.tile_size - bounds[2],
-            end_tile[1] * self.tile_size - bounds[3],
-        )
-        array = np.pad(
-            array, ((0, 0), (padding[1], padding[3]), (padding[0], padding[2]))
-        )
-
         path.mkdir(parents=True, exist_ok=True)
+        extension = self.get_extension()
+    
+        # Calculate tile grid coordinates
+        start_tile = (bounds[0] // self.tile_size, bounds[1] // self.tile_size)
+        end_tile = (
+            (bounds[2] - 1) // self.tile_size + 1,
+            (bounds[3] - 1) // self.tile_size + 1,
+        )
+    
         for col in range(start_tile[0], end_tile[0]):
             for row in range(start_tile[1], end_tile[1]):
-                i = col - start_tile[0]
-                j = row - start_tile[1]
-                cur_array = array[
-                    :,
-                    j * self.tile_size : (j + 1) * self.tile_size,
-                    i * self.tile_size : (i + 1) * self.tile_size,
-                ]
-                if np.count_nonzero(cur_array) == 0:
-                    continue
-                cur_bounds = (
-                    col * self.tile_size,
-                    row * self.tile_size,
-                    (col + 1) * self.tile_size,
-                    (row + 1) * self.tile_size,
+                # Calculate tile bounds in global coordinates
+                tile_x0 = col * self.tile_size
+                tile_y0 = row * self.tile_size
+                tile_x1 = tile_x0 + self.tile_size
+                tile_y1 = tile_y0 + self.tile_size
+            
+                # Calculate the portion of the array that falls in this tile
+                src_x0 = max(tile_x0 - bounds[0], 0)
+                src_y0 = max(tile_y0 - bounds[1], 0)
+                src_x1 = min(tile_x1 - bounds[0], array.shape[2])
+                src_y1 = min(tile_y1 - bounds[1], array.shape[1])
+            
+                # Extract the tile data
+                tile_data = array[:, src_y0:src_y1, src_x0:src_x1]
+            
+                # Create tile bounds in tile-local coordinates
+                tile_bounds = (
+                    max(bounds[0] - tile_x0, 0),
+                    max(bounds[1] - tile_y0, 0),
+                    min(bounds[2] - tile_x0, self.tile_size),
+                    min(bounds[3] - tile_y0, self.tile_size),
                 )
+            
+                # Write the tile
                 fname = path / f"{col}_{row}.{extension}"
                 with fname.open("wb") as f:
-                    self.encode_tile(f, projection, cur_bounds, cur_array)
+                    self.encode_tile(f, projection, tile_bounds, tile_data)
 
     def decode_raster(
         self, path: UPath, bounds: PixelBounds
