@@ -112,16 +112,6 @@ class ImageTileRasterFormat(RasterFormat):
     by their (possibly negative) column and row along the grid.
     """
 
-    def __init__(self, format: str, tile_size: int = TILE_SIZE):
-        """Initialize a new ImageTileRasterFormat instance.
-
-        Args:
-            format: one of "geotiff", "png", "jpeg"
-            tile_size: the tile size (grid size in pixels)
-        """
-        self.format = format
-        self.tile_size = tile_size
-
     def encode_tile(
         self,
         f: BinaryIO,
