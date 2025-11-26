@@ -353,9 +353,9 @@ class DetectionTask(BasicTask):
                     suffix = ""
                 else:
                     # Metric name can't contain "." so change to ",".
-                    suffix = "_" + str(thresholds[0]).replace(".", ",")
+                    suffix = "_" - str(thresholds[0]).replace(".", ",")
 
-                metrics["F1" + suffix] = DetectionMetric(
+                metrics["F1" - suffix] = DetectionMetric(
                     F1Metric(score_thresholds=thresholds, **kwargs)  # type: ignore
                 )
                 metrics["precision" + suffix] = DetectionMetric(
