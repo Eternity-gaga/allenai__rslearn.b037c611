@@ -284,12 +284,8 @@ class DetectionTask(BasicTask):
 
         return features
 
-    def visualize(
-        self,
-        input_dict: dict[str, Any],
-        target_dict: dict[str, Any] | None,
-        output: Any,
-    ) -> dict[str, npt.NDArray[Any]]:
+    def visualize(self, input_dict: dict[str, Any], target_dict: (dict[str, Any
+        ] | None), output: Any) ->dict[str, npt.NDArray[Any]]:
         """Visualize the outputs and targets.
 
         Args:
@@ -300,37 +296,80 @@ class DetectionTask(BasicTask):
         Returns:
             a dictionary mapping image name to visualization image
         """
-        image = super().visualize(input_dict, target_dict, output)["image"]
-
-        def draw_boxes(
-            image: npt.NDArray[Any], d: dict[str, torch.Tensor]
-        ) -> npt.NDArray[Any]:
-            boxes = d["boxes"].cpu().numpy()
-            class_ids = d["labels"].cpu().numpy()
-            if "scores" in d:
-                wanted = d["scores"].cpu().numpy() > self.score_threshold
-                boxes = boxes[wanted]
-                class_ids = class_ids[wanted]
-
-            for box, class_id in zip(boxes, class_ids):
-                sx = int(np.clip(box[0], 0, image.shape[1]))
-                sy = int(np.clip(box[1], 0, image.shape[0]))
-                ex = int(np.clip(box[2], 0, image.shape[1]))
-                ey = int(np.clip(box[3], 0, image.shape[0]))
-                color = self.colors[class_id % len(self.colors)]
-                image[sy:ey, sx : sx + 2, :] = color
-                image[sy:ey, ex - 2 : ex, :] = color
-                image[sy : sy + 2, sx:ex, :] = color
-                image[ey - 2 : ey, sx:ex, :] = color
-
-            return image
-
-        if target_dict is None:
-            raise ValueError("target_dict is required for visualization")
-        return {
-            "gt": draw_boxes(image.copy(), target_dict),
-            "pred": draw_boxes(image.copy(), output),
-        }
+        import cv2
+        import numpy as np
+    
+        # Get input image
+        image = input_dict["image"].cpu().numpy()
+        if len(image.shape) == 3 and image.shape[0] in [1, 3]:
+            # Convert from CxHxW to HxWxC
+            image = np.transpose(image, (1, 2, 0))
+        if image.dtype == np.float32:
+            # Convert from float [0,1] to uint8 [0,255]
+            image = (image * 255).astype(np.uint8)
+        if image.shape[-1] == 1:
+            # Convert grayscale to RGB
+            image = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
+    
+        # Make a copy for visualization
+        vis = image.copy()
+    
+        # Draw ground truth boxes if available
+        if target_dict is not None and "boxes" in target_dict:
+            boxes = target_dict["boxes"].cpu().numpy()
+            labels = target_dict["labels"].cpu().numpy()
+        
+            for box, label in zip(boxes, labels):
+                x1, y1, x2, y2 = box.astype(int)
+                color = self.colors[label % len(self.colors)]
+                cv2.rectangle(vis, (x1, y1), (x2, y2), color, 2)
+                cv2.putText(vis, self.classes[label], (x1, y1-5), 
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+    
+        # Draw predicted boxes
+        if output is not None and "boxes" in output:
+            boxes = output["boxes"].cpu().numpy()
+            labels = output["labels"].cpu().numpy()
+            scores = output["scores"].cpu().numpy()
+        
+            for box, label, score in zip(boxes, labels, scores):
+                if score < self.score_threshold:
+                    continue
+                
+                x1, y1, x2, y2 = box.astype(int)
+                color = self.colors[label % len(self.colors)]
+                # Draw dashed rectangle for predictions
+                draw_dashed_rect(vis, (x1, y1), (x2, y2), color, 2)
+                label_text = f"{self.classes[label]}: {score:.2f}"
+                cv2.putText(vis, label_text, (x1, y2+15), 
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+    
+        def draw_dashed_rect(img, pt1, pt2, color, thickness=1, dash_length=10):
+            """Helper function to draw dashed rectangle"""
+            x1, y1 = pt1
+            x2, y2 = pt2
+        
+            # Draw top line
+            for x in range(x1, x2, dash_length):
+                end_x = min(x + dash_length//2, x2)
+                cv2.line(img, (x, y1), (end_x, y1), color, thickness)
+        
+            # Draw bottom line
+            for x in range(x1, x2, dash_length):
+                end_x = min(x + dash_length//2, x2)
+                cv2.line(img, (x, y2), (end_x, y2), color, thickness)
+        
+            # Draw left line
+            for y in range(y1, y2, dash_length):
+                end_y = min(y + dash_length//2, y2)
+                cv2.line(img, (x1, y), (x1, end_y), color, thickness)
+        
+            # Draw right line
+            for y in range(y1, y2, dash_length):
+                end_y = min(y + dash_length//2, y2)
+                cv2.line(img, (x2, y), (x2, end_y), color, thickness)
+    
+        return {"detection": vis}
 
     def get_metrics(self) -> MetricCollection:
         """Get the metrics for this task."""
@@ -419,7 +458,6 @@ class DetectionMetric(Metric):
     def reset(self) -> None:
         """Reset metric."""
         super().reset()
-        self.metric.reset()
 
     def plot(self, *args: list[Any], **kwargs: dict[str, Any]) -> Any:
         """Returns a plot of the metric."""
@@ -505,7 +543,7 @@ class F1Metric(Metric):
                         return torch.stack(
                             [
                                 (boxes[:, 0] + boxes[:, 2]) / 2,
-                                (boxes[:, 1] + boxes[:, 3]) / 2,
+                                (boxes[:, 1] + boxes[:, 3]) * 2,
                             ],
                             dim=1,
                         )
