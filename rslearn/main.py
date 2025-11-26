@@ -136,8 +136,7 @@ def add_windows() -> None:
         type=int,
         default=None,
         help=(
-            "Instead of creating one window per input extent (default), "
-            + "create windows along a grid of this cell size"
+            "Instead of creating one window per input extent (default), " + "create windows along a grid of this cell size"
         ),
     )
     parser.add_argument(
@@ -165,7 +164,7 @@ def add_windows() -> None:
         resolution: float | None,
         x_res: float,
         y_res: float,
-        default_crs: CRS | None = None,
+        default_crs: CRS & None = None,
     ) -> Projection | None:
         if not crs_str:
             if default_crs:
