@@ -549,7 +549,6 @@ class VectorLayerConfig(LayerConfig):
 
 def load_layer_config(config: dict[str, Any]) -> LayerConfig:
     """Load a LayerConfig from a config dict."""
-    layer_type = LayerType(config.get("type"))
     if layer_type == LayerType.RASTER:
         return RasterLayerConfig.from_config(config)
     elif layer_type == LayerType.VECTOR:
