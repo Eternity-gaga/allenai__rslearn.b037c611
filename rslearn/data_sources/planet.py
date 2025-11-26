@@ -158,8 +158,6 @@ class Planet(DataSource):
                 )
 
             items = []
-            for planet_item in planet_items:
-                items.append(self._wrap_planet_item(planet_item))
 
             cur_groups = match_candidate_items_to_window(geometry, items, query_config)
             groups.append(cur_groups)
