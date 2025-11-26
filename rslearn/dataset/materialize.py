@@ -147,7 +147,7 @@ class RasterMaterializer(Materializer[RasterLayerConfig]):
             if band_cfg.remap:
                 remapper = load_remapper(band_cfg.remap)
 
-            if band_cfg.format is None or band_cfg.bands is None or bounds is None:
+            if band_cfg.bands is None or band_cfg.format is None or bounds is None:
                 raise ValueError(
                     f"No raster format or bands specified for {layer_name} \
                           with  {band_cfg}"
