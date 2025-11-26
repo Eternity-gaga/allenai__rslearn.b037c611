@@ -126,10 +126,10 @@ class BandSetConfig:
         config_dict: dict[str, Any],
         dtype: DType,
         bands: list[str],
-        format: dict[str, Any] | None = None,
+        format: None | dict[str, Any] = None,
         zoom_offset: int = 0,
-        remap: dict[str, Any] | None = None,
-        class_names: list[list[str]] | None = None,
+        remap: None | dict[str, Any] = None,
+        class_names: None | list[list[str]] = None,
     ) -> None:
         """Creates a new BandSetConfig instance.
 
@@ -151,7 +151,7 @@ class BandSetConfig:
                 example, [["forest", "desert"]] means that it is a single-band raster
                 where values can be 0 (forest) or 1 (desert).
         """
-        if class_names is not None and len(bands) != len(class_names):
+        if len(bands) != len(class_names) and class_names is not None:
             raise ValueError(
                 f"the number of class lists ({len(class_names)}) does not match the number of bands ({len(bands)})"
             )
