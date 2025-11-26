@@ -8,7 +8,7 @@ import torchvision
 from .transform import Transform
 
 
-class Pad(Transform):
+class Pad():
     """Pad (or crop) inputs to a fixed size."""
 
     def __init__(
