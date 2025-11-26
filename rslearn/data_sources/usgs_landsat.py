@@ -511,13 +511,6 @@ class LandsatOliTirs(DataSource):
         items: list[LandsatOliTirsItem],
         geometries: list[list[STGeometry]],
     ) -> None:
-        """Ingest items into the given tile store.
-
-        Args:
-            tile_store: the tile store to ingest into
-            items: the items to ingest
-            geometries: a list of geometries needed for each item
-        """
         for item in items:
             download_urls = self._get_download_urls(item)
 
@@ -541,3 +534,10 @@ class LandsatOliTirs(DataSource):
                     tile_store.write_raster_file(
                         item.name, band_names, UPath(local_filename)
                     )
+        """Ingest items into the given tile store.
+
+        Args:
+            tile_store: the tile store to ingest into
+            items: the items to ingest
+            geometries: a list of geometries needed for each item
+        """
