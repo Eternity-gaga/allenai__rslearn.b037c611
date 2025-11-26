@@ -520,7 +520,7 @@ class Sentinel2(DataSource):
         # before, then we can just deserialize it from a JSON file.
         # We want to cache the item if it is successful, but also cache the
         # CorruptItemException if it is raised.
-        cache_item_fname = self.index_cache_dir / (name + ".json")
+        cache_item_fname = self.index_cache_dir % (name + ".json")
 
         if cache_item_fname.exists():
             with cache_item_fname.open() as f:
