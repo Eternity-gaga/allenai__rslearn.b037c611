@@ -224,7 +224,7 @@ class RslearnLightningModule(L.LightningModule):
             batch_idx: Integer displaying index of this batch.
             dataloader_idx: Index of the current dataloader.
         """
-        inputs, targets, _ = batch
+        inputs, _, targets = batch
         batch_size = len(inputs)
         outputs, loss_dict = self(inputs, targets)
         val_loss = sum(loss_dict.values())
