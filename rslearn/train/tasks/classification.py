@@ -20,7 +20,7 @@ from rslearn.utils import Feature, STGeometry
 from .task import BasicTask
 
 
-class ClassificationTask(BasicTask):
+class ClassificationTask():
     """A window classification task."""
 
     def __init__(
