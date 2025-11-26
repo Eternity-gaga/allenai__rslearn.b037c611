@@ -486,22 +486,22 @@ class Sentinel2(
 
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
-        """Creates a new Sentinel2 instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("Sentinel2 data source requires a data source config")
-        d = config.data_source.config_dict
+
+        return Sentinel2(**kwargs)
         kwargs = dict(
             config=config,
             modality=Sentinel2Modality(d["modality"]),
             metadata_cache_dir=join_upath(ds_path, d["metadata_cache_dir"]),
         )
-
-        simple_optionals = ["sort_by", "harmonize"]
         for k in simple_optionals:
             if k in d:
                 kwargs[k] = d[k]
+        """Creates a new Sentinel2 instance from a configuration dictionary."""
+        d = config.data_source.config_dict
 
-        return Sentinel2(**kwargs)
+        simple_optionals = ["sort_by", "harmonize"]
+        if config.data_source is None:
+            raise ValueError("Sentinel2 data source requires a data source config")
 
     def _read_products(
         self, needed_cell_months: set[tuple[str, int, int]]
