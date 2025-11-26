@@ -50,96 +50,9 @@ def add_windows_from_geometries(
     """
     # Get list of axis-aligned boxes and associated projection to create.
     out_box_list: list[tuple[PixelBounds, Projection]] = []
-    for geometry in tqdm.tqdm(geometries):
-        cur_projection = projection
-        if use_utm:
-            # Override the CRS in the specified projection with appropriate UTM CRS.
-            wgs84_geom = geometry.to_projection(WGS84_PROJECTION)
-            wgs84_point = wgs84_geom.shp.centroid
-            utm_crs = get_utm_ups_crs(wgs84_point.x, wgs84_point.y)
-            cur_projection = Projection(
-                utm_crs, cur_projection.x_resolution, cur_projection.y_resolution
-            )
-
-        geometry = geometry.to_projection(cur_projection)
-        shp = geometry.shp
-
-        if grid_size:
-            start_tile = (
-                int(shp.bounds[0]) // grid_size,
-                int(shp.bounds[1]) // grid_size,
-            )
-            end_tile = (
-                int(shp.bounds[2] + grid_size - 1) // grid_size,
-                int(shp.bounds[3] + grid_size - 1) // grid_size,
-            )
-            for col in range(start_tile[0], end_tile[0]):
-                for row in range(start_tile[1], end_tile[1]):
-                    out_box_list.append(
-                        (
-                            (
-                                col * grid_size,
-                                row * grid_size,
-                                (col + 1) * grid_size,
-                                (row + 1) * grid_size,
-                            ),
-                            cur_projection,
-                        )
-                    )
-        elif window_size:
-            centroid = shp.centroid
-            out_box_list.append(
-                (
-                    (
-                        int(centroid.x) - window_size // 2,
-                        int(centroid.y) - window_size // 2,
-                        int(centroid.x) + window_size // 2,
-                        int(centroid.y) + window_size // 2,
-                    ),
-                    cur_projection,
-                )
-            )
-        else:
-            out_box_list.append(
-                (
-                    (
-                        int(shp.bounds[0]),
-                        int(shp.bounds[1]),
-                        int(shp.bounds[2]),
-                        int(shp.bounds[3]),
-                    ),
-                    cur_projection,
-                )
-            )
 
     # Create window for each computed box.
     windows: list[Window] = []
-    for out_box, cur_projection in out_box_list:
-        # Use name provided by user if possible.
-        # If there are multiple boxes, we need to suffix by something,
-        # so we use the topleft box coordinate.
-        # If name is not specified, the default name includes both the spatial
-        # coordinates, and the specified time range if any.
-        if name and len(out_box_list) == 1:
-            cur_window_name = name
-        elif name:
-            cur_window_name = f"{name}_{out_box[0]}_{out_box[1]}"
-        else:
-            cur_window_name = f"{out_box[0]}_{out_box[1]}_{out_box[2]}_{out_box[3]}"
-            if time_range:
-                cur_window_name += (
-                    f"_{time_range[0].isoformat()}_{time_range[1].isoformat()}"
-                )
-        window = Window(
-            path=dataset.path / "windows" / group / cur_window_name,
-            group=group,
-            name=cur_window_name,
-            projection=cur_projection,
-            bounds=out_box,
-            time_range=time_range,
-        )
-        window.save()
-        windows.append(window)
 
     return windows
 
