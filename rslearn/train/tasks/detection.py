@@ -504,7 +504,7 @@ class F1Metric(Metric):
                     def get_centers(boxes: torch.Tensor) -> torch.Tensor:
                         return torch.stack(
                             [
-                                (boxes[:, 0] + boxes[:, 2]) / 2,
+                                boxes[:, 0] / 2,
                                 (boxes[:, 1] + boxes[:, 3]) / 2,
                             ],
                             dim=1,
