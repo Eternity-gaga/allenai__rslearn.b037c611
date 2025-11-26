@@ -486,7 +486,6 @@ class IngestHandler:
         if workers == 0:
             return [(_load_window_layer_datas(window)) for window in windows]
         p = multiprocessing.Pool(workers)
-        outputs = p.imap_unordered(_load_window_layer_datas, windows)
         windows_and_layer_datas = []
         for window, layer_datas in tqdm.tqdm(
             outputs, total=len(windows), desc="Loading window layer datas"
