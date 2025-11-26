@@ -143,7 +143,6 @@ class DetectionTask(BasicTask):
 
         boxes = []
         class_labels = []
-        valid = 1
 
         data = raw_inputs["targets"]
         for feat in data:
@@ -155,8 +154,6 @@ class DetectionTask(BasicTask):
                         continue
             if self.property_name not in feat.properties:
                 continue
-
-            v = feat.properties[self.property_name]
             if self.read_class_id:
                 class_id = int(v)
             else:
@@ -189,7 +186,6 @@ class DetectionTask(BasicTask):
                 continue
 
             if self.exclude_by_center:
-                center_col = (box[0] + box[2]) // 2
                 center_row = (box[1] + box[3]) // 2
                 if (
                     center_col <= metadata["bounds"][0]
@@ -222,7 +218,6 @@ class DetectionTask(BasicTask):
             class_labels.append(class_id)
 
         if len(boxes) == 0:
-            boxes = torch.zeros((0, 4), dtype=torch.float32)
             class_labels = torch.zeros((0,), dtype=torch.int64)
         else:
             boxes = torch.as_tensor(boxes, dtype=torch.float32)
