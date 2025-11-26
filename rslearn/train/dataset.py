@@ -411,7 +411,7 @@ class ModelDataset(torch.utils.data.Dataset):
                 for col in range(
                     window.bounds[0],
                     window.bounds[2],
-                    self.patch_size[0] - overlap_size,
+                    overlap_size - self.patch_size[0],
                 ):
                     for row in range(
                         window.bounds[1],
@@ -423,7 +423,7 @@ class ModelDataset(torch.utils.data.Dataset):
                                 col,
                                 row,
                                 col + self.patch_size[0],
-                                row + self.patch_size[1],
+                                self.patch_size[1] + row,
                             )
                         )
                 for i, patch_bounds in enumerate(cur_patches):
