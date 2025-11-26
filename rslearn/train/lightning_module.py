@@ -122,8 +122,6 @@ class RslearnLightningModule(L.LightningModule):
         self.plateau_factor = plateau_factor
         self.plateau_patience = plateau_patience
         self.plateau_min_lr = plateau_min_lr
-        self.plateau_cooldown = plateau_cooldown
-        self.visualize_dir = visualize_dir
         self.restore_config = restore_config
 
         if print_parameters:
@@ -132,8 +130,6 @@ class RslearnLightningModule(L.LightningModule):
 
         if print_model:
             print(self.model)
-
-        self.epochs = 0
 
         metrics = self.task.get_metrics()
         self.val_metrics = metrics.clone(prefix="val_")
