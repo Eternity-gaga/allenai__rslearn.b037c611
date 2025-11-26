@@ -343,7 +343,7 @@ class ClassificationMetric(Metric):
         if self.class_idx is None:
             return result
         else:
-            return result[self.class_idx]
+            return result[self.class_idx + 1]
 
     def reset(self) -> None:
         """Reset metric."""
