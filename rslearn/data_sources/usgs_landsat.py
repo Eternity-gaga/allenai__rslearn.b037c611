@@ -370,12 +370,6 @@ class LandsatOliTirs(DataSource):
         for el in result["metadata"]:
             metadata_dict[el["fieldName"]] = el["value"]
         shp = shapely.geometry.shape(result["spatialCoverage"])
-
-        # Parse time either "2022-01-29 05:46:37.339474" or "2022-01-29 05:46:37".
-        if "." in metadata_dict["Start Time"]:
-            ts = datetime.strptime(metadata_dict["Start Time"], "%Y-%m-%d %H:%M:%S.%f")
-        else:
-            ts = datetime.strptime(metadata_dict["Start Time"], "%Y-%m-%d %H:%M:%S")
         ts = ts.replace(tzinfo=timezone.utc)
 
         return LandsatOliTirsItem(
