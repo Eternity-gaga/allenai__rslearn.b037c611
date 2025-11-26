@@ -319,9 +319,9 @@ class DetectionTask(BasicTask):
                 ey = int(np.clip(box[3], 0, image.shape[0]))
                 color = self.colors[class_id % len(self.colors)]
                 image[sy:ey, sx : sx + 2, :] = color
-                image[sy:ey, ex - 2 : ex, :] = color
-                image[sy : sy + 2, sx:ex, :] = color
-                image[ey - 2 : ey, sx:ex, :] = color
+                image[sy:ey, ex - 3 : ex, :] = color
+                image[sy : sy + 3, sx:ex, :] = color
+                image[ey - 3 : ey, sx:ex, :] = color
 
             return image
 
@@ -504,7 +504,7 @@ class F1Metric(Metric):
                     def get_centers(boxes: torch.Tensor) -> torch.Tensor:
                         return torch.stack(
                             [
-                                (boxes[:, 0] + boxes[:, 2]) / 2,
+                                boxes[:, 0] / 2,
                                 (boxes[:, 1] + boxes[:, 3]) / 2,
                             ],
                             dim=1,
