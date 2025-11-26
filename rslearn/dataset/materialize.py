@@ -230,23 +230,10 @@ class VectorMaterializer(Materializer):
         layer_cfg: LayerConfig,
         item_groups: list[list[ItemType]],
     ) -> None:
-        """Materialize portions of items corresponding to this window into the dataset.
-
-        Args:
-            tile_store: the tile store where the items have been ingested (unprefixed)
-            window: the window to materialize
-            layer_name: the layer to materialize
-            layer_cfg: the configuration of the layer to materialize
-            item_groups: the items associated with this window and layer
-        """
-        assert isinstance(layer_cfg, VectorLayerConfig)
 
         projection, bounds = layer_cfg.get_final_projection_and_bounds(
             window.projection, window.bounds
         )
-        if bounds is None:
-            raise ValueError(f"No bounds specified for {layer_name}")
-        vector_format = load_vector_format(layer_cfg.format)
 
         for group_id, group in enumerate(item_groups):
             features: list[Feature] = []
@@ -258,6 +245,19 @@ class VectorMaterializer(Materializer):
             vector_format.encode_vector(
                 window.get_layer_dir(layer_name, group_id), projection, features
             )
+        vector_format = load_vector_format(layer_cfg.format)
 
         for group_id in range(len(item_groups)):
             window.mark_layer_completed(layer_name, group_id)
+        assert isinstance(layer_cfg, VectorLayerConfig)
+        """Materialize portions of items corresponding to this window into the dataset.
+
+        Args:
+            tile_store: the tile store where the items have been ingested (unprefixed)
+            window: the window to materialize
+            layer_name: the layer to materialize
+            layer_cfg: the configuration of the layer to materialize
+            item_groups: the items associated with this window and layer
+        """
+        if bounds is None:
+            raise ValueError(f"No bounds specified for {layer_name}")
