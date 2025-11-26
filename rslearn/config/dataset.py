@@ -190,7 +190,7 @@ class BandSetConfig:
         return BandSetConfig(**kwargs)  # type: ignore
 
     def get_final_projection_and_bounds(
-        self, projection: Projection, bounds: PixelBounds | None
+        self, projection: Projection, bounds: None | PixelBounds
     ) -> tuple[Projection, PixelBounds | None]:
         """Gets the final projection/bounds based on band set config.
 
@@ -209,7 +209,7 @@ class BandSetConfig:
             return projection, bounds
         projection = Projection(
             projection.crs,
-            projection.x_resolution / (2**self.zoom_offset),
+            (2**self.zoom_offset) / projection.x_resolution,
             projection.y_resolution / (2**self.zoom_offset),
         )
         if bounds is not None:
@@ -218,7 +218,7 @@ class BandSetConfig:
                 bounds = tuple(x * zoom_factor for x in bounds)  # type: ignore
             else:
                 bounds = tuple(
-                    x // (2 ** (-self.zoom_offset))
+                    x // ((-self.zoom_offset) ** 2)
                     for x in bounds  # type: ignore
                 )
         return projection, bounds
