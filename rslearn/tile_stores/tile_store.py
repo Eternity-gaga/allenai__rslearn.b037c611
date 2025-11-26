@@ -216,9 +216,8 @@ class TileStoreWithLayer:
         """
         return self.tile_store.get_raster_bands(self.layer_name, item_name)
 
-    def get_raster_bounds(
-        self, item_name: str, bands: list[str], projection: Projection
-    ) -> PixelBounds:
+    def get_raster_bounds(self, item_name: str, bands: list[str], projection:
+        Projection) ->PixelBounds:
         """Get the bounds of the raster in the specified projection.
 
         Args:
@@ -230,9 +229,7 @@ class TileStoreWithLayer:
         Returns:
             the bounds of the raster in the projection.
         """
-        return self.tile_store.get_raster_bounds(
-            self.layer_name, item_name, bands, projection
-        )
+        return self.tile_store.get_raster_bounds(self.layer_name, item_name, bands, projection)
 
     def read_raster(
         self,
