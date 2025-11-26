@@ -277,55 +277,6 @@ class VectorImporter(Importer):
         file_paths = src_dir.glob("**/*.*")
         items: list[VectorItem] = []
 
-        for path in file_paths:
-            # Get the bounds of the features in the vector file, which we assume fiona can
-            # read.
-            # For shapefile, to open it we need to copy all the aux files.
-            aux_files: list[UPath] = []
-            if path.name.split(".")[-1] == "shp":
-                prefix = ".".join(path.name.split(".")[:-1])
-                for ext in SHAPEFILE_AUX_EXTENSIONS:
-                    aux_files.append(path.parent / (prefix + ext))
-
-            with get_upath_local(path, extra_paths=aux_files) as local_fname:
-                with fiona.open(local_fname) as src:
-                    crs = CRS.from_wkt(src.crs.to_wkt())
-                    bounds = None
-                    for feat in src:
-                        shp = shapely.geometry.shape(feat.geometry)
-                        cur_bounds = shp.bounds
-                        if bounds is None:
-                            bounds = list(cur_bounds)
-                        else:
-                            bounds[0] = min(bounds[0], cur_bounds[0])
-                            bounds[1] = min(bounds[1], cur_bounds[1])
-                            bounds[2] = max(bounds[2], cur_bounds[2])
-                            bounds[3] = max(bounds[3], cur_bounds[3])
-
-                    # Normal GeoJSON should have coordinates in CRS coordinates, i.e. it
-                    # should be 1 projection unit/pixel.
-                    projection = Projection(crs, 1, 1)
-                    geometry = STGeometry(
-                        projection,
-                        shapely.box(*bounds).buffer(self.item_buffer_epsilon),
-                        None,
-                    )
-
-                    # There can be problems with GeoJSON files that have large spatial
-                    # coverage, since the bounds may not re-project correctly to match
-                    # windows that are using projections with limited validity.
-                    # We check if there is a large spatial coverage here, and mark the
-                    # item's geometry as having global coverage if so.
-                    if geometry.is_too_large():
-                        geometry = get_global_geometry(time_range=None)
-
-            logger.debug(
-                "VectorImporter.list_items: got bounds of %s: %s", path, geometry
-            )
-            items.append(
-                VectorItem(path.name.split(".")[0], geometry, path.absolute().as_uri())
-            )
-
         logger.debug("VectorImporter.list_items: discovered %d items", len(items))
         return items
 
