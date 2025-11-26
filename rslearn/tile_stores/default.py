@@ -134,7 +134,6 @@ class DefaultTileStore(TileStore):
         Returns:
             the bounds of the raster in the projection.
         """
-        raster_dir = self._get_raster_dir(layer_name, item_name, bands)
         fnames = [
             fname for fname in raster_dir.iterdir() if fname.name != COMPLETED_FNAME
         ]
