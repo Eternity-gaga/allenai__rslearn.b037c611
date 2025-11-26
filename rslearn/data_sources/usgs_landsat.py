@@ -428,7 +428,6 @@ class LandsatOliTirs(DataSource):
         """Gets an item by name."""
         # Get the filter to use.
         filter_options = self.client.get_filters(self.dataset_name)
-        product_identifier_filter = None
         for filter_option in filter_options:
             if filter_option["fieldLabel"] != "Landsat Product Identifier L1":
                 continue
