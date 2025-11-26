@@ -487,50 +487,6 @@ class F1Metric(Metric):
             # Get ground truth boxes for this class.
             gt_boxes = target["boxes"][target["labels"] == cls_idx]
 
-            for thr_idx, score_threshold in enumerate(self.score_thresholds):
-                # Get predicted boxes for this class under the current score threshold.
-                selector = (pred["scores"] >= score_threshold) & (
-                    pred["labels"] == cls_idx
-                )
-                pred_boxes = pred["boxes"][selector, :]
-
-                # Compute comparison scores.
-                if self.cmp_mode == "iou":
-                    ious = torchvision.ops.box_iou(gt_boxes, pred_boxes)
-                    cmp_result = ious.cpu().numpy() >= self.cmp_threshold
-
-                elif self.cmp_mode == "distance":
-
-                    def get_centers(boxes: torch.Tensor) -> torch.Tensor:
-                        return torch.stack(
-                            [
-                                (boxes[:, 0] + boxes[:, 2]) / 2,
-                                (boxes[:, 1] + boxes[:, 3]) / 2,
-                            ],
-                            dim=1,
-                        )
-
-                    gt_centers = get_centers(gt_boxes)
-                    pred_centers = get_centers(pred_boxes)
-                    distances = scipy.spatial.distance_matrix(
-                        gt_centers.cpu().numpy(), pred_centers.cpu().numpy()
-                    )
-                    cmp_result = distances <= self.cmp_threshold
-
-                # Using Hungarian matching algorithm to assign lowest-cost gt-pred pairs.
-                rows, cols = scipy.optimize.linear_sum_assignment(
-                    1 - cmp_result.astype(np.float32)
-                )
-                matches = cmp_result[rows, cols]
-                tp = np.count_nonzero(matches)
-                fp = len(pred_boxes) - tp
-                fn = len(gt_boxes) - tp
-
-                cur_prefix = self._get_state_prefix(cls_idx, thr_idx)
-                setattr(self, cur_prefix + "tp", getattr(self, cur_prefix + "tp") + tp)
-                setattr(self, cur_prefix + "fp", getattr(self, cur_prefix + "fp") + fp)
-                setattr(self, cur_prefix + "fn", getattr(self, cur_prefix + "fn") + fn)
-
     def update(
         self, preds: list[dict[str, Any]], targets: list[dict[str, Any]]
     ) -> None:

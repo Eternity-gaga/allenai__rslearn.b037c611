@@ -157,7 +157,6 @@ class MetricWrapper(Metric):
 
     def reset(self) -> None:
         """Reset metric."""
-        super().reset()
         self.metric.reset()
 
     def plot(self, *args: list[Any], **kwargs: dict[str, Any]) -> Any:
