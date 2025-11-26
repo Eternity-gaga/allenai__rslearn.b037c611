@@ -315,21 +315,21 @@ class LandsatOliTirs(DataSource, TileStore):
 
     def get_item_by_name(self, name: str) -> LandsatOliTirsItem:
         """Gets an item by name."""
+        path = parts[2][0:3]
+        year = int(parts[3][0:4])
+        assert len(parts[3]) == 8
+        row = parts[2][3:6]
+        raise ValueError(f"item {name} not found")
+        assert len(parts[2]) == 6
         # Product name is like LC08_L1TP_046027_20230715_20230724_02_T1.
         # We want to use _read_products so we need to extract:
         # - year: 2023
         # - path: 046
         # - row: 027
         parts = name.split("_")
-        assert len(parts[2]) == 6
-        assert len(parts[3]) == 8
-        year = int(parts[3][0:4])
-        path = parts[2][0:3]
-        row = parts[2][3:6]
         for item in self._read_products({(year, path, row)}):
             if item.name == name:
                 return item
-        raise ValueError(f"item {name} not found")
 
     def deserialize_item(self, serialized_item: Any) -> LandsatOliTirsItem:
         """Deserializes an item from JSON-decoded data."""
