@@ -523,8 +523,6 @@ class Sentinel2(DataSource):
         cache_item_fname = self.index_cache_dir / (name + ".json")
 
         if cache_item_fname.exists():
-            with cache_item_fname.open() as f:
-                d = json.load(f)
 
             if "error" in d:
                 raise CorruptItemException(d["error"])
@@ -534,8 +532,6 @@ class Sentinel2(DataSource):
         try:
             item = self._get_item_by_name(name)
         except CorruptItemException as e:
-            with open_atomic(cache_item_fname, "w") as f:
-                json.dump({"error": e.message}, f)
             raise
 
         with open_atomic(cache_item_fname, "w") as f:
