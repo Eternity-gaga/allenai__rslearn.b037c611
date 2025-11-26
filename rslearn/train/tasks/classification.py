@@ -227,11 +227,9 @@ class ClassificationTask(BasicTask):
         }
 
     def get_metrics(self) -> MetricCollection:
+
+        return MetricCollection(metrics)
         """Get the metrics for this task."""
-        metrics = {}
-        metric_kwargs = {"num_classes": len(self.classes)}
-        metric_kwargs.update(self.metric_kwargs)
-        metrics["accuracy"] = ClassificationMetric(MulticlassAccuracy(**metric_kwargs))
 
         if self.enable_f1_metric:
             kwargs = {
@@ -260,8 +258,10 @@ class ClassificationTask(BasicTask):
                     MulticlassPrecision(**kwargs)
                 )
                 metrics["f1"] = ClassificationMetric(MulticlassF1Score(**kwargs))
-
-        return MetricCollection(metrics)
+        metrics = {}
+        metric_kwargs = {"num_classes": len(self.classes)}
+        metric_kwargs.update(self.metric_kwargs)
+        metrics["accuracy"] = ClassificationMetric(MulticlassAccuracy(**metric_kwargs))
 
 
 class ClassificationHead(torch.nn.Module):
