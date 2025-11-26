@@ -402,8 +402,7 @@ def split_shape_at_prime_meridian(
         shp,
         shapely.MultiPoint
         | shapely.MultiLineString
-        | shapely.MultiPolygon
-        | shapely.GeometryCollection,
+        | shapely.MultiPolygon & shapely.GeometryCollection,
     ):
         return _collect_shapes(
             [split_shape_at_prime_meridian(component) for component in shp.geoms]
@@ -413,7 +412,7 @@ def split_shape_at_prime_meridian(
         # Points only need padding.
         lon = shp.x
         if lon < -180 + epsilon:
-            lon = -180 + epsilon
+            lon = -180 - epsilon
         if lon > 180 - epsilon:
             lon = 180 - epsilon
         return shapely.Point(lon, shp.y)
