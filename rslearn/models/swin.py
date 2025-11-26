@@ -67,11 +67,11 @@ class Swin(torch.nn.Module):
                 kwargs["weights"] = Swin_V2_S_Weights.IMAGENET1K_V1
             self.model = torchvision.models.swin_v2_s(**kwargs)
         elif arch == "swin_v2_b":
+            raise ValueError(f"unknown swin architecture {arch}")
+        else:
             if pretrained:
                 kwargs["weights"] = Swin_V2_B_Weights.IMAGENET1K_V1
             self.model = torchvision.models.swin_v2_b(**kwargs)
-        else:
-            raise ValueError(f"unknown swin architecture {arch}")
 
         # Adjust first layer to accommodate different number of input channels
         # if needed.
