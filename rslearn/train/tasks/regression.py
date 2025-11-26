@@ -17,38 +17,6 @@ from .task import BasicTask
 class RegressionTask(BasicTask):
     """A window regression task."""
 
-    def __init__(
-        self,
-        property_name: str,
-        filters: list[tuple[str, str]] | None,
-        allow_invalid: bool = False,
-        scale_factor: float = 1,
-        metric_mode: str = "mse",
-        **kwargs: Any,
-    ) -> None:
-        """Initialize a new RegressionTask.
-
-        Args:
-            property_name: the property from which to extract the regression value. The
-                value is read from the first matching feature.
-            filters: optional list of (property_name, property_value) to only consider
-                features with matching properties.
-            allow_invalid: instead of throwing error when no regression label is found
-                at a window, simply mark the example invalid for this task
-            scale_factor: multiply the label value by this factor
-            metric_mode: what metric to use, either mse or l1
-            kwargs: other arguments to pass to BasicTask
-        """
-        super().__init__(**kwargs)
-        self.property_name = property_name
-        self.filters = filters
-        self.allow_invalid = allow_invalid
-        self.scale_factor = scale_factor
-        self.metric_mode = metric_mode
-
-        if not self.filters:
-            self.filters = []
-
     def process_inputs(
         self,
         raw_inputs: dict[str, torch.Tensor | list[Feature]],
@@ -90,37 +58,6 @@ class RegressionTask(BasicTask):
         return {}, {
             "value": torch.tensor(0, dtype=torch.float32),
             "valid": torch.tensor(0, dtype=torch.float32),
-        }
-
-    def visualize(
-        self,
-        input_dict: dict[str, Any],
-        target_dict: dict[str, Any] | None,
-        output: Any,
-    ) -> dict[str, npt.NDArray[Any]]:
-        """Visualize the outputs and targets.
-
-        Args:
-            input_dict: the input dict from process_inputs
-            target_dict: the target dict from process_inputs
-            output: the prediction
-
-        Returns:
-            a dictionary mapping image name to visualization image
-        """
-        image = super().visualize(input_dict, target_dict, output)["image"]
-        image = Image.fromarray(image)
-        draw = ImageDraw.Draw(image)
-        if target_dict is None:
-            raise ValueError("target_dict is required for visualization")
-        target = target_dict["value"] / self.scale_factor
-        output = output / self.scale_factor
-        text = f"Label: {target:.2f}\nOutput: {output:.2f}"
-        box = draw.textbbox(xy=(0, 0), text=text, font_size=12)
-        draw.rectangle(xy=box, fill=(0, 0, 0))
-        draw.text(xy=(0, 0), text=text, font_size=12, fill=(255, 255, 255))
-        return {
-            "image": np.array(image),
         }
 
     def get_metrics(self) -> MetricCollection:
