@@ -191,9 +191,6 @@ class LandsatOliTirs(DataSource, TileStore):
                         )
                     )
 
-                with open_atomic(local_fname, "w") as f:
-                    json.dump([item.serialize() for item in items], f)
-
             else:
                 with local_fname.open() as f:
                     items = [
