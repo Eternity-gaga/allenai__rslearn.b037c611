@@ -125,6 +125,14 @@ class BoundsHandler(osmium.SimpleHandler):
 class OsmHandler(osmium.SimpleHandler):
     """An osmium handler for recording the vector data in an input file."""
 
+    def _get_way_coords(self, node_ids: list[int]) -> list:
+        coords = []
+        for id in node_ids:
+            if id not in self.cached_nodes:
+                continue
+            coords.append(self.cached_nodes[id])
+        return coords
+
     def __init__(
         self,
         categories: dict[str, Filter],
@@ -168,73 +176,6 @@ class OsmHandler(osmium.SimpleHandler):
         self.cached_ways: dict = {}
 
         self.features: list[Feature] = []
-
-    def node(self, n: osmium.osm.types.Node) -> None:
-        """Handle nodes."""
-        # Check if node is relevant to our geometries.
-        lon = n.location.lon
-        lat = n.location.lat
-        matches = self.grid_index.query((lon, lat, lon, lat))
-        if not matches:
-            return
-
-        self.cached_nodes[n.id] = (lon, lat)
-
-        # Add feature if there's a match.
-        for category_name, f in self.categories.items():
-            if f.feature_types and FeatureType.NODE not in f.feature_types:
-                continue
-            if not f.match_tags(n.tags):
-                continue
-            assert not f.to_geometry or f.to_geometry == "Point"
-            shp = shapely.Point(lon, lat)
-            feat = Feature(
-                STGeometry(WGS84_PROJECTION, shp, None),
-                f.get_properties(n.tags, category_name),
-            )
-            self.features.append(feat)
-
-    def _get_way_coords(self, node_ids: list[int]) -> list:
-        coords = []
-        for id in node_ids:
-            if id not in self.cached_nodes:
-                continue
-            coords.append(self.cached_nodes[id])
-        return coords
-
-    def way(self, w: osmium.osm.types.Way) -> None:
-        """Handle ways."""
-        # Collect nodes, skip if too few.
-        node_ids = [member.ref for member in w.nodes]
-        coords = self._get_way_coords(node_ids)
-        if len(coords) == 0:
-            return
-
-        self.cached_ways[w.id] = node_ids
-
-        if len(coords) < 2:
-            return
-
-        for category_name, f in self.categories.items():
-            if f.feature_types and FeatureType.WAY not in f.feature_types:
-                continue
-            if not f.match_tags(w.tags):
-                continue
-            if not f.to_geometry or f.to_geometry == "LineString":
-                shp = shapely.LineString(coords)
-            elif f.to_geometry == "Point":
-                shp = shapely.LineString(coords).centroid
-            elif f.to_geometry == "Polygon":
-                if len(coords) < 3:
-                    continue
-                shp = shapely.Polygon(coords)
-            if not shp.is_valid:
-                continue
-            feat = Feature(
-                STGeometry(WGS84_PROJECTION, shp, None),
-                f.get_properties(w.tags, category_name),
-            )
-            self.features.append(feat)
 
     def match_relation(self, r: osmium.osm.types.Relation) -> None:
         """Handle relations."""
@@ -344,6 +285,65 @@ class OsmHandler(osmium.SimpleHandler):
                     f.get_properties(r.tags, category_name),
                 )
                 self.features.append(feat)
+
+    def way(self, w: osmium.osm.types.Way) -> None:
+        """Handle ways."""
+        # Collect nodes, skip if too few.
+        node_ids = [member.ref for member in w.nodes]
+        coords = self._get_way_coords(node_ids)
+        if len(coords) == 0:
+            return
+
+        self.cached_ways[w.id] = node_ids
+
+        if len(coords) < 2:
+            return
+
+        for category_name, f in self.categories.items():
+            if f.feature_types and FeatureType.WAY not in f.feature_types:
+                continue
+            if not f.match_tags(w.tags):
+                continue
+            if not f.to_geometry or f.to_geometry == "LineString":
+                shp = shapely.LineString(coords)
+            elif f.to_geometry == "Point":
+                shp = shapely.LineString(coords).centroid
+            elif f.to_geometry == "Polygon":
+                if len(coords) < 3:
+                    continue
+                shp = shapely.Polygon(coords)
+            if not shp.is_valid:
+                continue
+            feat = Feature(
+                STGeometry(WGS84_PROJECTION, shp, None),
+                f.get_properties(w.tags, category_name),
+            )
+            self.features.append(feat)
+
+    def node(self, n: osmium.osm.types.Node) -> None:
+        """Handle nodes."""
+        # Check if node is relevant to our geometries.
+        lon = n.location.lon
+        lat = n.location.lat
+        matches = self.grid_index.query((lon, lat, lon, lat))
+        if not matches:
+            return
+
+        self.cached_nodes[n.id] = (lon, lat)
+
+        # Add feature if there's a match.
+        for category_name, f in self.categories.items():
+            if f.feature_types and FeatureType.NODE not in f.feature_types:
+                continue
+            if not f.match_tags(n.tags):
+                continue
+            assert not f.to_geometry or f.to_geometry == "Point"
+            shp = shapely.Point(lon, lat)
+            feat = Feature(
+                STGeometry(WGS84_PROJECTION, shp, None),
+                f.get_properties(n.tags, category_name),
+            )
+            self.features.append(feat)
 
 
 class OsmItem(Item):
