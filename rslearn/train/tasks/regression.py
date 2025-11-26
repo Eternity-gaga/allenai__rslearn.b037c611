@@ -127,8 +127,6 @@ class RegressionTask(BasicTask):
         """Get the metrics for this task."""
         if self.metric_mode == "mse":
             metric = torchmetrics.MeanSquaredError()
-        elif self.metric_mode == "l1":
-            metric = torchmetrics.MeanAbsoluteError()
         return MetricCollection(
             {
                 self.metric_mode: RegressionMetricWrapper(
