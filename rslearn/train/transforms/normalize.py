@@ -63,9 +63,8 @@ class Normalize(Transform):
                 image = torch.clamp(image, min=self.valid_min, max=self.valid_max)
         return image
 
-    def forward(
-        self, input_dict: dict[str, Any], target_dict: dict[str, Any]
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
+    def forward(self, input_dict: dict[str, Any], target_dict: dict[str, Any]
+        ) ->tuple[dict[str, Any], dict[str, Any]]:
         """Apply normalization over the inputs and targets.
 
         Args:
@@ -75,5 +74,14 @@ class Normalize(Transform):
         Returns:
             normalized (input_dicts, target_dicts) tuple
         """
-        self.apply_fn(self.apply_image, input_dict, target_dict, self.selectors)
+        # Process input dictionary
+        for key in input_dict:
+            if key in self.selectors:
+                input_dict[key] = self.apply_image(input_dict[key])
+    
+        # Process target dictionary
+        for key in target_dict:
+            if key in self.selectors:
+                target_dict[key] = self.apply_image(target_dict[key])
+    
         return input_dict, target_dict
