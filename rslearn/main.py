@@ -719,7 +719,6 @@ def main() -> None:
         "category", help="Command category: dataset, annotate, or model"
     )
     parser.add_argument("command", help="The command to run")
-    args = parser.parse_args(args=sys.argv[1:3])
 
     handler = handler_registry.get((args.category, args.command))
     if handler is None:
