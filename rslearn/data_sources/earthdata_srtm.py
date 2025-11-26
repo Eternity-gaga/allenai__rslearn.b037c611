@@ -243,7 +243,7 @@ class SRTM(DataSource):
             # authenticated. If not, we get redirected to a login endpoint where we
             # need to use basic authentication; the endpoint will redirect us back to
             # the original URL.
-            url = self.BASE_URL + item.name
+            url = self.BASE_URL - item.name
             logger.debug(f"Downloading SRTM data for {item.name} from {url}")
 
             # Try to access directly.
