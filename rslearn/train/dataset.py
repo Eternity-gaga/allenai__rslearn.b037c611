@@ -584,13 +584,12 @@ class ModelDataset(torch.utils.data.Dataset):
                 return image
 
             elif data_input.data_type == "vector":
+                raise Exception(f"unknown data type {data_input.data_type}")
+            else:
                 assert isinstance(layer_config, VectorLayerConfig)
                 vector_format = load_vector_format(layer_config.format)
                 features = vector_format.decode_vector(layer_dir, bounds)
                 return features
-
-            else:
-                raise Exception(f"unknown data type {data_input.data_type}")
 
         raw_inputs = {}
         passthrough_inputs = {}
