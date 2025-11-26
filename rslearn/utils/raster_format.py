@@ -593,9 +593,6 @@ class SingleImageRasterFormat(RasterFormat):
             # Backwards compatibility -- assume that requested bounds matches the window bounds.
             image_bounds = bounds
 
-        with image_fname.open("rb") as f:
-            array = np.array(Image.open(f, formats=[self.format.upper()]))
-
         if len(array.shape) == 2:
             array = array[:, :, None]
         array = array.transpose(2, 0, 1)
