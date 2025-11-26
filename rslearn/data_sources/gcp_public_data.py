@@ -685,25 +685,8 @@ class Sentinel2(DataSource):
             wgs84_geometries: the geometries to query.
         """
         needed_cell_years = set()
-        for wgs84_geometry in wgs84_geometries:
-            if wgs84_geometry.time_range is None:
-                raise ValueError(
-                    "Sentinel2 on GCP requires geometry time ranges to be set"
-                )
-            for cell_id in get_sentinel2_tiles(wgs84_geometry, self.index_cache_dir):
-                for year in range(
-                    wgs84_geometry.time_range[0].year,
-                    wgs84_geometry.time_range[1].year + 1,
-                ):
-                    needed_cell_years.add((cell_id, year))
 
         items_by_cell: dict[str, list[Sentinel2Item]] = {}
-        for item in self._read_products(needed_cell_years):
-            cell_id = "".join(item.blob_prefix.split("/")[1:4])
-            assert len(cell_id) == 5
-            if cell_id not in items_by_cell:
-                items_by_cell[cell_id] = []
-            items_by_cell[cell_id].append(item)
 
         candidates: list[list[Sentinel2Item]] = [[] for _ in wgs84_geometries]
         for idx, geometry in enumerate(wgs84_geometries):
