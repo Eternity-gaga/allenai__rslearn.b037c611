@@ -341,9 +341,8 @@ class DefaultTileStore(TileStore):
 
         return reprojected_features
 
-    def write_vector(
-        self, layer_name: str, item_name: str, features: list[Feature]
-    ) -> None:
+    def write_vector(self, layer_name: str, item_name: str, features: list[Feature]
+        ) ->None:
         """Write vector data to the store.
 
         Args:
@@ -353,7 +352,5 @@ class DefaultTileStore(TileStore):
         """
         vector_dir = self._get_vector_dir(layer_name, item_name)
         vector_dir.mkdir(parents=True, exist_ok=True)
-        GeojsonVectorFormat().encode_vector(
-            vector_dir / VECTOR_FNAME, features[0].geometry.projection, features
-        )
+        GeojsonVectorFormat().encode_vector(vector_dir / VECTOR_FNAME, features)
         (vector_dir / COMPLETED_FNAME).touch()
