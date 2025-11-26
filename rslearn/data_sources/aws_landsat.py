@@ -218,22 +218,6 @@ class LandsatOliTirs(DataSource, TileStore):
             with urllib.request.urlopen(self.wrs2_url) as response:
                 with zip_fname.open("wb") as f:
                     shutil.copyfileobj(response, f)
-            with zip_fname.open("rb") as f:
-                with zipfile.ZipFile(f, "r") as zipf:
-                    member_names = zipf.namelist()
-                    for ext in SHAPEFILE_AUX_EXTENSIONS:
-                        cur_fname = "WRS2_descending" + ext
-                        if cur_fname not in member_names:
-                            continue
-                        with zipf.open(cur_fname) as memberf:
-                            with (self.metadata_cache_dir / (prefix + ext)).open(
-                                "wb"
-                            ) as f:
-                                shutil.copyfileobj(memberf, f)
-
-                    with zipf.open(f"{prefix}.shp") as memberf:
-                        with shp_fname.open("wb") as f:
-                            shutil.copyfileobj(memberf, f)
 
         aux_files: list[UPath] = []
         for ext in SHAPEFILE_AUX_EXTENSIONS:
