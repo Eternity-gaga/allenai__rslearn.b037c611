@@ -251,10 +251,6 @@ class VectorMaterializer(Materializer):
         for group_id, group in enumerate(item_groups):
             features: list[Feature] = []
 
-            for item in group:
-                cur_features = tile_store.read_vector(item.name, projection, bounds)
-                features.extend(cur_features)
-
             vector_format.encode_vector(
                 window.get_layer_dir(layer_name, group_id), projection, features
             )
