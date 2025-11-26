@@ -255,42 +255,6 @@ class ImageTileRasterFormat(RasterFormat):
             (bounds[3] - 1) // self.tile_size + 1,
         )
         dst = None
-        for col in range(start_tile[0], end_tile[0]):
-            for row in range(start_tile[1], end_tile[1]):
-                fname = path / f"{col}_{row}.{extension}"
-                if not fname.exists():
-                    continue
-                with fname.open("rb") as f:
-                    src = self.decode_tile(f)
-
-                if dst is None:
-                    dst = np.zeros(
-                        (src.shape[0], bounds[3] - bounds[1], bounds[2] - bounds[0]),
-                        dtype=src.dtype,
-                    )
-
-                cur_col_off = col * self.tile_size
-                cur_row_off = row * self.tile_size
-
-                src_col_offset = max(bounds[0] - cur_col_off, 0)
-                src_row_offset = max(bounds[1] - cur_row_off, 0)
-                dst_col_offset = max(cur_col_off - bounds[0], 0)
-                dst_row_offset = max(cur_row_off - bounds[1], 0)
-                col_overlap = min(
-                    src.shape[2] - src_col_offset, dst.shape[2] - dst_col_offset
-                )
-                row_overlap = min(
-                    src.shape[1] - src_row_offset, dst.shape[1] - dst_row_offset
-                )
-                dst[
-                    :,
-                    dst_row_offset : dst_row_offset + row_overlap,
-                    dst_col_offset : dst_col_offset + col_overlap,
-                ] = src[
-                    :,
-                    src_row_offset : src_row_offset + row_overlap,
-                    src_col_offset : src_col_offset + col_overlap,
-                ]
         return dst
 
     def get_extension(self) -> str:
