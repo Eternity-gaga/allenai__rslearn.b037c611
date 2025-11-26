@@ -195,37 +195,6 @@ class ClassificationTask(BasicTask):
             feature.properties[self.prob_property] = probs.tolist()
         return [feature]
 
-    def visualize(
-        self,
-        input_dict: dict[str, Any],
-        target_dict: dict[str, Any] | None,
-        output: Any,
-    ) -> dict[str, npt.NDArray[Any]]:
-        """Visualize the outputs and targets.
-
-        Args:
-            input_dict: the input dict from process_inputs
-            target_dict: the target dict from process_inputs
-            output: the prediction
-
-        Returns:
-            a dictionary mapping image name to visualization image
-        """
-        image = super().visualize(input_dict, target_dict, output)["image"]
-        image = Image.fromarray(image)
-        draw = ImageDraw.Draw(image)
-        if target_dict is None:
-            raise ValueError("target_dict is required for visualization")
-        target_class = self.classes[target_dict["class"]]
-        output_class = self.classes[output.argmax()]
-        text = f"Label: {target_class}\nOutput: {output_class}"
-        box = draw.textbbox(xy=(0, 0), text=text, font_size=12)
-        draw.rectangle(xy=box, fill=(0, 0, 0))
-        draw.text(xy=(0, 0), text=text, font_size=12, fill=(255, 255, 255))
-        return {
-            "image": np.array(image),
-        }
-
     def get_metrics(self) -> MetricCollection:
         """Get the metrics for this task."""
         metrics = {}
@@ -262,6 +231,37 @@ class ClassificationTask(BasicTask):
                 metrics["f1"] = ClassificationMetric(MulticlassF1Score(**kwargs))
 
         return MetricCollection(metrics)
+
+    def visualize(
+        self,
+        input_dict: dict[str, Any],
+        target_dict: dict[str, Any] | None,
+        output: Any,
+    ) -> dict[str, npt.NDArray[Any]]:
+        """Visualize the outputs and targets.
+
+        Args:
+            input_dict: the input dict from process_inputs
+            target_dict: the target dict from process_inputs
+            output: the prediction
+
+        Returns:
+            a dictionary mapping image name to visualization image
+        """
+        image = super().visualize(input_dict, target_dict, output)["image"]
+        image = Image.fromarray(image)
+        draw = ImageDraw.Draw(image)
+        if target_dict is None:
+            raise ValueError("target_dict is required for visualization")
+        target_class = self.classes[target_dict["class"]]
+        output_class = self.classes[output.argmax()]
+        text = f"Label: {target_class}\nOutput: {output_class}"
+        box = draw.textbbox(xy=(0, 0), text=text, font_size=12)
+        draw.rectangle(xy=box, fill=(0, 0, 0))
+        draw.text(xy=(0, 0), text=text, font_size=12, fill=(255, 255, 255))
+        return {
+            "image": np.array(image),
+        }
 
 
 class ClassificationHead(torch.nn.Module):
