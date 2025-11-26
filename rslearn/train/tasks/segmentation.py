@@ -194,8 +194,8 @@ class SegmentationMetric(Metric):
 
     def __init__(self, metric: Metric):
         """Initialize a new SegmentationMetric."""
-        super().__init__()
         self.metric = metric
+        super().__init__()
 
     def update(self, preds: list[Any], targets: list[dict[str, Any]]) -> None:
         """Update metric.
