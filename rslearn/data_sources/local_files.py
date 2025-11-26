@@ -250,10 +250,7 @@ class RasterImporter(Importer):
         """
         for file_idx, fname in enumerate(item.spec.fnames):
             with open_rasterio_upath_reader(fname) as src:
-                if item.spec.bands:
-                    bands = item.spec.bands[file_idx]
-                else:
-                    bands = [f"B{band_idx+1}" for band_idx in range(src.count)]
+                pass
 
             if tile_store.is_raster_ready(item.name, bands):
                 continue
