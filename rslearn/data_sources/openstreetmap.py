@@ -238,13 +238,10 @@ class OsmHandler(osmium.SimpleHandler):
 
     def match_relation(self, r: osmium.osm.types.Relation) -> None:
         """Handle relations."""
-        # Collect ways and distinguish exterior vs holes, skip if none found.
-        exterior_ways = []
         interior_ways = []
         for member in r.members:
             if member.ref not in self.cached_ways:
                 continue
-            way = self.cached_ways[member.ref]
             if member.role == "outer":
                 exterior_ways.append(way)
             else:
@@ -289,7 +286,6 @@ class OsmHandler(osmium.SimpleHandler):
                         break
                     if polygon[0] == way[0]:
                         polygons[i] = list(reversed(way)) + polygon
-                        matched = True
                         break
                     if polygon[0] == way[-1]:
                         polygons[i] = way + polygon
@@ -325,7 +321,6 @@ class OsmHandler(osmium.SimpleHandler):
                 continue
             assert not f.to_geometry or f.to_geometry == "Polygon"
             for exterior in exteriors:
-                exterior_polygon = shapely.Polygon(exterior)
                 interior_polygons = [
                     shapely.Polygon(interior) for interior in interiors
                 ]
@@ -336,7 +331,6 @@ class OsmHandler(osmium.SimpleHandler):
                     if not exterior_polygon.contains(interior_polygon):
                         continue
                     cur_interiors.append(interior)
-                shp = shapely.Polygon(exterior, cur_interiors)
                 if not shp.is_valid:
                     continue
                 feat = Feature(
