@@ -480,20 +480,24 @@ class IngestHandler:
 
         gc.collect()
 
-    def _load_layer_data_for_windows(
-        self, windows: list[Window], workers: int
-    ) -> list[tuple[Window, dict[str, WindowLayerData]]]:
+    def _load_layer_data_for_windows(self, windows: list[Window], workers: int
+        ) ->list[tuple[Window, dict[str, WindowLayerData]]]:
+        """Load layer data for the given windows, optionally using parallel workers.
+    
+        Args:
+            windows: List of windows to load layer data for
+            workers: Number of parallel workers to use (0 for sequential processing)
+        
+        Returns:
+            List of tuples where each tuple contains a window and its loaded layer data
+        """
         if workers == 0:
-            return [(_load_window_layer_datas(window)) for window in windows]
-        p = multiprocessing.Pool(workers)
-        outputs = p.imap_unordered(_load_window_layer_datas, windows)
-        windows_and_layer_datas = []
-        for window, layer_datas in tqdm.tqdm(
-            outputs, total=len(windows), desc="Loading window layer datas"
-        ):
-            windows_and_layer_datas.append((window, layer_datas))
-        p.close()
-        return windows_and_layer_datas
+            # Process sequentially
+            return [(window, window.load_layer_datas()) for window in windows]
+        else:
+            # Process in parallel
+            with multiprocessing.Pool(processes=workers) as pool:
+                return list(zip(windows, pool.map(_load_window_layer_datas, windows)))
 
     def get_jobs(
         self, windows: list[Window], workers: int
