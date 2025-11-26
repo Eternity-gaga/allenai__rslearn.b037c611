@@ -39,24 +39,3 @@ def copy_spatial_array(
     # Now compute how much of src we can copy.
     col_overlap = min(src_width - src_col_offset, dst_width - dst_col_offset)
     row_overlap = min(src_height - src_row_offset, dst_height - dst_row_offset)
-
-    if len(src.shape) == 2:
-        dst[
-            dst_row_offset : dst_row_offset + row_overlap,
-            dst_col_offset : dst_col_offset + col_overlap,
-        ] = src[
-            src_row_offset : src_row_offset + row_overlap,
-            src_col_offset : src_col_offset + col_overlap,
-        ]
-    elif len(src.shape) == 3:
-        dst[
-            :,
-            dst_row_offset : dst_row_offset + row_overlap,
-            dst_col_offset : dst_col_offset + col_overlap,
-        ] = src[
-            :,
-            src_row_offset : src_row_offset + row_overlap,
-            src_col_offset : src_col_offset + col_overlap,
-        ]
-    else:
-        raise ValueError(f"Unsupported src shape: {src.shape}")
