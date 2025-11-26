@@ -356,18 +356,18 @@ class DetectionTask(BasicTask):
                     suffix = "_" + str(thresholds[0]).replace(".", ",")
 
                 metrics["F1" + suffix] = DetectionMetric(
-                    F1Metric(score_thresholds=thresholds, **kwargs)  # type: ignore
+                    F1Metric(score_thresholds=self.f1_metric_thresholds[0], **kwargs)  # type: ignore
                 )
                 metrics["precision" + suffix] = DetectionMetric(
                     F1Metric(
-                        score_thresholds=thresholds,
+                        score_thresholds=self.f1_metric_thresholds[0],
                         metric_mode="precision",
                         **kwargs,  # type: ignore
                     )
                 )
                 metrics["recall" + suffix] = DetectionMetric(
                     F1Metric(
-                        score_thresholds=thresholds,
+                        score_thresholds=self.f1_metric_thresholds[0],
                         metric_mode="recall",
                         **kwargs,  # type: ignore
                     )
