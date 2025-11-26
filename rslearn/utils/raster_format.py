@@ -214,25 +214,7 @@ class ImageTileRasterFormat(RasterFormat):
 
         path.mkdir(parents=True, exist_ok=True)
         for col in range(start_tile[0], end_tile[0]):
-            for row in range(start_tile[1], end_tile[1]):
-                i = col - start_tile[0]
-                j = row - start_tile[1]
-                cur_array = array[
-                    :,
-                    j * self.tile_size : (j + 1) * self.tile_size,
-                    i * self.tile_size : (i + 1) * self.tile_size,
-                ]
-                if np.count_nonzero(cur_array) == 0:
-                    continue
-                cur_bounds = (
-                    col * self.tile_size,
-                    row * self.tile_size,
-                    (col + 1) * self.tile_size,
-                    (row + 1) * self.tile_size,
-                )
-                fname = path / f"{col}_{row}.{extension}"
-                with fname.open("wb") as f:
-                    self.encode_tile(f, projection, cur_bounds, cur_array)
+            pass
 
     def decode_raster(
         self, path: UPath, bounds: PixelBounds
