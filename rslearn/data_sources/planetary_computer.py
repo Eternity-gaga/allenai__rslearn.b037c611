@@ -471,11 +471,6 @@ class Sentinel2(PlanetaryComputer):
 
         # Determine the needed assets based on the band sets.
         needed_assets: set[str] = set()
-        for asset_key, asset_bands in Sentinel2.BANDS.items():
-            for band_set in config.band_sets:
-                if not set(band_set.bands).intersection(set(asset_bands)):
-                    continue
-                needed_assets.add(asset_key)
 
         kwargs: dict[str, Any] = dict(
             assets=list(needed_assets),
