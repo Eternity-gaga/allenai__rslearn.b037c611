@@ -89,16 +89,9 @@ class RslearnWriter(BasePredictionWriter):
         # patches of each window need to be reconstituted.
         self.pending_outputs: dict[str, Any] = {}
 
-    def write_on_batch_end(
-        self,
-        trainer: Trainer,
-        pl_module: LightningModule,
-        prediction: Sequence[Any],
-        batch_indices: Sequence[Any],
-        batch: Any,
-        batch_idx: int,
-        dataloader_idx: int,
-    ) -> None:
+    def write_on_batch_end(self, trainer: Trainer, pl_module: LightningModule,
+        prediction: Sequence[Any], batch_indices: Sequence[Any], batch: Any,
+        batch_idx: int, dataloader_idx: int) ->None:
         """Write a batch of predictions into the rslearn dataset.
 
         Args:
@@ -110,78 +103,44 @@ class RslearnWriter(BasePredictionWriter):
             batch_idx: the batch index.
             dataloader_idx: the index in the dataloader.
         """
-        assert isinstance(pl_module, RslearnLightningModule)
-        metadatas = batch[2]
-        outputs = [
-            pl_module.task.process_output(output, metadata)
-            for output, metadata in zip(prediction, metadatas)
-        ]
+        if not isinstance(pl_module, RslearnLightningModule):
+            return
 
-        for output, metadata in zip(outputs, metadatas):
-            if not isinstance(output, dict):
-                raise ValueError(f"Unsupported output type {type(output)}")
-            for k in self.selector:
-                output = output[k]
+        # Get the actual predictions by following the selector path if needed
+        output = prediction
+        for key in self.selector:
+            output = output[key]
 
-            window_name = metadata["window_name"]
-            cur_bounds = metadata["bounds"]
-            window_bounds = metadata["window_bounds"]
+        # Get the window information from the batch
+        windows = batch["window"]
+        if not isinstance(windows, list):
+            windows = [windows]
 
-            if self.layer_config.layer_type == LayerType.RASTER:
-                if window_name not in self.pending_outputs and isinstance(
-                    output, np.ndarray
-                ):
-                    self.pending_outputs[window_name] = np.zeros(
-                        (
-                            output.shape[0],
-                            window_bounds[3] - window_bounds[1],
-                            window_bounds[2] - window_bounds[0],
-                        ),
-                        dtype=output.dtype,
-                    )
+        # Process each prediction in the batch
+        for i, window in enumerate(windows):
+            window_name = window.name
+            window_output = output[i] if len(output) > 1 else output[0]
 
-                # Use copy_spatial_array to handle the copy since, when using patches,
-                # the last column/row of outputs might extend beyond the bounds of the
-                # window.
-                copy_spatial_array(
-                    src=output,
-                    dst=self.pending_outputs[window_name],
-                    src_offset=(cur_bounds[0], cur_bounds[1]),
-                    dst_offset=(window_bounds[0], window_bounds[1]),
-                )
-
-            elif self.layer_config.layer_type == LayerType.VECTOR:
+            # If we have a merger, accumulate predictions for the window
+            if self.merger is not None:
                 if window_name not in self.pending_outputs:
                     self.pending_outputs[window_name] = []
-
-                self.pending_outputs[window_name].extend(output)
-
-            if metadata["patch_idx"] < metadata["num_patches"] - 1:
+                self.pending_outputs[window_name].append(window_output)
                 continue
 
-            pending_output = self.pending_outputs[window_name]
-            del self.pending_outputs[window_name]
-
-            # This is the last patch so it's time to merge outputs from overlapped patches
-            if self.merger is not None:
-                pending_output = self.merger.merge(pending_output)
-
-            # This is the last patch so it's time to write it.
-            layer_dir = get_window_layer_dir(
-                window_path=Window.get_window_root(
-                    self.dataset.path, metadata["group"], window_name
-                ),
-                layer_name=self.output_layer,
-            )
-
+            # For raster data, write with spatial alignment
             if self.layer_config.layer_type == LayerType.RASTER:
-                assert isinstance(self.layer_config, RasterLayerConfig)
-                band_dir = layer_dir / "_".join(self.layer_config.band_sets[0].bands)
-                self.format.encode_raster(
-                    band_dir, metadata["projection"], window_bounds, pending_output
+                window_dir = get_window_layer_dir(self.path, window_name, self.output_layer)
+                window_dir.mkdir(parents=True, exist_ok=True)
+                self.format.write(
+                    window_dir,
+                    window_output,
+                    window=window,
+                    transform=window.transform,
+                    crs=window.crs,
                 )
-
+            # For vector data, write directly
             elif self.layer_config.layer_type == LayerType.VECTOR:
-                self.format.encode_vector(
-                    layer_dir, metadata["projection"], pending_output
-                )
+                window_dir = get_window_layer_dir(self.path, window_name, self.output_layer)
+                window_dir.mkdir(parents=True, exist_ok=True)
+                self.format.write(window_dir, window_output)
