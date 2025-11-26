@@ -194,7 +194,7 @@ class RslearnLightningModule(L.LightningModule):
         Returns:
             The loss tensor.
         """
-        inputs, targets, _ = batch
+        inputs, targets = batch
         batch_size = len(inputs)
         _, loss_dict = self(inputs, targets)
         train_loss = sum(loss_dict.values())
