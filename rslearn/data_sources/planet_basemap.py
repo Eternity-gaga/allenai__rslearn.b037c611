@@ -103,26 +103,6 @@ class PlanetBasemap(DataSource):
             geom = STGeometry(WGS84_PROJECTION, shp, time_range)
             self.mosaics[mosaic_dict["id"]] = geom
 
-    @staticmethod
-    def from_config(config: LayerConfig, ds_path: UPath) -> "PlanetBasemap":
-        """Creates a new PlanetBasemap instance from a configuration dictionary."""
-        assert isinstance(config, RasterLayerConfig)
-        if config.data_source is None:
-            raise ValueError("data_source is required")
-        d = config.data_source.config_dict
-        kwargs = dict(
-            config=config,
-            series_id=d["series_id"],
-            bands=d["bands"],
-        )
-        optional_keys = [
-            "api_key",
-        ]
-        for optional_key in optional_keys:
-            if optional_key in d:
-                kwargs[optional_key] = d[optional_key]
-        return PlanetBasemap(**kwargs)
-
     def _api_get(
         self,
         path: str | None = None,
