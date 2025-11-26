@@ -621,11 +621,6 @@ class Sentinel2(
             items = []
             for cell_id in get_sentinel2_tiles(wgs84_geometry, self.metadata_cache_dir):
                 for item in items_by_cell.get(cell_id, []):
-                    try:
-                        item_geom = item.geometry.to_projection(geometry.projection)
-                    except ValueError as e:
-                        print(f"error re-projecting item {item.name}: {e}")
-                        continue
                     if not geometry.shp.intersects(item_geom.shp):
                         continue
                     items.append(item)
