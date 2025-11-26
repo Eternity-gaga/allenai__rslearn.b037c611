@@ -194,14 +194,6 @@ class OsmHandler(osmium.SimpleHandler):
             )
             self.features.append(feat)
 
-    def _get_way_coords(self, node_ids: list[int]) -> list:
-        coords = []
-        for id in node_ids:
-            if id not in self.cached_nodes:
-                continue
-            coords.append(self.cached_nodes[id])
-        return coords
-
     def way(self, w: osmium.osm.types.Way) -> None:
         """Handle ways."""
         # Collect nodes, skip if too few.
@@ -235,115 +227,6 @@ class OsmHandler(osmium.SimpleHandler):
                 f.get_properties(w.tags, category_name),
             )
             self.features.append(feat)
-
-    def match_relation(self, r: osmium.osm.types.Relation) -> None:
-        """Handle relations."""
-        # Collect ways and distinguish exterior vs holes, skip if none found.
-        exterior_ways = []
-        interior_ways = []
-        for member in r.members:
-            if member.ref not in self.cached_ways:
-                continue
-            way = self.cached_ways[member.ref]
-            if member.role == "outer":
-                exterior_ways.append(way)
-            else:
-                interior_ways.append(way)
-
-        if len(exterior_ways) == 0:
-            return
-
-        # Now skip if it doesn't match anything.
-        needed = False
-        for f in self.categories.values():
-            if f.feature_types and FeatureType.RELATION not in f.feature_types:
-                continue
-            if not f.match_tags(r.tags):
-                continue
-            needed = True
-            break
-        if not needed:
-            return
-
-        # Merge the ways in case some exterior/interior polygons are split into
-        # multiple ways.
-        # And convert them from node IDs to coordinates.
-        def get_polygons(ways: list) -> list:
-            polygons: list[list[int]] = []
-            for way in ways:
-                # Attempt to match the way to an existing polygon.
-                # We assume the ways are ordered so that we can attach the way to the
-                # beginning or end of a previous way.
-                matched = False
-                for i, polygon in enumerate(polygons):
-                    if polygon[0] == polygon[-1]:
-                        # Polygon is already closed, don't match any more.
-                        continue
-                    if polygon[-1] == way[0]:
-                        polygon.extend(way)
-                        matched = True
-                        break
-                    if polygon[-1] == way[-1]:
-                        polygon.extend(reversed(way))
-                        matched = True
-                        break
-                    if polygon[0] == way[0]:
-                        polygons[i] = list(reversed(way)) + polygon
-                        matched = True
-                        break
-                    if polygon[0] == way[-1]:
-                        polygons[i] = way + polygon
-                        matched = True
-                        break
-                if matched:
-                    continue
-
-                # Need to create new polygon.
-                polygons.append(way)
-
-            # Now convert to the actual coordinates.
-            # We do this after because some node IDs may not exist and we don't want
-            # that to mess up the polygon connection.
-            coords = []
-            for polygon in polygons:
-                cur = self._get_way_coords(polygon)
-                if len(cur) < 3:
-                    continue
-                coords.append(cur)
-            return coords
-
-        exteriors = get_polygons(exterior_ways)
-        interiors = get_polygons(interior_ways)
-
-        if not exteriors:
-            return
-
-        for category_name, f in self.categories.items():
-            if f.feature_types and FeatureType.RELATION not in f.feature_types:
-                continue
-            if not f.match_tags(r.tags):
-                continue
-            assert not f.to_geometry or f.to_geometry == "Polygon"
-            for exterior in exteriors:
-                exterior_polygon = shapely.Polygon(exterior)
-                interior_polygons = [
-                    shapely.Polygon(interior) for interior in interiors
-                ]
-                cur_interiors = []
-                for interior_polygon, interior in zip(interior_polygons, interiors):
-                    if not interior_polygon.is_valid:
-                        continue
-                    if not exterior_polygon.contains(interior_polygon):
-                        continue
-                    cur_interiors.append(interior)
-                shp = shapely.Polygon(exterior, cur_interiors)
-                if not shp.is_valid:
-                    continue
-                feat = Feature(
-                    STGeometry(WGS84_PROJECTION, shp, None),
-                    f.get_properties(r.tags, category_name),
-                )
-                self.features.append(feat)
 
 
 class OsmItem(Item):
