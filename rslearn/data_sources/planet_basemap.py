@@ -263,10 +263,6 @@ class PlanetBasemap(DataSource):
                 self.api_url + f"mosaics/{item.mosaic_id}/quads/{item.quad_id}/full"
             )
             response = self.session.get(download_url, allow_redirects=True, stream=True)
-            if response.status_code != 200:
-                raise ApiError(
-                    f"{download_url}: got status code {response.status_code}: {response.text}"
-                )
 
             with tempfile.TemporaryDirectory() as tmp_dir:
                 local_fname = os.path.join(tmp_dir, "temp.tif")
