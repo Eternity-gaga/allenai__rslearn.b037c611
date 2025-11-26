@@ -456,6 +456,25 @@ class Sentinel2(
         ],
     }
 
+    @staticmethod
+    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
+        """Creates a new Sentinel2 instance from a configuration dictionary."""
+        if config.data_source is None:
+            raise ValueError("Sentinel2 data source requires a data source config")
+        d = config.data_source.config_dict
+        kwargs = dict(
+            config=config,
+            modality=Sentinel2Modality(d["modality"]),
+            metadata_cache_dir=join_upath(ds_path, d["metadata_cache_dir"]),
+        )
+
+        simple_optionals = ["sort_by", "harmonize"]
+        for k in simple_optionals:
+            if k in d:
+                kwargs[k] = d[k]
+
+        return Sentinel2(**kwargs)
+
     def __init__(
         self,
         config: RasterLayerConfig,
@@ -484,24 +503,39 @@ class Sentinel2(
         bucket_name = self.bucket_names[modality]
         self.bucket = boto3.resource("s3").Bucket(bucket_name)
 
-    @staticmethod
-    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
-        """Creates a new Sentinel2 instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("Sentinel2 data source requires a data source config")
-        d = config.data_source.config_dict
-        kwargs = dict(
-            config=config,
-            modality=Sentinel2Modality(d["modality"]),
-            metadata_cache_dir=join_upath(ds_path, d["metadata_cache_dir"]),
+    def deserialize_item(self, serialized_item: Any) -> Sentinel2Item:
+        """Deserializes an item from JSON-decoded data."""
+        assert isinstance(serialized_item, dict)
+        return Sentinel2Item.deserialize(serialized_item)
+
+    def _get_harmonize_callback(
+        self, item: Sentinel2Item
+    ) -> Callable[[npt.NDArray], npt.NDArray] | None:
+        """Gets the harmonization callback for the given item.
+
+        Args:
+            item: the item
+
+        Returns:
+            None if no callback is needed, or the callback to subtract the new offset
+        """
+        if not self.harmonize:
+            return None
+        # Search metadata XML for the RADIO_ADD_OFFSET tag.
+        # This contains the per-band offset, but we assume all bands have the same offset.
+        if item.geometry.time_range is None:
+            raise ValueError("Sentinel2 on AWS requires geometry time ranges to be set")
+        ts = item.geometry.time_range[0]
+        metadata_fname = (
+            f"products/{ts.year}/{ts.month}/{ts.day}/{item.name}/metadata.xml"
         )
-
-        simple_optionals = ["sort_by", "harmonize"]
-        for k in simple_optionals:
-            if k in d:
-                kwargs[k] = d[k]
-
-        return Sentinel2(**kwargs)
+        buf = io.BytesIO()
+        self.bucket.download_fileobj(
+            metadata_fname, buf, ExtraArgs={"RequestPayer": "requester"}
+        )
+        buf.seek(0)
+        tree = ET.ElementTree(ET.fromstring(buf.getvalue()))
+        return get_harmonize_callback(tree)
 
     def _read_products(
         self, needed_cell_months: set[tuple[str, int, int]]
@@ -577,6 +611,18 @@ class Sentinel2(
                     cloud_cover=product["cloudyPixelPercentage"],
                 )
 
+    def retrieve_item(
+        self, item: Sentinel2Item
+    ) -> Generator[tuple[str, BinaryIO], None, None]:
+        """Retrieves the rasters corresponding to an item as file streams."""
+        for fname, _ in self.band_fnames[self.modality]:
+            buf = io.BytesIO()
+            self.bucket.download_fileobj(
+                item.blob_path + fname, buf, ExtraArgs={"RequestPayer": "requester"}
+            )
+            buf.seek(0)
+            yield (fname, buf)
+
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
     ) -> list[list[list[Sentinel2Item]]]:
@@ -642,71 +688,6 @@ class Sentinel2(
 
         return groups
 
-    def get_item_by_name(self, name: str) -> Sentinel2Item:
-        """Gets an item by name."""
-        # Product name is like:
-        #   S2B_MSIL1C_20240201T230819_N0510_R015_T51CWM_20240202T012755.
-        # We want to use _read_products so we need to extract:
-        # - cell_id: 51CWM
-        # - year: 2024
-        # - month: 2
-        parts = name.split("_")
-        assert parts[5][0] == "T"
-        cell_id = parts[5][1:]
-        assert len(parts[2]) == 15
-        year = int(parts[2][0:4])
-        month = int(parts[2][4:6])
-        for item in self._read_products({(cell_id, year, month)}):
-            if item.name == name:
-                return item
-        raise ValueError(f"item {name} not found")
-
-    def deserialize_item(self, serialized_item: Any) -> Sentinel2Item:
-        """Deserializes an item from JSON-decoded data."""
-        assert isinstance(serialized_item, dict)
-        return Sentinel2Item.deserialize(serialized_item)
-
-    def retrieve_item(
-        self, item: Sentinel2Item
-    ) -> Generator[tuple[str, BinaryIO], None, None]:
-        """Retrieves the rasters corresponding to an item as file streams."""
-        for fname, _ in self.band_fnames[self.modality]:
-            buf = io.BytesIO()
-            self.bucket.download_fileobj(
-                item.blob_path + fname, buf, ExtraArgs={"RequestPayer": "requester"}
-            )
-            buf.seek(0)
-            yield (fname, buf)
-
-    def _get_harmonize_callback(
-        self, item: Sentinel2Item
-    ) -> Callable[[npt.NDArray], npt.NDArray] | None:
-        """Gets the harmonization callback for the given item.
-
-        Args:
-            item: the item
-
-        Returns:
-            None if no callback is needed, or the callback to subtract the new offset
-        """
-        if not self.harmonize:
-            return None
-        # Search metadata XML for the RADIO_ADD_OFFSET tag.
-        # This contains the per-band offset, but we assume all bands have the same offset.
-        if item.geometry.time_range is None:
-            raise ValueError("Sentinel2 on AWS requires geometry time ranges to be set")
-        ts = item.geometry.time_range[0]
-        metadata_fname = (
-            f"products/{ts.year}/{ts.month}/{ts.day}/{item.name}/metadata.xml"
-        )
-        buf = io.BytesIO()
-        self.bucket.download_fileobj(
-            metadata_fname, buf, ExtraArgs={"RequestPayer": "requester"}
-        )
-        buf.seek(0)
-        tree = ET.ElementTree(ET.fromstring(buf.getvalue()))
-        return get_harmonize_callback(tree)
-
     def ingest(
         self,
         tile_store: TileStoreWithLayer,
@@ -760,3 +741,22 @@ class Sentinel2(
                         tile_store.write_raster_file(
                             item.name, band_names, UPath(local_fname)
                         )
+
+    def get_item_by_name(self, name: str) -> Sentinel2Item:
+        """Gets an item by name."""
+        # Product name is like:
+        #   S2B_MSIL1C_20240201T230819_N0510_R015_T51CWM_20240202T012755.
+        # We want to use _read_products so we need to extract:
+        # - cell_id: 51CWM
+        # - year: 2024
+        # - month: 2
+        parts = name.split("_")
+        assert parts[5][0] == "T"
+        cell_id = parts[5][1:]
+        assert len(parts[2]) == 15
+        year = int(parts[2][0:4])
+        month = int(parts[2][4:6])
+        for item in self._read_products({(cell_id, year, month)}):
+            if item.name == name:
+                return item
+        raise ValueError(f"item {name} not found")
