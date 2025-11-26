@@ -137,18 +137,6 @@ class GEE(DataSource):
         # Read the CSV and add rows into the rtree index.
         with csv_blob.open() as f:
             reader = csv.DictReader(f)
-            for row in tqdm.tqdm(reader, desc="Building index"):
-                shp = shapely.geometry.shape(json.loads(row[".geo"]))
-                if "E" in row["time"]:
-                    unix_time = float(row["time"]) / 1000
-                    ts = datetime.fromtimestamp(unix_time, tz=timezone.utc)
-                else:
-                    ts = datetime.fromisoformat(row["time"]).replace(
-                        tzinfo=timezone.utc
-                    )
-                geometry = STGeometry(WGS84_PROJECTION, shp, (ts, ts))
-                item = Item(row["system:index"], geometry)
-                rtree_index.insert(shp.bounds, json.dumps(item.serialize()))
 
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
