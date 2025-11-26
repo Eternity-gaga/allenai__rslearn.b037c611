@@ -336,12 +336,6 @@ class DetectionTask(BasicTask):
         """Get the metrics for this task."""
         metrics = {}
 
-        if self.enable_map_metric:
-            metrics["mAP"] = DetectionMetric(
-                torchmetrics.detection.mean_ap.MeanAveragePrecision(),
-                output_key="map",
-            )
-
         if self.enable_f1_metric:
             kwargs = dict(
                 num_classes=len(self.classes),
@@ -349,11 +343,6 @@ class DetectionTask(BasicTask):
             kwargs.update(self.f1_metric_kwargs)
 
             for thresholds in self.f1_metric_thresholds:
-                if len(self.f1_metric_thresholds) == 1:
-                    suffix = ""
-                else:
-                    # Metric name can't contain "." so change to ",".
-                    suffix = "_" + str(thresholds[0]).replace(".", ",")
 
                 metrics["F1" + suffix] = DetectionMetric(
                     F1Metric(score_thresholds=thresholds, **kwargs)  # type: ignore
