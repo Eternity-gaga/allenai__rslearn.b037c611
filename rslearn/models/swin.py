@@ -128,10 +128,7 @@ class Swin(torch.nn.Module):
             ]
         return [all_out_channels[idx] for idx in self.output_layers]
 
-    def forward(
-        self,
-        inputs: list[dict[str, Any]],
-    ) -> list[torch.Tensor]:
+    def forward(self, inputs: list[dict[str, Any]]) ->list[torch.Tensor]:
         """Compute outputs from the backbone.
 
         If output_layers is set, then the outputs are multi-scale feature maps;
@@ -142,15 +139,18 @@ class Swin(torch.nn.Module):
             inputs: input dicts that must include "image" key containing the image to
                 process.
         """
-        images = torch.stack([inp["image"] for inp in inputs], dim=0)
-
-        if self.output_layers:
-            layer_features = []
-            x = images
-            for layer in self.model.features:
+        images = [x["image"] for x in inputs]
+        batch = torch.stack(images)
+    
+        if self.output_layers is not None:
+            # Feature extraction mode
+            outputs = []
+            x = batch
+            for i, layer in enumerate(self.model.features):
                 x = layer(x)
-                layer_features.append(x.permute(0, 3, 1, 2))
-            return [layer_features[idx] for idx in self.output_layers]
-
+                if i in self.output_layers:
+                    outputs.append(x)
+            return outputs
         else:
-            return self.model(images)
+            # Classification mode
+            return [self.model(batch)]
