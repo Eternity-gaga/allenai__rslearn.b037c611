@@ -423,7 +423,6 @@ class LocalFiles(DataSource):
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
-        groups = []
         for geometry in geometries:
             cur_items = []
             for item in self.items:
