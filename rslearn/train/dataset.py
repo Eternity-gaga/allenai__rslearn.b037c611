@@ -628,7 +628,7 @@ class ModelDataset(torch.utils.data.Dataset):
 
     def get_windows(self) -> list[Window]:
         """Returns a list of windows in this dataset."""
-        return self.windows
+        return self.windows.copy()
 
 
 class RetryDataset(torch.utils.data.Dataset):
