@@ -10,24 +10,13 @@ import torchvision
 class NoopTransform(torch.nn.Module):
     """A placeholder transform used with torchvision detection model."""
 
-    def __init__(self) -> None:
+    def __init__(self) ->None:
         """Create a new NoopTransform."""
         super().__init__()
 
-        self.transform = (
-            torchvision.models.detection.transform.GeneralizedRCNNTransform(
-                min_size=800,
-                max_size=800,
-                image_mean=[],
-                image_std=[],
-            )
-        )
-
-    def forward(
-        self, images: list[torch.Tensor], targets: dict[str, torch.Tensor]
-    ) -> tuple[
-        torchvision.models.detection.image_list.ImageList, dict[str, torch.Tensor]
-    ]:
+    def forward(self, images: list[torch.Tensor], targets: dict[str, torch.
+        Tensor]) ->tuple[torchvision.models.detection.image_list.ImageList,
+        dict[str, torch.Tensor]]:
         """Transform the specified images and targets.
 
         Simply creates an ImageList object wrapping the provided images.
@@ -39,11 +28,8 @@ class NoopTransform(torch.nn.Module):
         Returns:
             wrapped images and unmodified targets
         """
-        images = self.transform.batch_images(images, size_divisible=32)
-        image_sizes = [(image.shape[1], image.shape[2]) for image in images]
-        image_list = torchvision.models.detection.image_list.ImageList(
-            images, image_sizes
-        )
+        image_sizes = [(img.shape[-2], img.shape[-1]) for img in images]
+        image_list = torchvision.models.detection.image_list.ImageList(images, image_sizes)
         return image_list, targets
 
 
@@ -170,7 +156,7 @@ class FasterRCNN(torch.nn.Module):
         self,
         features: list[torch.Tensor],
         inputs: list[dict[str, Any]],
-        targets: list[dict[str, Any]] | None = None,
+        targets: None | list[dict[str, Any]] = None,
     ) -> tuple[dict[str, torch.Tensor], dict[str, torch.Tensor]]:
         """Compute the detection outputs and loss from features.
 
