@@ -245,10 +245,10 @@ class ClassificationTask(BasicTask):
             if average_mode in (None, "none"):
                 # Generate per-class metrics with class-specific names
                 for class_id, class_name in enumerate(self.classes):
-                    metrics[f"{class_name}_recall"] = ClassificationMetric(
+                    metrics[f"{class_name}_precision"] = ClassificationMetric(
                         MulticlassRecall(**kwargs), class_id
                     )
-                    metrics[f"{class_name}_precision"] = ClassificationMetric(
+                    metrics[f"{class_name}_recall"] = ClassificationMetric(
                         MulticlassPrecision(**kwargs), class_id
                     )
                     metrics[f"{class_name}_f1"] = ClassificationMetric(
