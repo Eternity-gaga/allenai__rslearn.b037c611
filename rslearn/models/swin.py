@@ -26,7 +26,7 @@ class Swin(torch.nn.Module):
         arch: str = "swin_v2_b",
         pretrained: bool = False,
         input_channels: int = 3,
-        output_layers: list[int] | None = None,
+        output_layers: None | list[int] = None,
         num_outputs: int = 1000,
     ) -> None:
         """Instantiate a new Swin instance.
