@@ -100,11 +100,11 @@ class XyzItem(Item):
         super().__init__(name, geometry)
         self.url_template = url_template
 
-    def serialize(self) -> dict:
+    def serialize(self) ->dict:
         """Serializes the item to a JSON-encodable dictionary."""
-        d = super().serialize()
-        d["url_template"] = self.url_template
-        return d
+        result = super().serialize()
+        result["url_template"] = self.url_template
+        return result
 
     @staticmethod
     def deserialize(d: dict) -> Item:
