@@ -298,20 +298,17 @@ class STGeometry:
         }
 
     @staticmethod
-    def deserialize(d: dict) -> "STGeometry":
+    def deserialize(d: dict) ->'STGeometry':
         """Deserializes a geometry from a JSON-decoded dictionary."""
-        return STGeometry(
-            projection=Projection.deserialize(d["projection"]),
-            shp=shapely.wkt.loads(d["shp"]),
-            time_range=(
-                (
-                    datetime.fromisoformat(d["time_range"][0]),
-                    datetime.fromisoformat(d["time_range"][1]),
-                )
-                if d["time_range"]
-                else None
-            ),
-        )
+        projection = Projection.deserialize(d["projection"])
+        shp = shapely.wkt.loads(d["shp"])
+        time_range = None
+        if d["time_range"] is not None:
+            time_range = (
+                datetime.fromisoformat(d["time_range"][0]),
+                datetime.fromisoformat(d["time_range"][1]),
+            )
+        return STGeometry(projection, shp, time_range)
 
 
 def get_global_geometry(time_range: tuple[datetime, datetime] | None) -> STGeometry:
