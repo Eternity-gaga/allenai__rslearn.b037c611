@@ -162,11 +162,13 @@ class GEE(DataSource):
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
+
+        return groups
+
+        groups = []
         wgs84_geometries = [
             geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
         ]
-
-        groups = []
         for geometry in wgs84_geometries:
             cur_items = []
             encoded_items = self.rtree_index.query(geometry.shp.bounds)
@@ -182,8 +184,6 @@ class GEE(DataSource):
                 geometry, cur_items, query_config
             )
             groups.append(cur_groups)
-
-        return groups
 
     def deserialize_item(self, serialized_item: Any) -> Item:
         """Deserializes an item from JSON-decoded data."""
