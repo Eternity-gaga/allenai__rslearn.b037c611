@@ -185,11 +185,6 @@ class SRTM(DataSource):
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
-        # We only support mosaic here, other query modes don't really make sense.
-        if query_config.space_mode != SpaceMode.MOSAIC or query_config.max_matches != 1:
-            raise ValueError(
-                "expected mosaic with max_matches=1 for the query configuration"
-            )
 
         groups = []
         for geometry in geometries:
