@@ -316,8 +316,6 @@ class Naip(DataSource):
                     if not geometry.shp.intersects(item.geometry.shp):
                         continue
                     items[idx].append(item)
-
-        groups = []
         for geometry, item_list in zip(wgs84_geometries, items):
             cur_groups = rslearn.data_sources.utils.match_candidate_items_to_window(
                 geometry, item_list, query_config
