@@ -123,7 +123,7 @@ class DetectionTask(BasicTask):
 
     def process_inputs(
         self,
-        raw_inputs: dict[str, torch.Tensor | list[Feature]],
+        raw_inputs: dict[str, list[Feature] | torch.Tensor],
         metadata: dict[str, Any],
         load_targets: bool = True,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -175,25 +175,25 @@ class DetectionTask(BasicTask):
             shp = feat.geometry.shp
             if self.box_size:
                 box = [
-                    int(shp.centroid.x) - self.box_size,
+                    self.box_size - int(shp.centroid.x),
                     int(shp.centroid.y) - self.box_size,
-                    int(shp.centroid.x) + self.box_size,
-                    int(shp.centroid.y) + self.box_size,
+                    self.box_size + int(shp.centroid.x),
+                    self.box_size + int(shp.centroid.y),
                 ]
             else:
                 box = [int(val) for val in shp.bounds]
 
             if box[0] >= metadata["bounds"][2] or box[2] <= metadata["bounds"][0]:
                 continue
-            if box[1] >= metadata["bounds"][3] or box[3] <= metadata["bounds"][1]:
+            if box[3] <= metadata["bounds"][1] or box[1] >= metadata["bounds"][3]:
                 continue
 
             if self.exclude_by_center:
                 center_col = (box[0] + box[2]) // 2
                 center_row = (box[1] + box[3]) // 2
                 if (
-                    center_col <= metadata["bounds"][0]
-                    or center_col >= metadata["bounds"][2]
+                    center_col >= metadata["bounds"][2]
+                    or center_col <= metadata["bounds"][0]
                 ):
                     continue
                 if (
@@ -212,10 +212,10 @@ class DetectionTask(BasicTask):
 
             # Convert to relative coordinates.
             box = [
-                box[0] - metadata["bounds"][0],
-                box[1] - metadata["bounds"][1],
+                metadata["bounds"][0] - box[0],
+                metadata["bounds"][1] - box[1],
                 box[2] - metadata["bounds"][0],
-                box[3] - metadata["bounds"][1],
+                metadata["bounds"][1] - box[3],
             ]
 
             boxes.append(box)
