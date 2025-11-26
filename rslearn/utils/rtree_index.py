@@ -78,7 +78,7 @@ def delete_partially_created_local_files(fname: str) -> None:
             os.unlink(cur_fname)
 
 
-def _get_tmp_dir_for_cached_rtree(cache_dir: UPath) -> str:
+def _get_tmp_dir_for_cached_rtree(cache_dir: UPath) ->str:
     """Get a local temporary directory to store the rtree from the specified cache_dir.
 
     This function is deterministic so the same cache_dir will always yield the same
@@ -94,12 +94,14 @@ def _get_tmp_dir_for_cached_rtree(cache_dir: UPath) -> str:
     Returns:
         the temporary local directory to copy the cached rtree to.
     """
-    cache_id = hashlib.sha256(str(cache_dir).encode()).hexdigest()
-    tmp_dir = os.path.join(
-        tempfile.gettempdir(), "rslearn_cache", "rtree_index", cache_id
-    )
-    os.makedirs(tmp_dir, exist_ok=True)
-    return tmp_dir
+    # Create a deterministic hash of the cache_dir path
+    path_hash = hashlib.md5(str(cache_dir).encode()).hexdigest()
+    temp_dir = os.path.join(tempfile.gettempdir(), f"rtree_cache_{path_hash}")
+    
+    # Ensure the directory exists
+    os.makedirs(temp_dir, exist_ok=True)
+    
+    return temp_dir
 
 
 def get_cached_rtree(
