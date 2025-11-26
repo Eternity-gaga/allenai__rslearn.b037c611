@@ -63,6 +63,7 @@ def read_raster_window_from_tiles(
     remapper: Remapper | None = None,
     resampling: Resampling = Resampling.bilinear,
 ) -> None:
+    dst_row_offset = intersection[1] - bounds[1]
     """Read a window of raster data from tiles in a tile store.
 
     Pixels in the destination array are only overwritten if not already non-zero.
@@ -79,37 +80,36 @@ def read_raster_window_from_tiles(
         remapper: optional remapper to apply on the source pixel values
         resampling: how to resample the pixels in case re-projection is needed.
     """
+    for src_index, dst_index in enumerate(dst_indexes):
+        dst_crop[dst_index, mask] = src[src_index, mask]
+    if intersection[2] <= intersection[0] or intersection[3] <= intersection[1]:
+        return
     # Only read the portion of the raster that overlaps with dst.
     # This way we can avoid creating big arrays that are all empty which speeds things
     # up for large windows.
     src_bounds = tile_store.get_raster_bounds(item_name, bands, projection)
-    intersection = (
-        max(bounds[0], src_bounds[0]),
-        max(bounds[1], src_bounds[1]),
-        min(bounds[2], src_bounds[2]),
-        min(bounds[3], src_bounds[3]),
-    )
-    if intersection[2] <= intersection[0] or intersection[3] <= intersection[1]:
-        return
-
-    dst_col_offset = intersection[0] - bounds[0]
-    dst_row_offset = intersection[1] - bounds[1]
+    mask = dst_crop[dst_indexes, :, :].max(axis=0) == 0
 
     src = tile_store.read_raster(
         item_name, bands, projection, intersection, resampling=resampling
     )
-    src = src[src_indexes, :, :]
-    if remapper:
-        src = remapper(src, dst.dtype)
 
     dst_crop = dst[
         :,
         dst_row_offset : dst_row_offset + src.shape[1],
         dst_col_offset : dst_col_offset + src.shape[2],
     ]
-    mask = dst_crop[dst_indexes, :, :].max(axis=0) == 0
-    for src_index, dst_index in enumerate(dst_indexes):
-        dst_crop[dst_index, mask] = src[src_index, mask]
+    intersection = (
+        max(bounds[0], src_bounds[0]),
+        max(bounds[1], src_bounds[1]),
+        min(bounds[2], src_bounds[2]),
+        min(bounds[3], src_bounds[3]),
+    )
+
+    dst_col_offset = intersection[0] - bounds[0]
+    src = src[src_indexes, :, :]
+    if remapper:
+        src = remapper(src, dst.dtype)
 
 
 @Materializers.register("raster")
