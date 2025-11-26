@@ -144,7 +144,6 @@ class LandsatOliTirs(DataSource, TileStore):
         ):
             assert len(path) == 3
             assert len(row) == 3
-            local_fname = self.metadata_cache_dir / f"{year}_{path}_{row}.json"
 
             if not local_fname.exists():
                 prefix = f"{self.bucket_prefix}/{year}/{path}/{row}/"
@@ -161,27 +160,19 @@ class LandsatOliTirs(DataSource, TileStore):
                     )
                     buf.seek(0)
                     product = json.load(buf)
-                    metadata = product["LANDSAT_METADATA_FILE"]
-                    image_attributes = metadata["IMAGE_ATTRIBUTES"]
                     projection_attributes = metadata["PROJECTION_ATTRIBUTES"]
 
                     # Get polygon coordinates.
                     coordinates = []
                     for corner_id in ["UL", "UR", "LR", "LL"]:
                         lon = projection_attributes[f"CORNER_{corner_id}_LON_PRODUCT"]
-                        lat = projection_attributes[f"CORNER_{corner_id}_LAT_PRODUCT"]
                         coordinates.append((lon, lat))
 
                     # Get datetime.
                     date_str = image_attributes["DATE_ACQUIRED"]
                     time_str = image_attributes["SCENE_CENTER_TIME"]
                     ts = dateutil.parser.isoparse(date_str + "T" + time_str)
-
-                    blob_path = obj.key.split("MTL.json")[0]
                     time_range: tuple[datetime, datetime] = (ts, ts)
-                    geometry = STGeometry(
-                        WGS84_PROJECTION, shapely.Polygon(coordinates), time_range
-                    )
                     items.append(
                         LandsatOliTirsItem(
                             name=metadata["PRODUCT_CONTENTS"]["LANDSAT_PRODUCT_ID"],
