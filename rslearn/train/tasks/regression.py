@@ -141,18 +141,6 @@ class RegressionTask(BasicTask):
 class RegressionHead(torch.nn.Module):
     """Head for regression task."""
 
-    def __init__(self, loss_mode: str = "mse", use_sigmoid: bool = False):
-        """Initialize a new RegressionHead.
-
-        Args:
-            loss_mode: the loss function to use, either "mse" or "l1".
-            use_sigmoid: whether to apply a sigmoid activation on the output. This
-                requires targets to be between 0-1.
-        """
-        super().__init__()
-        self.loss_mode = loss_mode
-        self.use_sigmoid = use_sigmoid
-
     def forward(
         self,
         logits: torch.Tensor,
@@ -191,6 +179,18 @@ class RegressionHead(torch.nn.Module):
                 assert False
 
         return outputs, {"regress": loss}
+
+    def __init__(self, loss_mode: str = "mse", use_sigmoid: bool = False):
+        """Initialize a new RegressionHead.
+
+        Args:
+            loss_mode: the loss function to use, either "mse" or "l1".
+            use_sigmoid: whether to apply a sigmoid activation on the output. This
+                requires targets to be between 0-1.
+        """
+        super().__init__()
+        self.loss_mode = loss_mode
+        self.use_sigmoid = use_sigmoid
 
 
 class RegressionMetricWrapper(Metric):
