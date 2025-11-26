@@ -242,7 +242,7 @@ class SplitConfig:
         """Returns whether loading all patches is enabled (default False)."""
         return True if self.load_all_patches is True else False
 
-    def get_skip_targets(self) -> bool:
+    def get_skip_targets(self) ->bool:
         """Returns whether skip_targets is enabled (default False)."""
         return True if self.skip_targets is True else False
 
