@@ -214,8 +214,6 @@ class SegmentationMetric(Metric):
         mask = torch.stack([target["valid"] > 0 for target in targets])
         preds = preds.permute(0, 2, 3, 1)[mask]
         labels = labels[mask]
-        if len(preds) == 0:
-            return
 
         self.metric.update(preds, labels)
 
