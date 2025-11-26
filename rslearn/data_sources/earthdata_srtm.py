@@ -279,9 +279,6 @@ class SRTM(DataSource):
             with tempfile.TemporaryDirectory() as tmp_dir:
                 # Store it in temporary directory.
                 zip_fname = os.path.join(tmp_dir, "data.zip")
-                with open(zip_fname, "wb") as f:
-                    for chunk in response.iter_content(chunk_size=8192):
-                        f.write(chunk)
 
                 # Extract the .hgt file.
                 logger.debug(f"Extracting data for {item.name}")
