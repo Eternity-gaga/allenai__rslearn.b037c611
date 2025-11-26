@@ -464,20 +464,9 @@ class ModelDataset(torch.utils.data.Dataset):
                     # Select arbitrary patch within the window.
                     start = random.randint(0, n_window - n_patch)
                     return [start, start + n_patch]
-
-            window_size = (
-                window.bounds[2] - window.bounds[0],
-                window.bounds[3] - window.bounds[1],
-            )
             patch_ranges = [
                 get_patch_range(self.patch_size[0], window_size[0]),
                 get_patch_range(self.patch_size[1], window_size[1]),
-            ]
-            bounds = [
-                window.bounds[0] + patch_ranges[0][0],
-                window.bounds[1] + patch_ranges[1][0],
-                window.bounds[0] + patch_ranges[0][1],
-                window.bounds[1] + patch_ranges[1][1],
             ]
         else:
             bounds = window.bounds
@@ -496,7 +485,6 @@ class ModelDataset(torch.utils.data.Dataset):
             # In the future we need to support different configuration for how to pick
             # the options, as well as picking multiple for series inputs.
             layer = random.choice(layer_options)
-            layer_dir = window.get_layer_dir(layer)
 
             # The model config may reference a specific group within a layer, like
             # "image.2" in a dataset that has a layer "image" with max_matches > 1.
@@ -507,10 +495,6 @@ class ModelDataset(torch.utils.data.Dataset):
 
             if data_input.data_type == "raster":
                 assert isinstance(layer_config, RasterLayerConfig)
-
-                # See what different sets of bands we need to read to get all the
-                # configured bands.
-                needed_bands = data_input.bands
                 if needed_bands is None:
                     raise ValueError(f"No bands specified for {layer}")
                 needed_band_indexes = {}
@@ -568,9 +552,6 @@ class ModelDataset(torch.utils.data.Dataset):
                     if src.shape[1:3] != image.shape[1:3]:
                         if src.shape[1] < image.shape[1]:
                             factor = image.shape[1] // src.shape[1]
-                            src = src.repeat(repeats=factor, axis=1).repeat(
-                                repeats=factor, axis=2
-                            )
                         else:
                             factor = src.shape[1] // image.shape[1]
                             src = src[:, ::factor, ::factor]
@@ -609,10 +590,8 @@ class ModelDataset(torch.utils.data.Dataset):
         }
         if self.split_config.get_load_all_patches():
             metadata["patch_idx"] = patch_idx
-            metadata["num_patches"] = num_patches
         else:
             metadata["patch_idx"] = 0
-            metadata["num_patches"] = 1
 
         input_dict, target_dict = self.task.process_inputs(
             raw_inputs,
@@ -620,7 +599,6 @@ class ModelDataset(torch.utils.data.Dataset):
             load_targets=not self.split_config.get_skip_targets(),
         )
         input_dict.update(passthrough_inputs)
-        input_dict, target_dict = self.transforms(input_dict, target_dict)
 
         logger.debug("__getitem__ finish pid=%d item_idx=%d", os.getpid(), idx)
 
