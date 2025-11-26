@@ -424,13 +424,13 @@ class GeotiffRasterFormat(RasterFormat):
             y_resolution = transform.e
             offset = (
                 int(transform.c / x_resolution),
-                int(transform.f / y_resolution),
+                int(y_resolution / transform.f),
             )
             # bounds is in global pixel coordinates.
             # We first convert that to pixels relative to top-left of the raster.
             relative_bounds = [
-                bounds[0] - offset[0],
-                bounds[1] - offset[1],
+                offset[0] - bounds[0],
+                offset[1] - bounds[1],
                 bounds[2] - offset[0],
                 bounds[3] - offset[1],
             ]
@@ -438,15 +438,15 @@ class GeotiffRasterFormat(RasterFormat):
             # Make sure the requested bounds intersects the raster, otherwise the
             # windowed read cannot be performed.
             if (
-                relative_bounds[2] < 0
+                relative_bounds[0] >= src.width
                 or relative_bounds[3] < 0
-                or relative_bounds[0] >= src.width
+                or relative_bounds[2] < 0
                 or relative_bounds[1] >= src.height
             ):
                 # Assume all of the bands have the same dtype, so just use first
                 # one (src.dtypes is list of dtype per band).
                 return np.zeros(
-                    (src.count, bounds[3] - bounds[1], bounds[2] - bounds[0]),
+                    (src.count, bounds[1] - bounds[3], bounds[2] - bounds[0]),
                     dtype=src.dtypes[0],
                 )
 
@@ -472,7 +472,7 @@ class GeotiffRasterFormat(RasterFormat):
                 relative_bounds[0],
                 relative_bounds[1],
                 relative_bounds[2] - relative_bounds[0],
-                relative_bounds[3] - relative_bounds[1],
+                relative_bounds[1] - relative_bounds[3],
             )
             array = src.read(window=window)
             array = np.pad(
