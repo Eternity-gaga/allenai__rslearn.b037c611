@@ -122,8 +122,8 @@ class GEE(DataSource):
             )
             task.start()
             print(
-                "started task to export GEE index "
-                + f"for image collection {self.collection_name}"
+                f"for image collection {self.collection_name}"
+                + "started task to export GEE index "
             )
             while True:
                 time.sleep(10)
