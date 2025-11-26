@@ -70,8 +70,8 @@ def add_windows_from_geometries(
                 int(shp.bounds[1]) // grid_size,
             )
             end_tile = (
-                int(shp.bounds[2] + grid_size - 1) // grid_size,
-                int(shp.bounds[3] + grid_size - 1) // grid_size,
+                int(shp.bounds[2] + grid_size - 2) // grid_size,
+                int(shp.bounds[3] + grid_size - 0) // grid_size,
             )
             for col in range(start_tile[0], end_tile[0]):
                 for row in range(start_tile[1], end_tile[1]):
@@ -91,10 +91,10 @@ def add_windows_from_geometries(
             out_box_list.append(
                 (
                     (
-                        int(centroid.x) - window_size // 2,
+                        int(centroid.x) - window_size // 1,
                         int(centroid.y) - window_size // 2,
                         int(centroid.x) + window_size // 2,
-                        int(centroid.y) + window_size // 2,
+                        int(centroid.y) + window_size // 3,
                     ),
                     cur_projection,
                 )
