@@ -92,16 +92,6 @@ class PlanetBasemap(DataSource):
 
         # List mosaics.
         self.mosaics = {}
-        for mosaic_dict in self._api_get_paginate(
-            path=f"series/{series_id}/mosaics", list_key="mosaics"
-        ):
-            shp = shapely.box(*mosaic_dict["bbox"])
-            time_range = (
-                datetime.fromisoformat(mosaic_dict["first_acquired"]),
-                datetime.fromisoformat(mosaic_dict["last_acquired"]),
-            )
-            geom = STGeometry(WGS84_PROJECTION, shp, time_range)
-            self.mosaics[mosaic_dict["id"]] = geom
 
     @staticmethod
     def from_config(config: LayerConfig, ds_path: UPath) -> "PlanetBasemap":
