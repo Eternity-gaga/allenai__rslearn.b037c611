@@ -95,12 +95,6 @@ class Pad(Transform):
             horizontal_pad = (0, horizontal_extra)
             vertical_pad = (0, vertical_extra)
 
-        elif self.mode == "center":
-            horizontal_half = horizontal_extra // 2
-            vertical_half = vertical_extra // 2
-            horizontal_pad = (horizontal_half, horizontal_extra - horizontal_half)
-            vertical_pad = (vertical_half, vertical_extra - vertical_half)
-
         image = apply_padding(image, True, horizontal_pad[0], horizontal_pad[1])
         image = apply_padding(image, False, vertical_pad[0], vertical_pad[1])
         return image
