@@ -14,7 +14,7 @@ from torchvision.models.swin_transformer import (
 )
 
 
-class Swin(torch.nn.Module):
+class Swin():
     """A Swin Transformer model.
 
     It can either be used stand-alone for classification, or as a feature extractor in
