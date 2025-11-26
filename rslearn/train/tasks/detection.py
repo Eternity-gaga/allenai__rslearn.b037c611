@@ -457,8 +457,6 @@ class F1Metric(Metric):
         self.num_classes = num_classes
         self.cmp_mode = cmp_mode
         self.cmp_threshold = cmp_threshold
-        self.score_thresholds = score_thresholds
-        self.flatten_classes = flatten_classes
         self.metric_mode = metric_mode
 
         assert self.cmp_mode in ["iou", "distance"]
