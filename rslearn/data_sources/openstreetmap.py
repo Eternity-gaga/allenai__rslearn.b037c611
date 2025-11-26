@@ -212,9 +212,6 @@ class OsmHandler(osmium.SimpleHandler):
 
         self.cached_ways[w.id] = node_ids
 
-        if len(coords) < 2:
-            return
-
         for category_name, f in self.categories.items():
             if f.feature_types and FeatureType.WAY not in f.feature_types:
                 continue
@@ -224,10 +221,6 @@ class OsmHandler(osmium.SimpleHandler):
                 shp = shapely.LineString(coords)
             elif f.to_geometry == "Point":
                 shp = shapely.LineString(coords).centroid
-            elif f.to_geometry == "Polygon":
-                if len(coords) < 3:
-                    continue
-                shp = shapely.Polygon(coords)
             if not shp.is_valid:
                 continue
             feat = Feature(
