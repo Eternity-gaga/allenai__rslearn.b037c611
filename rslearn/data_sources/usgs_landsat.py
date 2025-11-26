@@ -312,78 +312,75 @@ class LandsatOliTirs(DataSource):
 
     dataset_name = "landsat_ot_c2_l1"
 
-    def __init__(
-        self,
-        config: RasterLayerConfig,
-        username: str,
-        sort_by: str | None = None,
-        password: str | None = None,
-        token: str | None = None,
-        timeout: timedelta = timedelta(seconds=10),
-    ):
-        """Initialize a new LandsatOliTirs instance.
+    def _get_download_urls(self, item: Item) -> dict[str, tuple[str, str]]:
+        """Gets the download URLs for each band.
 
         Args:
-            config: the LayerConfig of the layer containing this data source
-            username: EROS username
-            sort_by: can be "cloud_cover", default arbitrary order; only has effect for
-                SpaceMode.WITHIN.
-            password: EROS password (see M2MAPIClient).
-            token: EROS application token (see M2MAPIClient).
-            timeout: timeout for requests.
+            item: the item to download
+
+        Returns:
+            dictionary mapping from band name to (fname, download URL)
         """
-        self.config = config
-        self.sort_by = sort_by
-        self.timeout = timeout
-
-        self.client = M2MAPIClient(
-            username, password=password, token=token, timeout=timeout
+        assert isinstance(item, LandsatOliTirsItem)
+        options = self.client.get_downloadable_products(
+            self.dataset_name, item.entity_id
         )
-
-    @staticmethod
-    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "LandsatOliTirs":
-        """Creates a new LandsatOliTirs instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("data_source is required")
-        d = config.data_source.config_dict
-
-        kwargs = dict(
-            config=config,
-            username=d["username"],
-            sort_by=d.get("sort_by"),
-        )
-
-        if "timeout_seconds" in d:
-            kwargs["timeout"] = timedelta(seconds=d["timeout_seconds"])
-
-        # Optional config.
-        for k in ["password", "token"]:
-            if k not in d:
+        wanted_bands = {band for band in self.bands}
+        download_urls = {}
+        for option in options:
+            if not option.get("secondaryDownloads"):
                 continue
-            kwargs[k] = d[k]
+            for secondary_download in option["secondaryDownloads"]:
+                display_id = secondary_download["displayId"]
+                if not display_id.endswith(".TIF"):
+                    continue
+                band = display_id.split(".TIF")[0].split("_")[-1]
+                if band not in wanted_bands:
+                    continue
+                if band in download_urls:
+                    continue
+                download_url = self.client.get_download_url(
+                    secondary_download["entityId"], secondary_download["id"]
+                )
+                download_urls[band] = (display_id, download_url)
+        return download_urls
 
-        return LandsatOliTirs(**kwargs)
+    def ingest(
+        self,
+        tile_store: TileStoreWithLayer,
+        items: list[LandsatOliTirsItem],
+        geometries: list[list[STGeometry]],
+    ) -> None:
+        """Ingest items into the given tile store.
 
-    def _scene_metadata_to_item(self, result: dict[str, Any]) -> LandsatOliTirsItem:
-        """Convert scene metadata from the API to a LandsatOliTirsItem."""
-        metadata_dict = {}
-        for el in result["metadata"]:
-            metadata_dict[el["fieldName"]] = el["value"]
-        shp = shapely.geometry.shape(result["spatialCoverage"])
+        Args:
+            tile_store: the tile store to ingest into
+            items: the items to ingest
+            geometries: a list of geometries needed for each item
+        """
+        for item in items:
+            download_urls = self._get_download_urls(item)
 
-        # Parse time either "2022-01-29 05:46:37.339474" or "2022-01-29 05:46:37".
-        if "." in metadata_dict["Start Time"]:
-            ts = datetime.strptime(metadata_dict["Start Time"], "%Y-%m-%d %H:%M:%S.%f")
-        else:
-            ts = datetime.strptime(metadata_dict["Start Time"], "%Y-%m-%d %H:%M:%S")
-        ts = ts.replace(tzinfo=timezone.utc)
+            for band in self.bands:
+                band_names = [band]
+                if tile_store.is_raster_ready(item.name, band_names):
+                    continue
 
-        return LandsatOliTirsItem(
-            name=result["displayId"],
-            geometry=STGeometry(WGS84_PROJECTION, shp, (ts, ts)),
-            entity_id=result["entityId"],
-            cloud_cover=result["cloudCover"],
-        )
+                with tempfile.TemporaryDirectory() as tmp_dir:
+                    local_filename = os.path.join(tmp_dir, "data.tif")
+
+                    with requests.get(
+                        download_urls[band][1],
+                        stream=True,
+                        timeout=self.timeout.total_seconds(),
+                    ) as r:
+                        r.raise_for_status()
+                        with open(local_filename, "wb") as f:
+                            shutil.copyfileobj(r.raw, f)
+
+                    tile_store.write_raster_file(
+                        item.name, band_names, UPath(local_filename)
+                    )
 
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
@@ -459,38 +456,78 @@ class LandsatOliTirs(DataSource):
         assert isinstance(serialized_item, dict)
         return LandsatOliTirsItem.deserialize(serialized_item)
 
-    def _get_download_urls(self, item: Item) -> dict[str, tuple[str, str]]:
-        """Gets the download URLs for each band.
+    def __init__(
+        self,
+        config: RasterLayerConfig,
+        username: str,
+        sort_by: str | None = None,
+        password: str | None = None,
+        token: str | None = None,
+        timeout: timedelta = timedelta(seconds=10),
+    ):
+        """Initialize a new LandsatOliTirs instance.
 
         Args:
-            item: the item to download
-
-        Returns:
-            dictionary mapping from band name to (fname, download URL)
+            config: the LayerConfig of the layer containing this data source
+            username: EROS username
+            sort_by: can be "cloud_cover", default arbitrary order; only has effect for
+                SpaceMode.WITHIN.
+            password: EROS password (see M2MAPIClient).
+            token: EROS application token (see M2MAPIClient).
+            timeout: timeout for requests.
         """
-        assert isinstance(item, LandsatOliTirsItem)
-        options = self.client.get_downloadable_products(
-            self.dataset_name, item.entity_id
+        self.config = config
+        self.sort_by = sort_by
+        self.timeout = timeout
+
+        self.client = M2MAPIClient(
+            username, password=password, token=token, timeout=timeout
         )
-        wanted_bands = {band for band in self.bands}
-        download_urls = {}
-        for option in options:
-            if not option.get("secondaryDownloads"):
+
+    @staticmethod
+    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "LandsatOliTirs":
+        """Creates a new LandsatOliTirs instance from a configuration dictionary."""
+        if config.data_source is None:
+            raise ValueError("data_source is required")
+        d = config.data_source.config_dict
+
+        kwargs = dict(
+            config=config,
+            username=d["username"],
+            sort_by=d.get("sort_by"),
+        )
+
+        if "timeout_seconds" in d:
+            kwargs["timeout"] = timedelta(seconds=d["timeout_seconds"])
+
+        # Optional config.
+        for k in ["password", "token"]:
+            if k not in d:
                 continue
-            for secondary_download in option["secondaryDownloads"]:
-                display_id = secondary_download["displayId"]
-                if not display_id.endswith(".TIF"):
-                    continue
-                band = display_id.split(".TIF")[0].split("_")[-1]
-                if band not in wanted_bands:
-                    continue
-                if band in download_urls:
-                    continue
-                download_url = self.client.get_download_url(
-                    secondary_download["entityId"], secondary_download["id"]
-                )
-                download_urls[band] = (display_id, download_url)
-        return download_urls
+            kwargs[k] = d[k]
+
+        return LandsatOliTirs(**kwargs)
+
+    def _scene_metadata_to_item(self, result: dict[str, Any]) -> LandsatOliTirsItem:
+        """Convert scene metadata from the API to a LandsatOliTirsItem."""
+        metadata_dict = {}
+        for el in result["metadata"]:
+            metadata_dict[el["fieldName"]] = el["value"]
+        shp = shapely.geometry.shape(result["spatialCoverage"])
+
+        # Parse time either "2022-01-29 05:46:37.339474" or "2022-01-29 05:46:37".
+        if "." in metadata_dict["Start Time"]:
+            ts = datetime.strptime(metadata_dict["Start Time"], "%Y-%m-%d %H:%M:%S.%f")
+        else:
+            ts = datetime.strptime(metadata_dict["Start Time"], "%Y-%m-%d %H:%M:%S")
+        ts = ts.replace(tzinfo=timezone.utc)
+
+        return LandsatOliTirsItem(
+            name=result["displayId"],
+            geometry=STGeometry(WGS84_PROJECTION, shp, (ts, ts)),
+            entity_id=result["entityId"],
+            cloud_cover=result["cloudCover"],
+        )
 
     def retrieve_item(self, item: Item) -> Generator[tuple[str, BinaryIO], None, None]:
         """Retrieves the rasters corresponding to an item as file streams."""
@@ -504,40 +541,3 @@ class LandsatOliTirs(DataSource):
                 shutil.copyfileobj(r.raw, buf)
             buf.seek(0)
             yield (display_id, buf)
-
-    def ingest(
-        self,
-        tile_store: TileStoreWithLayer,
-        items: list[LandsatOliTirsItem],
-        geometries: list[list[STGeometry]],
-    ) -> None:
-        """Ingest items into the given tile store.
-
-        Args:
-            tile_store: the tile store to ingest into
-            items: the items to ingest
-            geometries: a list of geometries needed for each item
-        """
-        for item in items:
-            download_urls = self._get_download_urls(item)
-
-            for band in self.bands:
-                band_names = [band]
-                if tile_store.is_raster_ready(item.name, band_names):
-                    continue
-
-                with tempfile.TemporaryDirectory() as tmp_dir:
-                    local_filename = os.path.join(tmp_dir, "data.tif")
-
-                    with requests.get(
-                        download_urls[band][1],
-                        stream=True,
-                        timeout=self.timeout.total_seconds(),
-                    ) as r:
-                        r.raise_for_status()
-                        with open(local_filename, "wb") as f:
-                            shutil.copyfileobj(r.raw, f)
-
-                    tile_store.write_raster_file(
-                        item.name, band_names, UPath(local_filename)
-                    )
