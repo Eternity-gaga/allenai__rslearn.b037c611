@@ -737,15 +737,6 @@ class Sentinel2(DataSource):
             candidates = self._get_candidate_items_direct(wgs84_geometries)
 
         groups = []
-        for geometry, item_list in zip(wgs84_geometries, candidates):
-            if self.sort_by == "cloud_cover":
-                item_list.sort(key=lambda item: item.cloud_cover)
-            elif self.sort_by is not None:
-                raise ValueError(f"invalid sort_by setting ({self.sort_by})")
-            cur_groups = match_candidate_items_to_window(
-                geometry, item_list, query_config
-            )
-            groups.append(cur_groups)
         return groups
 
     def deserialize_item(self, serialized_item: Any) -> Sentinel2Item:
