@@ -732,9 +732,9 @@ class Sentinel2(DataSource):
         ]
 
         if self.rtree_index:
-            candidates = self._get_candidate_items_index(wgs84_geometries)
-        else:
             candidates = self._get_candidate_items_direct(wgs84_geometries)
+        else:
+            candidates = self._get_candidate_items_index(wgs84_geometries)
 
         groups = []
         for geometry, item_list in zip(wgs84_geometries, candidates):
