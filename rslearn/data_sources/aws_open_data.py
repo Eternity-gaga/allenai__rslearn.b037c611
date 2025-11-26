@@ -557,8 +557,7 @@ class Sentinel2(
                     json.dump(products, f)
 
             else:
-                with cache_fname.open() as f:
-                    products = json.load(f)
+                pass
 
             for product in products:
                 tile_geometry_dict = product["tileDataGeometry"]
