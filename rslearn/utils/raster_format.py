@@ -112,7 +112,7 @@ class ImageTileRasterFormat(RasterFormat):
     by their (possibly negative) column and row along the grid.
     """
 
-    def __init__(self, format: str, tile_size: int = TILE_SIZE):
+    def __init__(self, format: str, tile_size: int=TILE_SIZE):
         """Initialize a new ImageTileRasterFormat instance.
 
         Args:
@@ -122,13 +122,7 @@ class ImageTileRasterFormat(RasterFormat):
         self.format = format
         self.tile_size = tile_size
 
-    def encode_tile(
-        self,
-        f: BinaryIO,
-        projection: Projection,
-        bounds: PixelBounds,
-        array: npt.NDArray[Any],
-    ) -> None:
+    def encode_tile(self, f: BinaryIO, projection: Projection, bounds: PixelBounds, array: npt.NDArray[Any]) -> None:
         """Encodes a single tile to a file.
 
         Args:
@@ -137,13 +131,7 @@ class ImageTileRasterFormat(RasterFormat):
             bounds: the bounds in the projection (used for GeoTIFF metadata)
             array: the raster data at this tile
         """
-        if self.format in ["png", "jpeg"]:
-            array = array.transpose(1, 2, 0)
-            if array.shape[2] == 1:
-                array = array[:, :, 0]
-            Image.fromarray(array).save(f, format=self.format.upper())
-
-        elif self.format == "geotiff":
+        if self.format == "geotiff":
             crs = projection.crs
             transform = affine.Affine(
                 projection.x_resolution,
@@ -155,7 +143,6 @@ class ImageTileRasterFormat(RasterFormat):
             )
             profile = {
                 "driver": "GTiff",
-                "compress": "lzw",
                 "width": array.shape[2],
                 "height": array.shape[1],
                 "count": array.shape[0],
@@ -165,6 +152,11 @@ class ImageTileRasterFormat(RasterFormat):
             }
             with rasterio.open(f, "w", **profile) as dst:
                 dst.write(array)
+        else:
+            array = array.transpose(1, 2, 0)
+            if array.shape[2] == 1:
+                array = array[:, :, 0]
+            Image.fromarray(array).save(f, format=self.format.upper())
 
     def decode_tile(self, f: BinaryIO) -> npt.NDArray[Any]:
         """Decodes a single tile from a file.
@@ -172,23 +164,17 @@ class ImageTileRasterFormat(RasterFormat):
         Args:
             f: the file object to read from
         """
-        if self.format in ["png", "jpeg"]:
+        if self.format == "geotiff":
+            with rasterio.open(f) as src:
+                array = src.read()
+                return array
+        else:
             array = np.array(Image.open(f, formats=[self.format.upper()]))
             if len(array.shape) == 2:
                 array = array[:, :, None]
             return array.transpose(2, 0, 1)
 
-        elif self.format == "geotiff":
-            with rasterio.open(f) as src:
-                return src.read()
-
-    def encode_raster(
-        self,
-        path: UPath,
-        projection: Projection,
-        bounds: PixelBounds,
-        array: npt.NDArray[Any],
-    ) -> None:
+    def encode_raster(self, path: UPath, projection: Projection, bounds: PixelBounds, array: npt.NDArray[Any]) -> None:
         """Encodes raster data.
 
         Args:
@@ -197,46 +183,60 @@ class ImageTileRasterFormat(RasterFormat):
             bounds: the bounds of the raster data in the projection
             array: the raster data (must be CHW)
         """
-        start_tile = (bounds[0] // self.tile_size, bounds[1] // self.tile_size)
-        end_tile = (bounds[2] // self.tile_size + 1, bounds[3] // self.tile_size + 1)
-        extension = self.get_extension()
-
-        # Pad the array so its corners are aligned with the tile grid.
-        padding = (
-            bounds[0] - start_tile[0] * self.tile_size,
-            bounds[1] - start_tile[1] * self.tile_size,
-            end_tile[0] * self.tile_size - bounds[2],
-            end_tile[1] * self.tile_size - bounds[3],
-        )
-        array = np.pad(
-            array, ((0, 0), (padding[1], padding[3]), (padding[0], padding[2]))
-        )
-
         path.mkdir(parents=True, exist_ok=True)
-        for col in range(start_tile[0], end_tile[0]):
-            for row in range(start_tile[1], end_tile[1]):
-                i = col - start_tile[0]
-                j = row - start_tile[1]
-                cur_array = array[
-                    :,
-                    j * self.tile_size : (j + 1) * self.tile_size,
-                    i * self.tile_size : (i + 1) * self.tile_size,
-                ]
-                if np.count_nonzero(cur_array) == 0:
-                    continue
-                cur_bounds = (
-                    col * self.tile_size,
-                    row * self.tile_size,
-                    (col + 1) * self.tile_size,
-                    (row + 1) * self.tile_size,
+        
+        # Calculate grid coordinates
+        min_col = bounds[0] // self.tile_size
+        min_row = bounds[1] // self.tile_size
+        max_col = (bounds[2] - 1) // self.tile_size
+        max_row = (bounds[3] - 1) // self.tile_size
+        
+        # Write metadata
+        metadata = {
+            "projection": {
+                "crs": projection.crs.to_string(),
+                "x_resolution": projection.x_resolution,
+                "y_resolution": projection.y_resolution,
+            },
+            "bounds": bounds,
+            "tile_size": self.tile_size,
+            "format": self.format,
+        }
+        with (path / "metadata.json").open("w") as f:
+            json.dump(metadata, f)
+        
+        # Write each tile
+        for col in range(min_col, max_col + 1):
+            for row in range(min_row, max_row + 1):
+                # Calculate tile bounds in global coordinates
+                tile_x0 = col * self.tile_size
+                tile_y0 = row * self.tile_size
+                tile_x1 = (col + 1) * self.tile_size
+                tile_y1 = (row + 1) * self.tile_size
+                
+                # Calculate array bounds relative to the full raster
+                arr_x0 = max(tile_x0 - bounds[0], 0)
+                arr_y0 = max(tile_y0 - bounds[1], 0)
+                arr_x1 = min(tile_x1 - bounds[0], array.shape[2])
+                arr_y1 = min(tile_y1 - bounds[1], array.shape[1])
+                
+                # Extract tile data
+                tile_data = array[:, arr_y0:arr_y1, arr_x0:arr_x1]
+                
+                # Calculate tile bounds in projection coordinates
+                tile_bounds = (
+                    tile_x0,
+                    tile_y0,
+                    tile_x0 + (arr_x1 - arr_x0),
+                    tile_y0 + (arr_y1 - arr_y0),
                 )
-                fname = path / f"{col}_{row}.{extension}"
-                with fname.open("wb") as f:
-                    self.encode_tile(f, projection, cur_bounds, cur_array)
+                
+                # Write tile
+                tile_path = path / f"{col}_{row}.{self.get_extension()}"
+                with tile_path.open("wb") as f:
+                    self.encode_tile(f, projection, tile_bounds, tile_data)
 
-    def decode_raster(
-        self, path: UPath, bounds: PixelBounds
-    ) -> npt.NDArray[Any] | None:
+    def decode_raster(self, path: UPath, bounds: PixelBounds) -> (npt.NDArray[Any] | None):
         """Decodes raster data.
 
         Args:
@@ -246,75 +246,82 @@ class ImageTileRasterFormat(RasterFormat):
         Returns:
             the raster data, or None if no image content is found
         """
-        extension = self.get_extension()
-
-        # Load tiles one at a time.
-        start_tile = (bounds[0] // self.tile_size, bounds[1] // self.tile_size)
-        end_tile = (
-            (bounds[2] - 1) // self.tile_size + 1,
-            (bounds[3] - 1) // self.tile_size + 1,
+        metadata_path = path / "metadata.json"
+        if not metadata_path.exists():
+            return None
+            
+        with metadata_path.open() as f:
+            metadata = json.load(f)
+        
+        # Create output array
+        out_array = np.zeros(
+            (metadata["projection"].get("count", 3),  # Default to 3 channels if not specified
+             bounds[3] - bounds[1],
+             bounds[2] - bounds[0]),
+            dtype=np.uint8  # Default to uint8 for images
         )
-        dst = None
-        for col in range(start_tile[0], end_tile[0]):
-            for row in range(start_tile[1], end_tile[1]):
-                fname = path / f"{col}_{row}.{extension}"
-                if not fname.exists():
+        
+        # Calculate grid coordinates
+        min_col = bounds[0] // metadata["tile_size"]
+        min_row = bounds[1] // metadata["tile_size"]
+        max_col = (bounds[2] - 1) // metadata["tile_size"]
+        max_row = (bounds[3] - 1) // metadata["tile_size"]
+        
+        found_tiles = False
+        
+        for col in range(min_col, max_col + 1):
+            for row in range(min_row, max_row + 1):
+                tile_path = path / f"{col}_{row}.{self.get_extension()}"
+                if not tile_path.exists():
                     continue
-                with fname.open("rb") as f:
-                    src = self.decode_tile(f)
-
-                if dst is None:
-                    dst = np.zeros(
-                        (src.shape[0], bounds[3] - bounds[1], bounds[2] - bounds[0]),
-                        dtype=src.dtype,
-                    )
-
-                cur_col_off = col * self.tile_size
-                cur_row_off = row * self.tile_size
-
-                src_col_offset = max(bounds[0] - cur_col_off, 0)
-                src_row_offset = max(bounds[1] - cur_row_off, 0)
-                dst_col_offset = max(cur_col_off - bounds[0], 0)
-                dst_row_offset = max(cur_row_off - bounds[1], 0)
-                col_overlap = min(
-                    src.shape[2] - src_col_offset, dst.shape[2] - dst_col_offset
-                )
-                row_overlap = min(
-                    src.shape[1] - src_row_offset, dst.shape[1] - dst_row_offset
-                )
-                dst[
-                    :,
-                    dst_row_offset : dst_row_offset + row_overlap,
-                    dst_col_offset : dst_col_offset + col_overlap,
-                ] = src[
-                    :,
-                    src_row_offset : src_row_offset + row_overlap,
-                    src_col_offset : src_col_offset + col_overlap,
-                ]
-        return dst
+                    
+                found_tiles = True
+                
+                with tile_path.open("rb") as f:
+                    tile_data = self.decode_tile(f)
+                
+                # Calculate tile bounds in global coordinates
+                tile_x0 = col * metadata["tile_size"]
+                tile_y0 = row * metadata["tile_size"]
+                
+                # Calculate where this tile fits in the output array
+                out_x0 = max(tile_x0 - bounds[0], 0)
+                out_y0 = max(tile_y0 - bounds[1], 0)
+                out_x1 = min(out_x0 + tile_data.shape[2], out_array.shape[2])
+                out_y1 = min(out_y0 + tile_data.shape[1], out_array.shape[1])
+                
+                # Calculate the portion of the tile to use
+                tile_x0 = max(bounds[0] - tile_x0, 0)
+                tile_y0 = max(bounds[1] - tile_y0, 0)
+                tile_x1 = min(tile_x0 + (out_x1 - out_x0), tile_data.shape[2])
+                tile_y1 = min(tile_y0 + (out_y1 - out_y0), tile_data.shape[1])
+                
+                # Copy data
+                out_array[:, out_y0:out_y1, out_x0:out_x1] = tile_data[:, tile_y0:tile_y1, tile_x0:tile_x1]
+        
+        return out_array if found_tiles else None
 
     def get_extension(self) -> str:
         """Returns the extension to use based on the configured image format."""
-        if self.format == "png":
+        if self.format == "geotiff":
+            return "tif"
+        elif self.format == "png":
             return "png"
         elif self.format == "jpeg":
             return "jpg"
-        elif self.format == "geotiff":
-            return "tif"
-        raise ValueError(f"unknown image format {self.format}")
+        raise ValueError(f"Unknown image format {self.format}")
 
     @staticmethod
-    def from_config(name: str, config: dict[str, Any]) -> "ImageTileRasterFormat":
+    def from_config(name: str, config: dict[str, Any]) -> 'ImageTileRasterFormat':
         """Create a ImageTileRasterFormat from a config dict.
 
         Args:
             name: the name of this format
             config: the config dict
         """
-        return ImageTileRasterFormat(
-            format=config.get("format", "geotiff"),
-            tile_size=config.get("tile_size", 512),
-        )
+        format = config.get("format", "png")
+        tile_size = config.get("tile_size", TILE_SIZE)
+        return ImageTileRasterFormat(format, tile_size)
 
 
 @RasterFormats.register("geotiff")
