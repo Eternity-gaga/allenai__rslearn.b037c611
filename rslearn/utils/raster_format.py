@@ -122,50 +122,6 @@ class ImageTileRasterFormat(RasterFormat):
         self.format = format
         self.tile_size = tile_size
 
-    def encode_tile(
-        self,
-        f: BinaryIO,
-        projection: Projection,
-        bounds: PixelBounds,
-        array: npt.NDArray[Any],
-    ) -> None:
-        """Encodes a single tile to a file.
-
-        Args:
-            f: the file object to write to
-            projection: the projection (used for GeoTIFF metadata)
-            bounds: the bounds in the projection (used for GeoTIFF metadata)
-            array: the raster data at this tile
-        """
-        if self.format in ["png", "jpeg"]:
-            array = array.transpose(1, 2, 0)
-            if array.shape[2] == 1:
-                array = array[:, :, 0]
-            Image.fromarray(array).save(f, format=self.format.upper())
-
-        elif self.format == "geotiff":
-            crs = projection.crs
-            transform = affine.Affine(
-                projection.x_resolution,
-                0,
-                bounds[0] * projection.x_resolution,
-                0,
-                projection.y_resolution,
-                bounds[1] * projection.y_resolution,
-            )
-            profile = {
-                "driver": "GTiff",
-                "compress": "lzw",
-                "width": array.shape[2],
-                "height": array.shape[1],
-                "count": array.shape[0],
-                "dtype": array.dtype.name,
-                "crs": crs,
-                "transform": transform,
-            }
-            with rasterio.open(f, "w", **profile) as dst:
-                dst.write(array)
-
     def decode_tile(self, f: BinaryIO) -> npt.NDArray[Any]:
         """Decodes a single tile from a file.
 
@@ -233,6 +189,63 @@ class ImageTileRasterFormat(RasterFormat):
                 fname = path / f"{col}_{row}.{extension}"
                 with fname.open("wb") as f:
                     self.encode_tile(f, projection, cur_bounds, cur_array)
+
+    def encode_tile(
+        self,
+        f: BinaryIO,
+        projection: Projection,
+        bounds: PixelBounds,
+        array: npt.NDArray[Any],
+    ) -> None:
+        """Encodes a single tile to a file.
+
+        Args:
+            f: the file object to write to
+            projection: the projection (used for GeoTIFF metadata)
+            bounds: the bounds in the projection (used for GeoTIFF metadata)
+            array: the raster data at this tile
+        """
+        if self.format in ["png", "jpeg"]:
+            array = array.transpose(1, 2, 0)
+            if array.shape[2] == 1:
+                array = array[:, :, 0]
+            Image.fromarray(array).save(f, format=self.format.upper())
+
+        elif self.format == "geotiff":
+            crs = projection.crs
+            transform = affine.Affine(
+                projection.x_resolution,
+                0,
+                bounds[0] * projection.x_resolution,
+                0,
+                projection.y_resolution,
+                bounds[1] * projection.y_resolution,
+            )
+            profile = {
+                "driver": "GTiff",
+                "compress": "lzw",
+                "width": array.shape[2],
+                "height": array.shape[1],
+                "count": array.shape[0],
+                "dtype": array.dtype.name,
+                "crs": crs,
+                "transform": transform,
+            }
+            with rasterio.open(f, "w", **profile) as dst:
+                dst.write(array)
+
+    @staticmethod
+    def from_config(name: str, config: dict[str, Any]) -> "ImageTileRasterFormat":
+        """Create a ImageTileRasterFormat from a config dict.
+
+        Args:
+            name: the name of this format
+            config: the config dict
+        """
+        return ImageTileRasterFormat(
+            format=config.get("format", "geotiff"),
+            tile_size=config.get("tile_size", 512),
+        )
 
     def decode_raster(
         self, path: UPath, bounds: PixelBounds
@@ -302,19 +315,6 @@ class ImageTileRasterFormat(RasterFormat):
         elif self.format == "geotiff":
             return "tif"
         raise ValueError(f"unknown image format {self.format}")
-
-    @staticmethod
-    def from_config(name: str, config: dict[str, Any]) -> "ImageTileRasterFormat":
-        """Create a ImageTileRasterFormat from a config dict.
-
-        Args:
-            name: the name of this format
-            config: the config dict
-        """
-        return ImageTileRasterFormat(
-            format=config.get("format", "geotiff"),
-            tile_size=config.get("tile_size", 512),
-        )
 
 
 @RasterFormats.register("geotiff")
