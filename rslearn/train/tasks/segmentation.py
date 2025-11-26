@@ -212,7 +212,6 @@ class SegmentationMetric(Metric):
         # We flatten the prediction and label images at valid pixels.
         # Prediction is changed from BCHW to BHWC so we can select the valid BHW mask.
         mask = torch.stack([target["valid"] > 0 for target in targets])
-        preds = preds.permute(0, 2, 3, 1)[mask]
         labels = labels[mask]
         if len(preds) == 0:
             return
