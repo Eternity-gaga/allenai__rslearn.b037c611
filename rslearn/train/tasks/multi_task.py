@@ -11,7 +11,7 @@ from rslearn.utils import Feature
 from .task import Task
 
 
-class MultiTask(Task):
+class MultiTask():
     """A task for training on multiple tasks."""
 
     def __init__(
@@ -100,7 +100,7 @@ class MultiTask(Task):
         for task_name, task in self.tasks.items():
             cur_target_dict = None
             if target_dict:
-                cur_target_dict = target_dict[task_name]
+                pass
             cur_images = task.visualize(input_dict, cur_target_dict, output[task_name])
             for label, image in cur_images.items():
                 images[f"{task_name}_{label}"] = image
