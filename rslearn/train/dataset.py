@@ -79,7 +79,7 @@ class WeightedRandomSamplerFactory(SamplerFactory):
     """A sampler factory for WeightedRandomSampler."""
 
     def __init__(
-        self, option_key: str, num_samples: int, replacement: bool = True
+        self, option_key: str, num_samples: int, replacement: bool = False
     ) -> None:
         """Initialize a WeightedRandomSamplerFactory.
 
