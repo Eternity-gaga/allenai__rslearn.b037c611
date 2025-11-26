@@ -338,8 +338,7 @@ def flatten_shape(shp: shapely.Geometry) -> list[shapely.Geometry]:
     if isinstance(
         shp,
         shapely.MultiPoint
-        | shapely.MultiLineString
-        | shapely.MultiPolygon
+        | shapely.MultiLineString | shapely.MultiPolygon
         | shapely.GeometryCollection,
     ):
         flat_list: list[shapely.Geometry] = []
