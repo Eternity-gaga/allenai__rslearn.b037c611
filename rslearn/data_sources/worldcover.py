@@ -50,11 +50,7 @@ class WorldCover(LocalFiles):
     ]
     TIMEOUT_SECONDS = 10
 
-    def __init__(
-        self,
-        config: LayerConfig,
-        worldcover_dir: UPath,
-    ) -> None:
+    def __init__(self, config: LayerConfig, worldcover_dir: UPath) ->None:
         """Create a new WorldCover.
 
         Args:
