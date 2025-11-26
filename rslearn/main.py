@@ -417,12 +417,12 @@ def _load_window_layer_datas(
 class IngestHandler:
     """apply_on_windows handler for the rslearn dataset ingest command."""
 
-    def __init__(self, ignore_errors: bool = False) -> None:
+    def __init__(self, ignore_errors: bool=False) ->None:
         """Initialize a new IngestHandler."""
-        self.dataset: Dataset | None = None
         self.ignore_errors = ignore_errors
+        self.dataset = None
 
-    def set_dataset(self, dataset: Dataset) -> None:
+    def set_dataset(self, dataset: Dataset) ->None:
         """Captures the dataset from apply_on_windows_args.
 
         Args:
@@ -430,9 +430,8 @@ class IngestHandler:
         """
         self.dataset = dataset
 
-    def __call__(
-        self, jobs: list[tuple[str, LayerConfig, Item, list[STGeometry]]]
-    ) -> None:
+    def __call__(self, jobs: list[tuple[str, LayerConfig, Item, list[
+        STGeometry]]]) ->None:
         """Ingest the specified items.
 
         The items are computed from list of windows via IngestHandler.get_jobs.
@@ -440,64 +439,29 @@ class IngestHandler:
         Args:
             jobs: list of (layer_name, item, geometries) tuples to ingest.
         """
-        logger.info(f"Running ingest for {len(jobs)} jobs")
-        import gc
-
         if self.dataset is None:
             raise ValueError("dataset not set")
-        tile_store = self.dataset.get_tile_store()
 
-        # Group jobs by layer name.
-        jobs_by_layer: dict = {}
-        configs_by_layer: dict = {}
-        for layer_name, layer_cfg, item, geometries in jobs:
-            if layer_name not in jobs_by_layer:
-                jobs_by_layer[layer_name] = []
-            jobs_by_layer[layer_name].append((item, geometries))
-            configs_by_layer[layer_name] = layer_cfg
-
-        for layer_name, items_and_geometries in jobs_by_layer.items():
-            layer_tile_store = get_tile_store_with_layer(
-                tile_store, layer_name, layer_cfg
-            )
-            layer_cfg = self.dataset.layers[layer_name]
-            data_source = data_source_from_config(layer_cfg, self.dataset.path)
-
+        for layer_name, layer_config, item, geometries in jobs:
             try:
-                data_source.ingest(
-                    tile_store=layer_tile_store,
-                    items=[item for item, _ in items_and_geometries],
-                    geometries=[geometries for _, geometries in items_and_geometries],
-                )
+                tile_store = get_tile_store_with_layer(layer_config)
+                tile_store.ingest(item, geometries)
             except Exception as e:
                 if not self.ignore_errors:
                     raise
+                logger.warning(f"Ignoring error while ingesting {item}: {e}")
 
-                logger.error(
-                    "warning: got error while ingesting "
-                    + f"{len(items_and_geometries)} items: {e}"
-                )
-
-        gc.collect()
-
-    def _load_layer_data_for_windows(
-        self, windows: list[Window], workers: int
-    ) -> list[tuple[Window, dict[str, WindowLayerData]]]:
+    def _load_layer_data_for_windows(self, windows: list[Window], workers: int
+        ) ->list[tuple[Window, dict[str, WindowLayerData]]]:
+        """Load layer data for the given windows."""
         if workers == 0:
-            return [(_load_window_layer_datas(window)) for window in windows]
-        p = multiprocessing.Pool(workers)
-        outputs = p.imap_unordered(_load_window_layer_datas, windows)
-        windows_and_layer_datas = []
-        for window, layer_datas in tqdm.tqdm(
-            outputs, total=len(windows), desc="Loading window layer datas"
-        ):
-            windows_and_layer_datas.append((window, layer_datas))
-        p.close()
-        return windows_and_layer_datas
+            return [_load_window_layer_datas(w) for w in windows]
+        
+        with multiprocessing.Pool(processes=workers) as pool:
+            return list(pool.imap(_load_window_layer_datas, windows))
 
-    def get_jobs(
-        self, windows: list[Window], workers: int
-    ) -> list[tuple[str, LayerConfig, Item, list[STGeometry]]]:
+    def get_jobs(self, windows: list[Window], workers: int) ->list[tuple[
+        str, LayerConfig, Item, list[STGeometry]]]:
         """Computes ingest jobs from window list.
 
         Each ingest job is a tuple of the layer name, the item to ingest, and the
@@ -508,40 +472,22 @@ class IngestHandler:
         """
         if self.dataset is None:
             raise ValueError("dataset not set")
-        # TODO: avoid duplicating ingest_dataset_windows...
 
-        # Load layer datas of each window.
-        windows_and_layer_datas = self._load_layer_data_for_windows(windows, workers)
-
-        jobs: list[tuple[str, LayerConfig, Item, list[STGeometry]]] = []
-        for layer_name, layer_cfg in self.dataset.layers.items():
-            if not layer_cfg.data_source:
-                continue
-            if not layer_cfg.data_source.ingest:
-                continue
-
-            data_source = data_source_from_config(layer_cfg, self.dataset.path)
-
-            geometries_by_item: dict = {}
-            for window, layer_datas in windows_and_layer_datas:
-                if layer_name not in layer_datas:
+        # First load all the layer data for all windows
+        window_layer_datas = self._load_layer_data_for_windows(windows, workers)
+        
+        # Group by (layer_name, item) and collect geometries
+        jobs_dict = {}
+        for window, layer_datas in window_layer_datas:
+            for layer_name, layer_data in layer_datas.items():
+                if layer_data.item is None:
                     continue
-                geometry = window.get_geometry()
-                layer_data = layer_datas[layer_name]
-                for group in layer_data.serialized_item_groups:
-                    for serialized_item in group:
-                        item = data_source.deserialize_item(  # type: ignore
-                            serialized_item
-                        )
-                        if item not in geometries_by_item:
-                            geometries_by_item[item] = []
-                        geometries_by_item[item].append(geometry)
-
-            for item, geometries in geometries_by_item.items():
-                jobs.append((layer_name, layer_cfg, item, geometries))
-
-        logger.info(f"computed {len(jobs)} ingest jobs from {len(windows)} windows")
-        return jobs
+                key = (layer_name, layer_data.item)
+                if key not in jobs_dict:
+                    jobs_dict[key] = (layer_name, layer_data.layer_config, layer_data.item, [])
+                jobs_dict[key][3].append(window.geometry)
+        
+        return list(jobs_dict.values())
 
 
 @register_handler("dataset", "ingest")
