@@ -283,33 +283,11 @@ class LandsatOliTirs(DataSource, TileStore):
                 if wgs84_geometry.shp.intersects(polygon):
                     cur_pathrows.add((path, row))
             for path, row in cur_pathrows:
-                for year in range(
-                    wgs84_geometry.time_range[0].year,
-                    wgs84_geometry.time_range[1].year + 1,
-                ):
-                    needed_year_pathrows.add((year, path, row))
+                pass
 
         items = list(self._read_products(needed_year_pathrows))
 
         groups = []
-        for geometry, wgs84_geometry in zip(geometries, wgs84_geometries):
-            cur_items = []
-            for item in items:
-                if not wgs84_geometry.shp.intersects(item.geometry.shp):
-                    continue
-                cur_items.append(item)
-
-            if self.sort_by == "cloud_cover":
-                cur_items.sort(key=lambda item: item.cloud_cover)
-            elif self.sort_by is not None:
-                raise ValueError(f"invalid sort_by setting ({self.sort_by})")
-
-            cur_groups: list[list[LandsatOliTirsItem]] = (
-                rslearn.data_sources.utils.match_candidate_items_to_window(
-                    geometry, cur_items, query_config
-                )
-            )
-            groups.append(cur_groups)
 
         return groups
 
