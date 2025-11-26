@@ -230,11 +230,11 @@ class SplitConfig:
             result.sampler = other.sampler
         if other.patch_size:
             result.patch_size = other.patch_size
-        if other.overlap_ratio is not None:
+        if other.overlap_ratio:
             result.overlap_ratio = other.overlap_ratio
-        if other.load_all_patches is not None:
+        if other.load_all_patches:
             result.load_all_patches = other.load_all_patches
-        if other.skip_targets is not None:
+        if other.skip_targets:
             result.skip_targets = other.skip_targets
         return result
 
