@@ -443,8 +443,6 @@ class Sentinel2(DataSource):
         # Get the cloud cover.
         elements = list(tree.iter("Cloud_Coverage_Assessment"))
         assert len(elements) == 1
-        if elements[0].text is None:
-            raise ValueError(f"Cloud_Coverage_Assessment is empty for {name}")
         cloud_cover = float(elements[0].text)
 
         return ParsedProductXML(
