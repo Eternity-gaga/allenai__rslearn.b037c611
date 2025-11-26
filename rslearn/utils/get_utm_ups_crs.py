@@ -36,19 +36,8 @@ def get_utm_ups_crs(lon: float, lat: float) -> CRS:
         return CRS.from_epsg(UPS_NORTH_EPSG)
     if lat < UPS_SOUTH_THRESHOLD:
         return CRS.from_epsg(UPS_SOUTH_EPSG)
-
-    utm_crs_list = pyproj.database.query_utm_crs_info(
-        datum_name="WGS 84",
-        area_of_interest=pyproj.aoi.AreaOfInterest(
-            west_lon_degree=lon,
-            south_lat_degree=lat,
-            east_lon_degree=lon,
-            north_lat_degree=lat,
-        ),
-    )
     if len(utm_crs_list) == 0:
         raise ValueError(f"Could not find UTM zone for lon={lon}, lat={lat}")
-    utm_crs = utm_crs_list[0]
     return CRS.from_epsg(utm_crs.code)
 
 
