@@ -198,22 +198,6 @@ class Sentinel2(DataSource):
 
         self.bucket = storage.Client.create_anonymous_client().bucket(self.BUCKET_NAME)
         self.rtree_index: Any | None = None
-        if use_rtree_index:
-            from rslearn.utils.rtree_index import RtreeIndex, get_cached_rtree
-
-            if rtree_cache_dir is None:
-                rtree_cache_dir = self.index_cache_dir
-            rtree_cache_dir.mkdir(parents=True, exist_ok=True)
-
-            def build_fn(index: RtreeIndex) -> None:
-                """Build the RtreeIndex from items in the data source."""
-                for item in self._read_index(
-                    desc="Building rtree index", time_range=rtree_time_range
-                ):
-                    for shp in flatten_shape(item.geometry.shp):
-                        index.insert(shp.bounds, json.dumps(item.serialize()))
-
-            self.rtree_index = get_cached_rtree(rtree_cache_dir, build_fn)
 
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
