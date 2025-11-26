@@ -432,74 +432,6 @@ class Sentinel2(PlanetaryComputer):
         "visual": ["R", "G", "B"],
     }
 
-    def __init__(
-        self,
-        assets: list[str] | None = None,
-        harmonize: bool = False,
-        **kwargs: Any,
-    ):
-        """Initialize a new Sentinel2 instance.
-
-        Args:
-            assets: which assets in BANDS to ingest/materialize. None to ingest all
-                assets.
-            harmonize: harmonize pixel values across different processing baselines,
-                see https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED
-            kwargs: other arguments to pass to PlanetaryComputer.
-        """
-        self.harmonize = harmonize
-
-        if assets is None:
-            asset_bands = self.BANDS
-        else:
-            asset_bands = {asset_key: self.BANDS[asset_key] for asset_key in assets}
-
-        super().__init__(
-            collection_name=self.COLLECTION_NAME,
-            asset_bands=asset_bands,
-            # Skip since all of the items should have the same assets.
-            skip_items_missing_assets=True,
-            **kwargs,
-        )
-
-    @staticmethod
-    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
-        """Creates a new Sentinel2 instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("config.data_source is required")
-        d = config.data_source.config_dict
-
-        # Determine the needed assets based on the band sets.
-        needed_assets: set[str] = set()
-        for asset_key, asset_bands in Sentinel2.BANDS.items():
-            for band_set in config.band_sets:
-                if not set(band_set.bands).intersection(set(asset_bands)):
-                    continue
-                needed_assets.add(asset_key)
-
-        kwargs: dict[str, Any] = dict(
-            assets=list(needed_assets),
-        )
-
-        simple_optionals = [
-            "harmonize",
-            "query",
-            "sort_by",
-            "sort_ascending",
-            "timeout_seconds",
-        ]
-        for k in simple_optionals:
-            if k in d:
-                kwargs[k] = d[k]
-
-        return Sentinel2(**kwargs)
-
-    def _get_product_xml(self, stac_item: pystac.Item) -> ET.Element:
-        asset_url = stac_item.assets["product-metadata"].href
-        response = requests.get(asset_url, timeout=self.timeout.total_seconds())
-        response.raise_for_status()
-        return ET.fromstring(response.content)
-
     def ingest(
         self,
         tile_store: TileStoreWithLayer,
@@ -573,6 +505,74 @@ class Sentinel2(PlanetaryComputer):
                     item.name,
                     asset_key,
                 )
+
+    def _get_product_xml(self, stac_item: pystac.Item) -> ET.Element:
+        asset_url = stac_item.assets["product-metadata"].href
+        response = requests.get(asset_url, timeout=self.timeout.total_seconds())
+        response.raise_for_status()
+        return ET.fromstring(response.content)
+
+    def __init__(
+        self,
+        assets: list[str] | None = None,
+        harmonize: bool = False,
+        **kwargs: Any,
+    ):
+        """Initialize a new Sentinel2 instance.
+
+        Args:
+            assets: which assets in BANDS to ingest/materialize. None to ingest all
+                assets.
+            harmonize: harmonize pixel values across different processing baselines,
+                see https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED
+            kwargs: other arguments to pass to PlanetaryComputer.
+        """
+        self.harmonize = harmonize
+
+        if assets is None:
+            asset_bands = self.BANDS
+        else:
+            asset_bands = {asset_key: self.BANDS[asset_key] for asset_key in assets}
+
+        super().__init__(
+            collection_name=self.COLLECTION_NAME,
+            asset_bands=asset_bands,
+            # Skip since all of the items should have the same assets.
+            skip_items_missing_assets=True,
+            **kwargs,
+        )
+
+    @staticmethod
+    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
+        """Creates a new Sentinel2 instance from a configuration dictionary."""
+        if config.data_source is None:
+            raise ValueError("config.data_source is required")
+        d = config.data_source.config_dict
+
+        # Determine the needed assets based on the band sets.
+        needed_assets: set[str] = set()
+        for asset_key, asset_bands in Sentinel2.BANDS.items():
+            for band_set in config.band_sets:
+                if not set(band_set.bands).intersection(set(asset_bands)):
+                    continue
+                needed_assets.add(asset_key)
+
+        kwargs: dict[str, Any] = dict(
+            assets=list(needed_assets),
+        )
+
+        simple_optionals = [
+            "harmonize",
+            "query",
+            "sort_by",
+            "sort_ascending",
+            "timeout_seconds",
+        ]
+        for k in simple_optionals:
+            if k in d:
+                kwargs[k] = d[k]
+
+        return Sentinel2(**kwargs)
 
     def read_raster(
         self,
