@@ -230,9 +230,8 @@ class DefaultTileStore(TileStore):
         raster_format.encode_raster(raster_dir, projection, bounds, array)
         (raster_dir / COMPLETED_FNAME).touch()
 
-    def write_raster_file(
-        self, layer_name: str, item_name: str, bands: list[str], fname: UPath
-    ) -> None:
+    def write_raster_file(self, layer_name: str, item_name: str, bands: list[
+        str], fname: UPath) ->None:
         """Write raster data to the store.
 
         Args:
@@ -243,41 +242,27 @@ class DefaultTileStore(TileStore):
         """
         raster_dir = self._get_raster_dir(layer_name, item_name, bands)
         raster_dir.mkdir(parents=True, exist_ok=True)
-
-        if self.convert_rasters_to_cogs:
+    
+        # Copy the file to the target directory
+        target_path = raster_dir / fname.name
+        if fname != target_path:  # Avoid copying if same file
             with open_rasterio_upath_reader(fname) as src:
-                profile = src.profile
-                array = src.read()
-
-            output_profile = {
-                "driver": "GTiff",
-                "compress": "lzw",
-                "width": array.shape[2],
-                "height": array.shape[1],
-                "count": array.shape[0],
-                "dtype": array.dtype.name,
-                "crs": profile["crs"],
-                "transform": profile["transform"],
-                "BIGTIFF": "IF_SAFER",
-                "tiled": True,
-                "blockxsize": self.tile_size,
-                "blockysize": self.tile_size,
-            }
-
-            output_profile.update(self.geotiff_options)
-
-            with open_rasterio_upath_writer(
-                raster_dir / "geotiff.tif", **output_profile
-            ) as dst:
-                dst.write(array)
-
-        else:
-            # Just copy the file directly.
-            dst_fname = raster_dir / fname.name
-            with fname.open("rb") as src:
-                with dst_fname.open("wb") as dst:
-                    shutil.copyfileobj(src, dst)
-
+                with open_rasterio_upath_writer(
+                    target_path,
+                    'w',
+                    driver=src.driver,
+                    height=src.height,
+                    width=src.width,
+                    count=src.count,
+                    dtype=src.dtypes[0],
+                    crs=src.crs,
+                    transform=src.transform,
+                    **self.geotiff_options
+                ) as dst:
+                    for i in range(1, src.count + 1):
+                        dst.write(src.read(i), i)
+    
+        # Mark as completed
         (raster_dir / COMPLETED_FNAME).touch()
 
     def _get_vector_dir(self, layer_name: str, item_name: str) -> UPath:
