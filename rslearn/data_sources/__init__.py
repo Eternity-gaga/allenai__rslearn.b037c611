@@ -32,8 +32,6 @@ def data_source_from_config(config: LayerConfig, ds_path: UPath) -> DataSource:
         ds_path: the dataset root directory.
     """
     logger.debug("getting a data source for dataset at %s", ds_path)
-    if config.data_source is None:
-        raise ValueError("No data source specified")
     name = config.data_source.name
     module_name = ".".join(name.split(".")[:-1])
     class_name = name.split(".")[-1]
