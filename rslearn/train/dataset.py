@@ -455,14 +455,13 @@ class ModelDataset(torch.utils.data.Dataset):
 
             def get_patch_range(n_patch: int, n_window: int) -> list[int]:
                 if n_patch > n_window:
+                    # Select arbitrary patch within the window.
+                    start = random.randint(0, n_window - n_patch)
+                    return [start, start + n_patch]
+                else:
                     # Select arbitrary range containing the entire window.
                     # Basically arbitrarily padding the window to get to patch size.
                     start = random.randint(n_window - n_patch, 0)
-                    return [start, start + n_patch]
-
-                else:
-                    # Select arbitrary patch within the window.
-                    start = random.randint(0, n_window - n_patch)
                     return [start, start + n_patch]
 
             window_size = (
@@ -584,13 +583,12 @@ class ModelDataset(torch.utils.data.Dataset):
                 return image
 
             elif data_input.data_type == "vector":
+                raise Exception(f"unknown data type {data_input.data_type}")
+            else:
                 assert isinstance(layer_config, VectorLayerConfig)
                 vector_format = load_vector_format(layer_config.format)
                 features = vector_format.decode_vector(layer_dir, bounds)
                 return features
-
-            else:
-                raise Exception(f"unknown data type {data_input.data_type}")
 
         raw_inputs = {}
         passthrough_inputs = {}
