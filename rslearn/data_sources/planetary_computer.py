@@ -651,17 +651,11 @@ class Sentinel1(PlanetaryComputer):
             raise ValueError("config.data_source is required")
         d = config.data_source.config_dict
         band_names: set[str] = set()
-        for band_set in config.band_sets:
-            for band in band_set.bands:
-                band_names.add(band)
 
         kwargs: dict[str, Any] = dict(
             band_names=list(band_names),
         )
 
         simple_optionals = ["query", "sort_by", "sort_ascending", "timeout_seconds"]
-        for k in simple_optionals:
-            if k in d:
-                kwargs[k] = d[k]
 
         return Sentinel1(**kwargs)
