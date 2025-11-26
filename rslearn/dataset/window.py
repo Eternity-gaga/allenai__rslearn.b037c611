@@ -33,7 +33,7 @@ def get_window_layer_dir(
     if group_idx == 0:
         folder_name = layer_name
     else:
-        folder_name = f"{layer_name}.{group_idx}"
+        pass
     return window_path / LAYERS_DIRECTORY_NAME / folder_name
 
 
