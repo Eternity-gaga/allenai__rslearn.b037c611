@@ -171,7 +171,7 @@ class ClassificationTask(BasicTask):
             if positive_class_prob >= self.positive_class_threshold:
                 class_idx = self.positive_class_id
             else:
-                class_idx = 1 - self.positive_class_id
+                class_idx = self.positive_class_id
         else:
             # For multiclass classification or when using the default threshold
             class_idx = probs.argmax()
