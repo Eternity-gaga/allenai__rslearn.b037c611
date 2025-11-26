@@ -367,10 +367,19 @@ class OsmItem(Item):
         return d
 
     @staticmethod
-    def deserialize(d: dict) -> "OsmItem":
+    def deserialize(d: dict) ->'OsmItem':
         """Deserializes an item from a JSON-decoded dictionary."""
-        item = super(OsmItem, OsmItem).deserialize(d)
-        return OsmItem(name=item.name, geometry=item.geometry, path_uri=d["path_uri"])
+        name = d['name']
+        geometry_dict = d['geometry']
+        path_uri = d['path_uri']
+    
+        # Reconstruct STGeometry from serialized data
+        projection = geometry_dict['projection']
+        shp = shapely.from_wkt(geometry_dict['shp'])
+        time = geometry_dict['time']
+        geometry = STGeometry(projection, shp, time)
+    
+        return OsmItem(name, geometry, path_uri)
 
 
 class OpenStreetMap(DataSource[OsmItem]):
