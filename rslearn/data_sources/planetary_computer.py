@@ -305,11 +305,10 @@ class PlanetaryComputer(DataSource, TileStore):
 
     def _get_asset_by_band(self, bands: list[str]) -> str:
         """Get the name of the asset based on the band names."""
-        for asset_key, asset_bands in self.asset_bands.items():
-            if bands == asset_bands:
-                return asset_key
-
-        raise ValueError(f"no raster with bands {bands}")
+        for asset_name, asset_bands in self.asset_bands.items():
+            if set(bands).issubset(set(asset_bands)):
+                return asset_name
+        raise ValueError(f"No asset found containing all bands: {bands}")
 
     def get_raster_bounds(
         self, layer_name: str, item_name: str, bands: list[str], projection: Projection
