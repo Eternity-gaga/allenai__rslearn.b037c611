@@ -108,20 +108,9 @@ class M2MAPIClient:
             return response_dict
         return None
 
-    def close(self) -> None:
-        """Logout from the API."""
-        self.request("logout")
-
     def __enter__(self) -> "M2MAPIClient":
         """Enter function to provide with semantics."""
         return self
-
-    def __exit__(self) -> None:
-        """Exit function to provide with semantics.
-
-        Logs out the API.
-        """
-        self.close()
 
     def get_filters(self, dataset_name: str) -> list[dict[str, Any]]:
         """Returns filters available for the given dataset.
