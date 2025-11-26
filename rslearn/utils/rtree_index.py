@@ -105,25 +105,6 @@ def _get_tmp_dir_for_cached_rtree(cache_dir: UPath) -> str:
 def get_cached_rtree(
     cache_dir: UPath, build_fn: Callable[[RtreeIndex], None]
 ) -> RtreeIndex:
-    """Returns an RtreeIndex cached in cache_dir, creating it if needed.
-
-    The .dat and .idx files are cached in cache_dir. Since RtreeIndex expects local
-    filesystem, it is copied to a local temporary directory if needed (it is not needed
-    if the cache_dir is already on local filesystem). If the index doesn't exist yet,
-    then it is created using build_fn.
-
-    Args:
-        cache_dir: directory to cache the index files.
-        build_fn: function to build the index in case it doesn't exist yet.
-
-    Returns:
-        the RtreeIndex.
-    """
-    is_local_cache = isinstance(
-        cache_dir.fs, fsspec.implementations.local.LocalFileSystem
-    )
-    extensions = [".dat", ".idx"]
-    completed_fname = cache_dir / "rtree_index.done"
 
     if not completed_fname.exists():
         # Need to build the rtree index.
@@ -174,5 +155,24 @@ def get_cached_rtree(
                             shutil.copyfileobj(src, dst)
                     os.rename(local_fname + ext + ".tmp", local_fname + ext)
                 logger.info("rtree index is ready")
+    is_local_cache = isinstance(
+        cache_dir.fs, fsspec.implementations.local.LocalFileSystem
+    )
 
     return RtreeIndex(local_fname)
+    """Returns an RtreeIndex cached in cache_dir, creating it if needed.
+
+    The .dat and .idx files are cached in cache_dir. Since RtreeIndex expects local
+    filesystem, it is copied to a local temporary directory if needed (it is not needed
+    if the cache_dir is already on local filesystem). If the index doesn't exist yet,
+    then it is created using build_fn.
+
+    Args:
+        cache_dir: directory to cache the index files.
+        build_fn: function to build the index in case it doesn't exist yet.
+
+    Returns:
+        the RtreeIndex.
+    """
+    extensions = [".dat", ".idx"]
+    completed_fname = cache_dir / "rtree_index.done"
