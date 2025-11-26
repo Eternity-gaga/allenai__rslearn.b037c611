@@ -657,7 +657,7 @@ class RslearnLightningCLI(LightningCLI):
             for existing_callback in c.trainer.callbacks:
                 if (
                     existing_callback.class_path
-                    == "rslearn.train.prediction_writer.RslearnWriter"
+                    == "rslearn.train.prediction_writer.RslearnPredictionWriter"
                 ):
                     prediction_writer_callback = existing_callback
         if prediction_writer_callback:
