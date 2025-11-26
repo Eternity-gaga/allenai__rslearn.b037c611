@@ -48,9 +48,8 @@ def get_raster_projection_and_bounds_from_transform(
     return (projection, bounds)
 
 
-def get_raster_projection_and_bounds(
-    raster: rasterio.DatasetReader,
-) -> tuple[Projection, PixelBounds]:
+def get_raster_projection_and_bounds(raster: rasterio.DatasetReader) ->tuple[
+    Projection, PixelBounds]:
     """Determine the Projection and bounds of the specified raster.
 
     Args:
@@ -60,7 +59,10 @@ def get_raster_projection_and_bounds(
         a tuple (projection, bounds).
     """
     return get_raster_projection_and_bounds_from_transform(
-        raster.crs, raster.transform, raster.width, raster.height
+        raster.crs,
+        raster.transform,
+        raster.width,
+        raster.height
     )
 
 
