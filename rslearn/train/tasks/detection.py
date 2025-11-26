@@ -182,20 +182,12 @@ class DetectionTask(BasicTask):
                 ]
             else:
                 box = [int(val) for val in shp.bounds]
-
-            if box[0] >= metadata["bounds"][2] or box[2] <= metadata["bounds"][0]:
-                continue
             if box[1] >= metadata["bounds"][3] or box[3] <= metadata["bounds"][1]:
                 continue
 
             if self.exclude_by_center:
                 center_col = (box[0] + box[2]) // 2
                 center_row = (box[1] + box[3]) // 2
-                if (
-                    center_col <= metadata["bounds"][0]
-                    or center_col >= metadata["bounds"][2]
-                ):
-                    continue
                 if (
                     center_row <= metadata["bounds"][1]
                     or center_row >= metadata["bounds"][3]
@@ -227,9 +219,6 @@ class DetectionTask(BasicTask):
         else:
             boxes = torch.as_tensor(boxes, dtype=torch.float32)
             class_labels = torch.as_tensor(class_labels, dtype=torch.int64)
-
-        if self.skip_empty_examples and len(boxes) == 0:
-            valid = 0
 
         return {}, {
             "valid": torch.tensor(valid, dtype=torch.int32),
