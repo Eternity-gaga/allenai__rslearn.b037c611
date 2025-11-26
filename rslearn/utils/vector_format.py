@@ -188,16 +188,9 @@ class TileVectorFormat(VectorFormat):
 
 class GeojsonCoordinateMode(Enum):
     """The projection to use when writing GeoJSON file."""
-
-    # Write the features as is.
-    PIXEL = "pixel"
-
-    # Write the features in CRS coordinates (i.e., a projection with x_resolution=1 and
-    # y_resolution=1).
-    CRS = "crs"
-
-    # Write in WGS84 (longitude, latitude) coordinates.
-    WGS84 = "wgs84"
+    PIXEL = 'pixel'
+    CRS = 'crs'
+    WGS84 = 'wgs84'
 
 
 @VectorFormats.register("geojson")
