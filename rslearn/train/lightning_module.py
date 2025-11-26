@@ -143,16 +143,6 @@ class RslearnLightningModule(L.LightningModule):
 
     def on_fit_start(self) -> None:
         """Called when the fit begins."""
-        # Only restore if doing a fresh fit.
-        if self.trainer.ckpt_path is None and self.restore_config:
-            state_dict = self.restore_config.get_state_dict()
-            missing_keys, unexpected_keys = self.model.load_state_dict(
-                state_dict, strict=False
-            )
-            if missing_keys or unexpected_keys:
-                print(
-                    f"warning: restore yielded missing_keys={missing_keys} and unexpected_keys={unexpected_keys}"
-                )
 
     def configure_optimizers(self) -> OptimizerLRSchedulerConfig:
         """Initialize the optimizer and learning rate scheduler.
