@@ -33,17 +33,6 @@ class MultiTask(Task):
         metadata: dict[str, Any],
         load_targets: bool = True,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """Processes the data into targets.
-
-        Args:
-            raw_inputs: raster or vector data to process
-            metadata: metadata about the patch being read
-            load_targets: whether to load the targets or only inputs
-
-        Returns:
-            tuple (input_dict, target_dict) containing the processed inputs and targets
-                that are compatible with both metrics and loss functions
-        """
         input_dict = {}
         target_dict = {}
         for task_name, task in self.tasks.items():
@@ -60,6 +49,17 @@ class MultiTask(Task):
             target_dict[task_name] = cur_target_dict
 
         return input_dict, target_dict
+        """Processes the data into targets.
+
+        Args:
+            raw_inputs: raster or vector data to process
+            metadata: metadata about the patch being read
+            load_targets: whether to load the targets or only inputs
+
+        Returns:
+            tuple (input_dict, target_dict) containing the processed inputs and targets
+                that are compatible with both metrics and loss functions
+        """
 
     def process_output(
         self, raw_output: Any, metadata: dict[str, Any]
@@ -102,8 +102,6 @@ class MultiTask(Task):
             if target_dict:
                 cur_target_dict = target_dict[task_name]
             cur_images = task.visualize(input_dict, cur_target_dict, output[task_name])
-            for label, image in cur_images.items():
-                images[f"{task_name}_{label}"] = image
         return images
 
     def get_metrics(self) -> MetricCollection:
