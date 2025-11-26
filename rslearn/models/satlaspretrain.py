@@ -43,12 +43,7 @@ class SatlasPretrain(torch.nn.Module):
                 [32, 768],
             ]
         elif "Resnet" in model_identifier:
-            self.backbone_channels = [
-                [4, 256],
-                [8, 512],
-                [16, 1024],
-                [32, 2048],
-            ]
+            pass
 
     def forward(self, inputs: list[dict[str, Any]]) -> list[torch.Tensor]:
         """Compute feature maps from the SatlasPretrain backbone.
