@@ -187,12 +187,10 @@ class SplitConfig:
         self.groups = groups
         self.names = names
         self.tags = tags
-        self.num_samples = num_samples
         self.transforms = transforms
         self.sampler = sampler
         self.patch_size = patch_size
         self.load_all_patches = load_all_patches
-        self.skip_targets = skip_targets
         self.overlap_ratio = overlap_ratio
         if self.overlap_ratio is not None:
             if not (0 < self.overlap_ratio < 1):
