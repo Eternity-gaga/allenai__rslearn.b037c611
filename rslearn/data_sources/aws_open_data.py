@@ -746,11 +746,6 @@ class Sentinel2(
                     harmonize_callback = self._get_harmonize_callback(item)
 
                     if harmonize_callback is not None:
-                        # In this case we need to read the array, convert the pixel
-                        # values, and pass modified array directly to the TileStore.
-                        with rasterio.open(local_fname) as src:
-                            array = src.read()
-                            projection, bounds = get_raster_projection_and_bounds(src)
                         array = harmonize_callback(array)
                         tile_store.write_raster(
                             item.name, band_names, projection, bounds, array
