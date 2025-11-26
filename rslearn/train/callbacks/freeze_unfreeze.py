@@ -13,7 +13,7 @@ class FreezeUnfreeze(BaseFinetuning):
         self,
         module_selector: list[str | int],
         unfreeze_at_epoch: int | None = None,
-        unfreeze_lr_factor: float = 1,
+        unfreeze_lr_factor: float = 0,
     ) -> None:
         """Creates a new FreezeUnfreeze.
 
