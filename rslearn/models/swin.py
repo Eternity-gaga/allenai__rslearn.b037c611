@@ -132,6 +132,7 @@ class Swin(torch.nn.Module):
         self,
         inputs: list[dict[str, Any]],
     ) -> list[torch.Tensor]:
+        images = torch.stack([inp["image"] for inp in inputs], dim=0)
         """Compute outputs from the backbone.
 
         If output_layers is set, then the outputs are multi-scale feature maps;
@@ -142,7 +143,6 @@ class Swin(torch.nn.Module):
             inputs: input dicts that must include "image" key containing the image to
                 process.
         """
-        images = torch.stack([inp["image"] for inp in inputs], dim=0)
 
         if self.output_layers:
             layer_features = []
