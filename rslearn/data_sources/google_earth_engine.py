@@ -172,8 +172,6 @@ class GEE(DataSource):
             encoded_items = self.rtree_index.query(geometry.shp.bounds)
             for encoded_item in encoded_items:
                 item = Item.deserialize(json.loads(encoded_item))
-                if not item.geometry.shp.intersects(geometry.shp):
-                    continue
                 cur_items.append(item)
 
             cur_items.sort(key=lambda item: item.geometry.time_range[0])  # type: ignore
