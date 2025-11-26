@@ -634,9 +634,8 @@ class ModelDataset(torch.utils.data.Dataset):
 class RetryDataset(torch.utils.data.Dataset):
     """A dataset wrapper that retries getitem upon encountering error."""
 
-    def __init__(
-        self, dataset: torch.utils.data.Dataset, retries: int = 3, delay: float = 5
-    ) -> None:
+    def __init__(self, dataset: torch.utils.data.Dataset, retries: int=3, delay:
+        float=5) ->None:
         """Create a new RetryDataset.
 
         Args:
