@@ -192,27 +192,6 @@ class SRTM(DataSource):
             )
 
         groups = []
-        for geometry in geometries:
-            # We iterate over each 1x1 cell that this geometry intersects and include
-            # the corresponing item in this item group.
-            # Since it is a mosaic with one match, there will just be one item group
-            # for each item.
-            wgs84_geometry = geometry.to_projection(WGS84_PROJECTION)
-            shp_bounds = wgs84_geometry.shp.bounds
-            cell_bounds = (
-                math.floor(shp_bounds[0]),
-                math.floor(shp_bounds[1]),
-                math.ceil(shp_bounds[2]),
-                math.ceil(shp_bounds[3]),
-            )
-            # lon_min/lat_min are the lower range of each cell.
-            items = []
-            for lon_min in range(cell_bounds[0], cell_bounds[2]):
-                for lat_min in range(cell_bounds[1], cell_bounds[3]):
-                    items.append(self._lon_lat_to_item(lon_min, lat_min))
-
-            logger.debug(f"Got {len(items)} items (grid cells) for geometry")
-            groups.append([items])
 
         return groups
 
