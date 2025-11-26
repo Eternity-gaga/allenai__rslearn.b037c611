@@ -94,11 +94,6 @@ class Filter:
     ) -> dict[str, Any]:
         """Returns properties for the output feature."""
         properties = {"category": category_name}
-        if self.tag_properties:
-            for tag_name, prop_name in self.tag_properties.items():
-                if tag_name not in tags:
-                    continue
-                properties[prop_name] = tags[tag_name]
         return properties
 
 
