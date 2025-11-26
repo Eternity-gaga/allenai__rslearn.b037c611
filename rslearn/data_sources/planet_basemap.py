@@ -23,7 +23,8 @@ logger = get_logger(__name__)
 class PlanetItem(Item):
     """An item referencing a particular mosaic and quad in Basemaps API."""
 
-    def __init__(self, name: str, geometry: STGeometry, mosaic_id: str, quad_id: str):
+    def __init__(self, name: str, geometry: STGeometry, mosaic_id: str, quad_id:
+        str):
         """Create a new PlanetItem.
 
         Args:
