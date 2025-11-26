@@ -644,22 +644,50 @@ class Sentinel2(
 
     def get_item_by_name(self, name: str) -> Sentinel2Item:
         """Gets an item by name."""
-        # Product name is like:
-        #   S2B_MSIL1C_20240201T230819_N0510_R015_T51CWM_20240202T012755.
-        # We want to use _read_products so we need to extract:
-        # - cell_id: 51CWM
-        # - year: 2024
-        # - month: 2
-        parts = name.split("_")
-        assert parts[5][0] == "T"
-        cell_id = parts[5][1:]
-        assert len(parts[2]) == 15
-        year = int(parts[2][0:4])
-        month = int(parts[2][4:6])
-        for item in self._read_products({(cell_id, year, month)}):
-            if item.name == name:
-                return item
-        raise ValueError(f"item {name} not found")
+        # Parse timestamp from product name (format: S2A_MSIL1C_20240201T123456_...)
+        try:
+            date_part = name.split('_')[2]  # Get the 20240201T123456 part
+            year = int(date_part[0:4])
+            month = int(date_part[4:6])
+            day = int(date_part[6:8])
+        except (IndexError, ValueError) as e:
+            raise ValueError(f"Invalid product name format: {name}") from e
+
+        # Construct path to tileInfo.json
+        product_path = f"products/{year}/{month}/{day}/{name}/tileInfo.json"
+    
+        # Download and parse the metadata
+        buf = io.BytesIO()
+        self.bucket.download_fileobj(
+            product_path, buf, ExtraArgs={"RequestPayer": "requester"}
+        )
+        buf.seek(0)
+        product = json.load(buf)
+    
+        # Check required fields
+        if "tileDataGeometry" not in product:
+            raise ValueError(f"Product metadata missing tileDataGeometry: {product}")
+        if product["tileDataGeometry"]["type"] != "Polygon":
+            raise ValueError(f"Product has non-polygon geometry: {product}")
+    
+        # Create geometry
+        tile_geometry_dict = product["tileDataGeometry"]
+        assert tile_geometry_dict["crs"]["type"] == "name"
+        crs = CRS.from_string(tile_geometry_dict["crs"]["properties"]["name"])
+        ts = dateutil.parser.isoparse(product["timestamp"])
+        geometry = STGeometry(
+            Projection(crs, 1, 1),
+            shapely.geometry.shape(tile_geometry_dict),
+            (ts, ts),
+        )
+    
+        # Create and return the item
+        return Sentinel2Item(
+            name=product["productName"],
+            geometry=geometry,
+            blob_path=product["path"] + "/",
+            cloud_cover=product["cloudyPixelPercentage"],
+        )
 
     def deserialize_item(self, serialized_item: Any) -> Sentinel2Item:
         """Deserializes an item from JSON-decoded data."""
