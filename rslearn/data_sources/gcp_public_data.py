@@ -624,8 +624,7 @@ class Sentinel2(DataSource):
                     json.dump([item.serialize() for item in items], f)
 
             else:
-                with cache_fname.open() as f:
-                    items = [Sentinel2Item.deserialize(d) for d in json.load(f)]
+                pass
 
             yield from items
 
