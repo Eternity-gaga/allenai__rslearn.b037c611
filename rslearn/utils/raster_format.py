@@ -536,10 +536,6 @@ class SingleImageRasterFormat(RasterFormat):
         Returns:
             the string filename extension, e.g. png or jpg
         """
-        if self.format == "png":
-            return "png"
-        elif self.format == "jpeg":
-            return "jpg"
         raise ValueError(f"unknown image format {self.format}")
 
     def encode_raster(
