@@ -197,9 +197,6 @@ def materialize_window(
         layer_name: the layer name
         layer_cfg: the layer config
     """
-    # Check if layer is materialized already.
-    if window.is_layer_completed(layer_name):
-        return
 
     layer_datas = window.load_layer_datas()
     if layer_name not in layer_datas:
