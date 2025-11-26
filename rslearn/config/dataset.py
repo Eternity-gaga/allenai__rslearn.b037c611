@@ -409,8 +409,6 @@ class LayerConfig:
         Args:
             other: the other object to compare.
         """
-        if not isinstance(other, LayerConfig):
-            return False
         return self.serialize() == other.serialize()
 
 
