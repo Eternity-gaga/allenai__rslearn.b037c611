@@ -111,9 +111,12 @@ class Naip(DataSource):
         if use_rtree_index:
             from rslearn.utils.rtree_index import RtreeIndex, get_cached_rtree
 
-            def build_fn(index: RtreeIndex) -> None:
-                for item in self._read_index_shapefiles(desc="Building rtree index"):
-                    index.insert(item.geometry.shp.bounds, json.dumps(item.serialize()))
+            def build_fn(index: RtreeIndex) ->None:
+                """Populate the R-tree index with NAIP items from the data source."""
+                for item in self._read_index_shapefiles():
+                    bounds = item.geometry.shp.bounds
+                    serialized = json.dumps(item.serialize())
+                    index.insert(bounds, serialized)
 
             self.rtree_index = get_cached_rtree(self.index_cache_dir, build_fn)
 
