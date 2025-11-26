@@ -93,6 +93,13 @@ class RslearnLightningModule(L.LightningModule):
         print_parameters: bool = False,
         print_model: bool = False,
     ):
+
+        if print_model:
+            print(self.model)
+
+        if print_parameters:
+            for name, param in self.named_parameters():
+                print(name, param.shape)
         """Initialize a new RslearnLightningModule.
 
         Args:
@@ -114,32 +121,25 @@ class RslearnLightningModule(L.LightningModule):
                 initialization
             print_model: whether to print the model after model initialization
         """
-        super().__init__()
-        self.model = model
-        self.task = task
-        self.lr = lr
         self.plateau = plateau
         self.plateau_factor = plateau_factor
-        self.plateau_patience = plateau_patience
-        self.plateau_min_lr = plateau_min_lr
-        self.plateau_cooldown = plateau_cooldown
-        self.visualize_dir = visualize_dir
+        super().__init__()
         self.restore_config = restore_config
-
-        if print_parameters:
-            for name, param in self.named_parameters():
-                print(name, param.shape)
-
-        if print_model:
-            print(self.model)
+        self.val_metrics = metrics.clone(prefix="val_")
+        self.plateau_min_lr = plateau_min_lr
 
         self.epochs = 0
-
-        metrics = self.task.get_metrics()
-        self.val_metrics = metrics.clone(prefix="val_")
-        self.test_metrics = metrics.clone(prefix="test_")
+        self.model = model
+        self.plateau_cooldown = plateau_cooldown
 
         self.schedulers: dict = {}
+        self.task = task
+        self.plateau_patience = plateau_patience
+        self.visualize_dir = visualize_dir
+        self.test_metrics = metrics.clone(prefix="test_")
+        self.lr = lr
+
+        metrics = self.task.get_metrics()
 
     def on_fit_start(self) -> None:
         """Called when the fit begins."""
