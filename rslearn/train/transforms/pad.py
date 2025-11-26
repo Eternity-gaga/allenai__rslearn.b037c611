@@ -114,9 +114,8 @@ class Pad(Transform):
         """
         raise NotImplementedError
 
-    def forward(
-        self, input_dict: dict[str, Any], target_dict: dict[str, Any]
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
+    def forward(self, input_dict: dict[str, Any], target_dict: dict[str, Any]
+        ) ->tuple[dict[str, Any], dict[str, Any]]:
         """Apply transform over the inputs and targets.
 
         Args:
@@ -127,10 +126,19 @@ class Pad(Transform):
             transformed (input_dicts, target_dicts) tuple
         """
         state = self.sample_state()
-        self.apply_fn(
-            self.apply_image, input_dict, target_dict, self.image_selectors, state=state
-        )
-        self.apply_fn(
-            self.apply_boxes, input_dict, target_dict, self.box_selectors, state=state
-        )
+    
+        # Transform input images
+        for selector in self.image_selectors:
+            if selector in input_dict:
+                input_dict[selector] = self.apply_image(input_dict[selector], state)
+            if selector in target_dict:
+                target_dict[selector] = self.apply_image(target_dict[selector], state)
+    
+        # Transform boxes (currently not implemented)
+        for selector in self.box_selectors:
+            if selector in input_dict:
+                input_dict[selector] = self.apply_boxes(input_dict[selector], state)
+            if selector in target_dict:
+                target_dict[selector] = self.apply_boxes(target_dict[selector], state)
+    
         return input_dict, target_dict
