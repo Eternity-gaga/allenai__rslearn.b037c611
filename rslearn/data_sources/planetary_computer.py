@@ -293,9 +293,6 @@ class PlanetaryComputer(DataSource, TileStore):
         if self.skip_items_missing_assets:
             # In this case we can assume that the item has all of the assets.
             return list(self.asset_bands.values())
-
-        # Otherwise we have to lookup the STAC item to see which assets it has.
-        stac_item = self.collection.get_item(item_name)
         all_bands = []
         for asset_key, band_names in self.asset_bands.items():
             if asset_key not in stac_item.assets:
