@@ -202,14 +202,6 @@ class M2MAPIClient:
         Returns:
             full scene metadata
         """
-        response_dict = self.request(
-            "scene-metadata",
-            {
-                "datasetName": dataset_name,
-                "entityId": entity_id,
-                "metadataType": "full",
-            },
-        )
         if response_dict is None:
             raise APIException("No response from API")
         return response_dict["data"]
