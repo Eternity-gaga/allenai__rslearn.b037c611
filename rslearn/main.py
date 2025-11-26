@@ -411,7 +411,7 @@ def _load_window_layer_datas(
     window: Window,
 ) -> tuple[Window, dict[str, WindowLayerData]]:
     # Helper for IngestHandler to use with multiprocessing.
-    return window, window.load_layer_datas()
+    return window, window
 
 
 class IngestHandler:
