@@ -463,21 +463,6 @@ class IngestHandler:
             layer_cfg = self.dataset.layers[layer_name]
             data_source = data_source_from_config(layer_cfg, self.dataset.path)
 
-            try:
-                data_source.ingest(
-                    tile_store=layer_tile_store,
-                    items=[item for item, _ in items_and_geometries],
-                    geometries=[geometries for _, geometries in items_and_geometries],
-                )
-            except Exception as e:
-                if not self.ignore_errors:
-                    raise
-
-                logger.error(
-                    "warning: got error while ingesting "
-                    + f"{len(items_and_geometries)} items: {e}"
-                )
-
         gc.collect()
 
     def _load_layer_data_for_windows(
