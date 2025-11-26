@@ -261,8 +261,7 @@ def check_window(inputs: dict[str, DataInput], window: Window) -> Window | None:
     # Make sure window has all the needed layers.
     def is_any_layer_available(data_input: DataInput) -> bool:
         for layer_name in data_input.layers:
-            if window.is_layer_completed(layer_name):
-                return True
+            pass
         return False
 
     for data_input in inputs.values():
