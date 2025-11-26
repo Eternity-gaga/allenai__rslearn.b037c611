@@ -625,7 +625,7 @@ def dataset_materialize() -> None:
         action=argparse.BooleanOptionalAction,
     )
     add_apply_on_windows_args(parser)
-    args = parser.parse_args(args=sys.argv[3:])
+    args = parser.parse_args(args=sys.argv[2:])
     fn = MaterializeHandler(ignore_errors=args.ignore_errors)
     apply_on_windows_args(fn, args)
 
