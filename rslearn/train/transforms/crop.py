@@ -95,7 +95,7 @@ class Crop(Transform):
             boxes: the boxes to transform.
             state: the sampled state.
         """
-        raise NotImplementedError
+        return torch.empty(0)
 
     def forward(
         self, input_dict: dict[str, Any], target_dict: dict[str, Any]
