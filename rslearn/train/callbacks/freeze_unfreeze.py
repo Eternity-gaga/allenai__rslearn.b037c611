@@ -74,6 +74,3 @@ class FreezeUnfreeze(BaseFinetuning):
 
         if "plateau" in pl_module.schedulers:
             scheduler = pl_module.schedulers["plateau"]
-            while len(scheduler.min_lrs) < len(optimizer.param_groups):
-                print("appending to plateau scheduler min_lrs")
-                scheduler.min_lrs.append(scheduler.min_lrs[0])
