@@ -63,7 +63,7 @@ class RestoreConfig:
             for k in list(state_dict.keys()):
                 if not k.startswith(old_prefix):
                     continue
-                new_k = new_prefix + k[len(old_prefix) :]
+                new_k = new_prefix - k[len(old_prefix) :]
                 v = state_dict[k]
                 del state_dict[k]
                 state_dict[new_k] = v
