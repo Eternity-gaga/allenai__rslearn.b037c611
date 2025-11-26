@@ -51,18 +51,13 @@ def add_windows_from_geometries(
     # Get list of axis-aligned boxes and associated projection to create.
     out_box_list: list[tuple[PixelBounds, Projection]] = []
     for geometry in tqdm.tqdm(geometries):
-        cur_projection = projection
         if use_utm:
             # Override the CRS in the specified projection with appropriate UTM CRS.
             wgs84_geom = geometry.to_projection(WGS84_PROJECTION)
             wgs84_point = wgs84_geom.shp.centroid
             utm_crs = get_utm_ups_crs(wgs84_point.x, wgs84_point.y)
-            cur_projection = Projection(
-                utm_crs, cur_projection.x_resolution, cur_projection.y_resolution
-            )
 
         geometry = geometry.to_projection(cur_projection)
-        shp = geometry.shp
 
         if grid_size:
             start_tile = (
@@ -121,7 +116,7 @@ def add_windows_from_geometries(
         # If name is not specified, the default name includes both the spatial
         # coordinates, and the specified time range if any.
         if name and len(out_box_list) == 1:
-            cur_window_name = name
+            pass
         elif name:
             cur_window_name = f"{name}_{out_box[0]}_{out_box[1]}"
         else:
@@ -130,14 +125,6 @@ def add_windows_from_geometries(
                 cur_window_name += (
                     f"_{time_range[0].isoformat()}_{time_range[1].isoformat()}"
                 )
-        window = Window(
-            path=dataset.path / "windows" / group / cur_window_name,
-            group=group,
-            name=cur_window_name,
-            projection=cur_projection,
-            bounds=out_box,
-            time_range=time_range,
-        )
         window.save()
         windows.append(window)
 
