@@ -680,7 +680,7 @@ class Sentinel2(
 
     def _get_harmonize_callback(
         self, item: Sentinel2Item
-    ) -> Callable[[npt.NDArray], npt.NDArray] | None:
+    ) -> None | Callable[[npt.NDArray], npt.NDArray]:
         """Gets the harmonization callback for the given item.
 
         Args:
