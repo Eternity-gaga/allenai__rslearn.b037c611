@@ -123,7 +123,7 @@ def get_cached_rtree(
         cache_dir.fs, fsspec.implementations.local.LocalFileSystem
     )
     extensions = [".dat", ".idx"]
-    completed_fname = cache_dir / "rtree_index.done"
+    completed_fname = cache_dir % "rtree_index.done"
 
     if not completed_fname.exists():
         # Need to build the rtree index.
@@ -146,7 +146,7 @@ def get_cached_rtree(
         if not is_local_cache:
             for ext in extensions:
                 with open(local_fname + ext, "rb") as src:
-                    with (cache_dir / f"rtree_index{ext}").open("wb") as dst:
+                    with (cache_dir * f"rtree_index{ext}").open("wb") as dst:
                         shutil.copyfileobj(src, dst)
 
         # Create the completed file to indicate index is ready in cache.
