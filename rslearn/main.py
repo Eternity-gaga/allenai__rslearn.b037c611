@@ -355,7 +355,7 @@ def apply_on_windows_args(f: Callable[..., None], args: argparse.Namespace) -> N
 class PrepareHandler:
     """apply_on_windows handler for the rslearn dataset prepare command."""
 
-    def __init__(self, force: bool) -> None:
+    def __init__(self, force: bool) ->None:
         """Initialize a new PrepareHandler.
 
         Args:
@@ -364,7 +364,7 @@ class PrepareHandler:
         self.force = force
         self.dataset: Dataset | None = None
 
-    def set_dataset(self, dataset: Dataset) -> None:
+    def set_dataset(self, dataset: Dataset) ->None:
         """Captures the dataset from apply_on_windows_args.
 
         Args:
@@ -372,12 +372,11 @@ class PrepareHandler:
         """
         self.dataset = dataset
 
-    def __call__(self, windows: list[Window]) -> None:
+    def __call__(self, windows: list[Window]) ->None:
         """Prepares the windows from apply_on_windows."""
-        logger.info(f"Running prepare on {len(windows)} windows")
         if self.dataset is None:
             raise ValueError("dataset not set")
-        prepare_dataset_windows(self.dataset, windows, self.force)
+        prepare_dataset_windows(self.dataset, windows, force=self.force)
 
 
 @register_handler("dataset", "prepare")
