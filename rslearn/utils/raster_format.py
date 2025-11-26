@@ -480,19 +480,6 @@ class GeotiffRasterFormat(RasterFormat):
             )
             return array
 
-    def get_raster_bounds(self, path: UPath) -> PixelBounds:
-        """Returns the bounds of the stored raster.
-
-        Args:
-            path: the directory where the raster data was written
-
-        Returns:
-            the PixelBounds of the raster
-        """
-        with open_rasterio_upath_reader(path / self.fname) as src:
-            _, bounds = get_raster_projection_and_bounds(src)
-            return bounds
-
     @staticmethod
     def from_config(name: str, config: dict[str, Any]) -> "GeotiffRasterFormat":
         """Create a GeotiffRasterFormat from a config dict.
