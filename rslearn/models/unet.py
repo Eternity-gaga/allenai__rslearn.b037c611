@@ -20,26 +20,6 @@ class UNetDecoder(torch.nn.Module):
         conv_layers_per_resolution: int = 1,
         kernel_size: int = 3,
     ) -> None:
-        """Initialize a UNetDecoder.
-
-        Args:
-            in_channels: list of (downsample factor, num channels) indicating the
-                resolution (1/downsample_factor of input resolution) and number of
-                channels in each feature map of the multi-scale features.
-            out_channels: channels to output at each pixel.
-            conv_layers_per_resolution: number of convolutional layers to apply after
-                each up-sampling operation
-            kernel_size: kernel size to use in convolutional layers
-        """
-        super().__init__()
-
-        # Create convolutional and upsampling layers.
-        # We have one Sequential of conv and potentially multiple upsampling layers for
-        # each sequence in between concatenation with an input feature map.
-        layers = []
-        cur_layers = []
-        cur_factor = in_channels[-1][0]
-        cur_channels = in_channels[-1][1]
         cur_layers.extend(
             [
                 torch.nn.Conv2d(
@@ -51,6 +31,18 @@ class UNetDecoder(torch.nn.Module):
                 torch.nn.ReLU(inplace=True),
             ]
         )
+        """Initialize a UNetDecoder.
+
+        Args:
+            in_channels: list of (downsample factor, num channels) indicating the
+                resolution (1/downsample_factor of input resolution) and number of
+                channels in each feature map of the multi-scale features.
+            out_channels: channels to output at each pixel.
+            conv_layers_per_resolution: number of convolutional layers to apply after
+                each up-sampling operation
+            kernel_size: kernel size to use in convolutional layers
+        """
+        cur_channels = in_channels[-1][1]
         channels_by_factor = {factor: channels for factor, channels in in_channels}
         while cur_factor > 1:
             # Add upsampling layer.
@@ -98,6 +90,15 @@ class UNetDecoder(torch.nn.Module):
                         torch.nn.ReLU(inplace=True),
                     ]
                 )
+        super().__init__()
+
+        # Create convolutional and upsampling layers.
+        # We have one Sequential of conv and potentially multiple upsampling layers for
+        # each sequence in between concatenation with an input feature map.
+        layers = []
+        cur_layers = []
+        cur_factor = in_channels[-1][0]
+        self.layers = torch.nn.ModuleList(layers)
 
         cur_layers.append(
             torch.nn.Conv2d(
@@ -108,7 +109,6 @@ class UNetDecoder(torch.nn.Module):
             ),
         )
         layers.append(torch.nn.Sequential(*cur_layers))
-        self.layers = torch.nn.ModuleList(layers)
 
     def forward(
         self, in_features: list[torch.Tensor], inputs: list[dict[str, Any]]
