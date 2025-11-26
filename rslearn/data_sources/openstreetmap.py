@@ -55,6 +55,18 @@ class Filter:
         self.tag_properties = tag_properties
         self.to_geometry = to_geometry
 
+    def get_properties(
+        self, tags: dict[str, str], category_name: str
+    ) -> dict[str, Any]:
+        """Returns properties for the output feature."""
+        properties = {"category": category_name}
+        if self.tag_properties:
+            for tag_name, prop_name in self.tag_properties.items():
+                if tag_name not in tags:
+                    continue
+                properties[prop_name] = tags[tag_name]
+        return properties
+
     @staticmethod
     def from_config(d: dict[str, Any]) -> "Filter":
         """Creates a Filter from a config dict.
@@ -88,18 +100,6 @@ class Filter:
             if tags[tag_name] not in values:
                 return False
         return True
-
-    def get_properties(
-        self, tags: dict[str, str], category_name: str
-    ) -> dict[str, Any]:
-        """Returns properties for the output feature."""
-        properties = {"category": category_name}
-        if self.tag_properties:
-            for tag_name, prop_name in self.tag_properties.items():
-                if tag_name not in tags:
-                    continue
-                properties[prop_name] = tags[tag_name]
-        return properties
 
 
 class BoundsHandler(osmium.SimpleHandler):
