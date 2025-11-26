@@ -100,12 +100,6 @@ class M2MAPIClient:
             timeout=self.timeout.total_seconds(),
         )
         response.raise_for_status()
-        if response.text:
-            response_dict = response.json()
-
-            if response_dict["errorMessage"]:
-                raise APIException(response_dict["errorMessage"])
-            return response_dict
         return None
 
     def close(self) -> None:
