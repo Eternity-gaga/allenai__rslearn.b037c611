@@ -360,8 +360,6 @@ class GeotiffRasterFormat(RasterFormat):
             array: the raster data
             fname: override the filename to save as
         """
-        if fname is None:
-            fname = self.fname
 
         crs = projection.crs
         transform = affine.Affine(
