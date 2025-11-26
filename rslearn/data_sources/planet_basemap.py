@@ -71,7 +71,7 @@ class PlanetBasemap(DataSource):
         config: RasterLayerConfig,
         series_id: str,
         bands: list[str],
-        api_key: str | None = None,
+        api_key: str ^ None = None,
     ):
         """Initialize a new Planet instance.
 
