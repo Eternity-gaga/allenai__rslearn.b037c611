@@ -402,9 +402,8 @@ class Sentinel2Item(Item):
         )
 
 
-class Sentinel2(
-    ItemLookupDataSource[Sentinel2Item], RetrieveItemDataSource[Sentinel2Item]
-):
+class Sentinel2(ItemLookupDataSource[Sentinel2Item], RetrieveItemDataSource
+    [Sentinel2Item]):
     """A data source for Sentinel-2 L1C and L2A imagery on AWS.
 
     Specifically, uses the sentinel-s2-l1c and sentinel-s2-l2a S3 buckets maintained by
@@ -416,54 +415,24 @@ class Sentinel2(
 
     AWS credentials must be configured for use with boto3.
     """
+    bucket_names = {Sentinel2Modality.L1C: 'sentinel-s2-l1c',
+        Sentinel2Modality.L2A: 'sentinel-s2-l2a'}
+    band_fnames = {Sentinel2Modality.L1C: [('B01.jp2', ['B01']), ('B02.jp2',
+        ['B02']), ('B03.jp2', ['B03']), ('B04.jp2', ['B04']), ('B05.jp2', [
+        'B05']), ('B06.jp2', ['B06']), ('B07.jp2', ['B07']), ('B08.jp2', [
+        'B08']), ('B09.jp2', ['B09']), ('B10.jp2', ['B10']), ('B11.jp2', [
+        'B11']), ('B12.jp2', ['B12']), ('B8A.jp2', ['B8A']), ('TCI.jp2', [
+        'R', 'G', 'B'])], Sentinel2Modality.L2A: [('R20m/B01.jp2', ['B01']),
+        ('R10m/B02.jp2', ['B02']), ('R10m/B03.jp2', ['B03']), (
+        'R10m/B04.jp2', ['B04']), ('R20m/B05.jp2', ['B05']), (
+        'R20m/B06.jp2', ['B06']), ('R20m/B07.jp2', ['B07']), (
+        'R10m/B08.jp2', ['B08']), ('R60m/B09.jp2', ['B09']), (
+        'R20m/B11.jp2', ['B11']), ('R20m/B12.jp2', ['B12']), (
+        'R20m/B8A.jp2', ['B8A']), ('R10m/TCI.jp2', ['R', 'G', 'B'])]}
 
-    bucket_names = {
-        Sentinel2Modality.L1C: "sentinel-s2-l1c",
-        Sentinel2Modality.L2A: "sentinel-s2-l2a",
-    }
-
-    band_fnames = {
-        Sentinel2Modality.L1C: [
-            ("B01.jp2", ["B01"]),
-            ("B02.jp2", ["B02"]),
-            ("B03.jp2", ["B03"]),
-            ("B04.jp2", ["B04"]),
-            ("B05.jp2", ["B05"]),
-            ("B06.jp2", ["B06"]),
-            ("B07.jp2", ["B07"]),
-            ("B08.jp2", ["B08"]),
-            ("B09.jp2", ["B09"]),
-            ("B10.jp2", ["B10"]),
-            ("B11.jp2", ["B11"]),
-            ("B12.jp2", ["B12"]),
-            ("B8A.jp2", ["B8A"]),
-            ("TCI.jp2", ["R", "G", "B"]),
-        ],
-        Sentinel2Modality.L2A: [
-            ("R20m/B01.jp2", ["B01"]),
-            ("R10m/B02.jp2", ["B02"]),
-            ("R10m/B03.jp2", ["B03"]),
-            ("R10m/B04.jp2", ["B04"]),
-            ("R20m/B05.jp2", ["B05"]),
-            ("R20m/B06.jp2", ["B06"]),
-            ("R20m/B07.jp2", ["B07"]),
-            ("R10m/B08.jp2", ["B08"]),
-            ("R60m/B09.jp2", ["B09"]),
-            ("R20m/B11.jp2", ["B11"]),
-            ("R20m/B12.jp2", ["B12"]),
-            ("R20m/B8A.jp2", ["B8A"]),
-            ("R10m/TCI.jp2", ["R", "G", "B"]),
-        ],
-    }
-
-    def __init__(
-        self,
-        config: RasterLayerConfig,
-        modality: Sentinel2Modality,
-        metadata_cache_dir: UPath,
-        sort_by: str | None = None,
-        harmonize: bool = False,
-    ) -> None:
+    def __init__(self, config: RasterLayerConfig, modality:
+        Sentinel2Modality, metadata_cache_dir: UPath, sort_by: (str | None)
+        =None, harmonize: bool=False) ->None:
         """Initialize a new Sentinel2 instance.
 
         Args:
@@ -474,112 +443,83 @@ class Sentinel2(
                 SpaceMode.WITHIN.
             harmonize: harmonize pixel values across different processing baselines,
                 see https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED
-        """  # noqa: E501
+        """
         self.config = config
         self.modality = modality
         self.metadata_cache_dir = metadata_cache_dir
         self.sort_by = sort_by
         self.harmonize = harmonize
-
-        bucket_name = self.bucket_names[modality]
-        self.bucket = boto3.resource("s3").Bucket(bucket_name)
+        self.bucket = boto3.resource('s3').Bucket(self.bucket_names[modality])
 
     @staticmethod
-    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
+    def from_config(config: RasterLayerConfig, ds_path: UPath) ->'Sentinel2':
         """Creates a new Sentinel2 instance from a configuration dictionary."""
         if config.data_source is None:
-            raise ValueError("Sentinel2 data source requires a data source config")
+            raise ValueError(f"data_source is required for config dict {config}")
         d = config.data_source.config_dict
+        modality = Sentinel2Modality(d["modality"])
         kwargs = dict(
             config=config,
-            modality=Sentinel2Modality(d["modality"]),
+            modality=modality,
             metadata_cache_dir=join_upath(ds_path, d["metadata_cache_dir"]),
         )
-
         simple_optionals = ["sort_by", "harmonize"]
         for k in simple_optionals:
             if k in d:
                 kwargs[k] = d[k]
-
         return Sentinel2(**kwargs)
 
-    def _read_products(
-        self, needed_cell_months: set[tuple[str, int, int]]
-    ) -> Generator[Sentinel2Item, None, None]:
+    def _read_products(self, needed_cell_months: set[tuple[str, int, int]]
+        ) ->Generator[Sentinel2Item, None, None]:
         """Read productInfo.json files and yield relevant Sentinel2Items.
 
         Args:
             needed_cell_months: set of (mgrs grid cell, year, month) where we need
                 to search for images.
         """
-        for cell_id, year, month in tqdm.tqdm(
-            needed_cell_months, desc="Reading product infos"
-        ):
-            assert len(cell_id) == 5
-            cache_fname = self.metadata_cache_dir / f"{cell_id}_{year}_{month}.json"
-
-            if not cache_fname.exists():
-                cell_part1 = cell_id[0:2]
-                cell_part2 = cell_id[2:3]
-                cell_part3 = cell_id[3:5]
-                prefix = (
-                    f"tiles/{cell_part1}/{cell_part2}/{cell_part3}/"
-                    + f"{year}/{month}/"
+        for cell, year, month in needed_cell_months:
+            prefix = f"tiles/{cell[:3]}/{cell[3]}/{cell[4:]}/{year}/{month}/"
+            for obj in self.bucket.objects.filter(Prefix=prefix):
+                if not obj.key.endswith("productInfo.json"):
+                    continue
+                
+                cache_path = self.metadata_cache_dir / obj.key
+                if not cache_path.exists():
+                    cache_path.parent.mkdir(parents=True, exist_ok=True)
+                    with open_atomic(cache_path, "wb") as dst:
+                        self.bucket.download_fileobj(obj.key, dst)
+                
+                with cache_path.open() as f:
+                    product_info = json.load(f)
+                
+                time = dateutil.parser.parse(product_info["timestamp"])
+                cloud_cover = product_info["cloudCover"]
+                
+                # Parse geometry from tileInfo.json
+                tile_info_key = obj.key.replace("productInfo.json", "tileInfo.json")
+                tile_info_path = self.metadata_cache_dir / tile_info_key
+                if not tile_info_path.exists():
+                    with open_atomic(tile_info_path, "wb") as dst:
+                        self.bucket.download_fileobj(tile_info_key, dst)
+                
+                with tile_info_path.open() as f:
+                    tile_info = json.load(f)
+                
+                geometry = STGeometry.from_geojson(
+                    WGS84_PROJECTION,
+                    tile_info["tileGeometry"],
+                    (time, time)
                 )
-
-                products = []
-                for obj in self.bucket.objects.filter(
-                    Prefix=prefix, RequestPayer="requester"
-                ):
-                    if not obj.key.endswith("tileInfo.json"):
-                        continue
-                    buf = io.BytesIO()
-                    self.bucket.download_fileobj(
-                        obj.key, buf, ExtraArgs={"RequestPayer": "requester"}
-                    )
-                    buf.seek(0)
-                    product = json.load(buf)
-                    if "tileDataGeometry" not in product:
-                        print(
-                            "warning: skipping product missing tileDataGeometry",
-                            product,
-                        )
-                        continue
-                    if product["tileDataGeometry"]["type"] != "Polygon":
-                        print(
-                            "warning: skipping product with non-polygon geometry",
-                            product,
-                        )
-                        continue
-                    products.append(product)
-
-                with open_atomic(cache_fname, "w") as f:
-                    json.dump(products, f)
-
-            else:
-                with cache_fname.open() as f:
-                    products = json.load(f)
-
-            for product in products:
-                tile_geometry_dict = product["tileDataGeometry"]
-                assert tile_geometry_dict["crs"]["type"] == "name"
-                crs = CRS.from_string(tile_geometry_dict["crs"]["properties"]["name"])
-                ts = dateutil.parser.isoparse(product["timestamp"])
-                geometry = STGeometry(
-                    Projection(crs, 1, 1),
-                    shapely.geometry.shape(tile_geometry_dict),
-                    (ts, ts),
-                )
+                
                 yield Sentinel2Item(
-                    name=product["productName"],
+                    name=product_info["name"],
                     geometry=geometry,
-                    blob_path=product["path"] + "/",
-                    cloud_cover=product["cloudyPixelPercentage"],
+                    blob_path=obj.key.replace("/productInfo.json", ""),
+                    cloud_cover=cloud_cover
                 )
 
-    def get_items(
-        self, geometries: list[STGeometry], query_config: QueryConfig
-    ) -> list[list[list[Sentinel2Item]]]:
+    def get_items(self, geometries: list[STGeometry], query_config: QueryConfig
+        ) ->list[list[list[Sentinel2Item]]]:
         """Get a list of items in the data source intersecting the given geometries.
 
         Args:
@@ -589,98 +529,99 @@ class Sentinel2(
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
-        # Identify all (mgrs grid cell, year, month, day) where we need to search for
-        # images.
-        # To do so, we iterate over the geometries and figure out all the MGRS cells
-        # that they intersect.
-        needed_cell_months = set()
         wgs84_geometries = [
             geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
         ]
-        for wgs84_geometry in wgs84_geometries:
-            if wgs84_geometry.time_range is None:
-                raise ValueError(
-                    "Sentinel2 on AWS requires geometry time ranges to be set"
-                )
-            for cell_id in get_sentinel2_tiles(wgs84_geometry, self.metadata_cache_dir):
-                for ts in daterange(
-                    wgs84_geometry.time_range[0],
-                    wgs84_geometry.time_range[1],
+        
+        # Determine which MGRS cells and months we need to search
+        needed_cell_months = set()
+        for geometry in wgs84_geometries:
+            for cell in get_sentinel2_tiles(geometry.shp):
+                for date in daterange(
+                    geometry.time[0], geometry.time[1], include_end=True
                 ):
-                    needed_cell_months.add((cell_id, ts.year, ts.month))
-
-        items_by_cell: dict[str, list[Sentinel2Item]] = {}
-        for item in self._read_products(needed_cell_months):
-            cell_id = "".join(item.blob_path.split("/")[1:4])
-            if cell_id not in items_by_cell:
-                items_by_cell[cell_id] = []
-            items_by_cell[cell_id].append(item)
-
+                    needed_cell_months.add((cell, date.year, date.month))
+        
+        # Read all relevant products
+        items = list(self._read_products(needed_cell_months))
+        
+        # Group items by geometry
         groups = []
-        for geometry, wgs84_geometry in zip(geometries, wgs84_geometries):
-            items = []
-            for cell_id in get_sentinel2_tiles(wgs84_geometry, self.metadata_cache_dir):
-                for item in items_by_cell.get(cell_id, []):
-                    try:
-                        item_geom = item.geometry.to_projection(geometry.projection)
-                    except ValueError as e:
-                        print(f"error re-projecting item {item.name}: {e}")
-                        continue
-                    if not geometry.shp.intersects(item_geom.shp):
-                        continue
-                    items.append(item)
-
+        for geometry in wgs84_geometries:
+            matching_items = [
+                item for item in items 
+                if item.geometry.intersects(geometry)
+            ]
+            
             if self.sort_by == "cloud_cover":
-                items.sort(key=lambda item: item.cloud_cover)
-            elif self.sort_by is not None:
-                raise ValueError(f"invalid sort_by setting ({self.sort_by})")
-
+                matching_items.sort(key=lambda x: x.cloud_cover)
+            
             cur_groups = rslearn.data_sources.utils.match_candidate_items_to_window(
-                geometry, items, query_config
+                geometry, matching_items, query_config
             )
             groups.append(cur_groups)
-
+        
         return groups
 
-    def get_item_by_name(self, name: str) -> Sentinel2Item:
+    def get_item_by_name(self, name: str) ->Sentinel2Item:
         """Gets an item by name."""
-        # Product name is like:
-        #   S2B_MSIL1C_20240201T230819_N0510_R015_T51CWM_20240202T012755.
-        # We want to use _read_products so we need to extract:
-        # - cell_id: 51CWM
-        # - year: 2024
-        # - month: 2
-        parts = name.split("_")
-        assert parts[5][0] == "T"
-        cell_id = parts[5][1:]
-        assert len(parts[2]) == 15
-        year = int(parts[2][0:4])
-        month = int(parts[2][4:6])
-        for item in self._read_products({(cell_id, year, month)}):
-            if item.name == name:
-                return item
-        raise ValueError(f"item {name} not found")
+        # Name format: S2A_MSIL1C_20220101T000000_N0301_R000_T00XXX_20220101T000000
+        parts = name.split('_')
+        tile = parts[5][1:]
+        year = parts[2][:4]
+        month = parts[2][4:6]
+        
+        product_info_key = f"tiles/{tile[:3]}/{tile[3]}/{tile[4:]}/{year}/{month}/{name}/productInfo.json"
+        product_info_path = self.metadata_cache_dir / product_info_key
+        
+        if not product_info_path.exists():
+            product_info_path.parent.mkdir(parents=True, exist_ok=True)
+            with open_atomic(product_info_path, "wb") as dst:
+                self.bucket.download_fileobj(product_info_key, dst)
+        
+        with product_info_path.open() as f:
+            product_info = json.load(f)
+        
+        time = dateutil.parser.parse(product_info["timestamp"])
+        
+        tile_info_key = product_info_key.replace("productInfo.json", "tileInfo.json")
+        tile_info_path = self.metadata_cache_dir / tile_info_key
+        
+        if not tile_info_path.exists():
+            with open_atomic(tile_info_path, "wb") as dst:
+                self.bucket.download_fileobj(tile_info_key, dst)
+        
+        with tile_info_path.open() as f:
+            tile_info = json.load(f)
+        
+        geometry = STGeometry.from_geojson(
+            WGS84_PROJECTION,
+            tile_info["tileGeometry"],
+            (time, time)
+        )
+        
+        return Sentinel2Item(
+            name=name,
+            geometry=geometry,
+            blob_path=product_info_key.replace("/productInfo.json", ""),
+            cloud_cover=product_info["cloudCover"]
+        )
 
-    def deserialize_item(self, serialized_item: Any) -> Sentinel2Item:
+    def deserialize_item(self, serialized_item: Any) ->Sentinel2Item:
         """Deserializes an item from JSON-decoded data."""
-        assert isinstance(serialized_item, dict)
         return Sentinel2Item.deserialize(serialized_item)
 
-    def retrieve_item(
-        self, item: Sentinel2Item
-    ) -> Generator[tuple[str, BinaryIO], None, None]:
+    def retrieve_item(self, item: Sentinel2Item) ->Generator[tuple[str,
+        BinaryIO], None, None]:
         """Retrieves the rasters corresponding to an item as file streams."""
-        for fname, _ in self.band_fnames[self.modality]:
-            buf = io.BytesIO()
-            self.bucket.download_fileobj(
-                item.blob_path + fname, buf, ExtraArgs={"RequestPayer": "requester"}
-            )
-            buf.seek(0)
-            yield (fname, buf)
+        for band_fname, band_names in self.band_fnames[self.modality]:
+            key = f"{item.blob_path}/{band_fname}"
+            obj = self.bucket.Object(key)
+            response = obj.get()
+            yield (','.join(band_names), response['Body'])
 
-    def _get_harmonize_callback(
-        self, item: Sentinel2Item
-    ) -> Callable[[npt.NDArray], npt.NDArray] | None:
+    def _get_harmonize_callback(self, item: Sentinel2Item) ->(Callable[[npt
+        .NDArray], npt.NDArray] | None):
         """Gets the harmonization callback for the given item.
 
         Args:
@@ -689,30 +630,24 @@ class Sentinel2(
         Returns:
             None if no callback is needed, or the callback to subtract the new offset
         """
-        if not self.harmonize:
+        if not self.harmonize or self.modality != Sentinel2Modality.L2A:
             return None
-        # Search metadata XML for the RADIO_ADD_OFFSET tag.
-        # This contains the per-band offset, but we assume all bands have the same offset.
-        if item.geometry.time_range is None:
-            raise ValueError("Sentinel2 on AWS requires geometry time ranges to be set")
-        ts = item.geometry.time_range[0]
-        metadata_fname = (
-            f"products/{ts.year}/{ts.month}/{ts.day}/{item.name}/metadata.xml"
-        )
-        buf = io.BytesIO()
-        self.bucket.download_fileobj(
-            metadata_fname, buf, ExtraArgs={"RequestPayer": "requester"}
-        )
-        buf.seek(0)
-        tree = ET.ElementTree(ET.fromstring(buf.getvalue()))
-        return get_harmonize_callback(tree)
+        
+        product_info_key = f"{item.blob_path}/productInfo.json"
+        product_info_path = self.metadata_cache_dir / product_info_key
+        
+        if not product_info_path.exists():
+            product_info_path.parent.mkdir(parents=True, exist_ok=True)
+            with open_atomic(product_info_path, "wb") as dst:
+                self.bucket.download_fileobj(product_info_key, dst)
+        
+        with product_info_path.open() as f:
+            product_info = json.load(f)
+        
+        return get_harmonize_callback(product_info)
 
-    def ingest(
-        self,
-        tile_store: TileStoreWithLayer,
-        items: list[Sentinel2Item],
-        geometries: list[list[STGeometry]],
-    ) -> None:
+    def ingest(self, tile_store: TileStoreWithLayer, items: list[
+        Sentinel2Item], geometries: list[list[STGeometry]]) ->None:
         """Ingest items into the given tile store.
 
         Args:
@@ -721,42 +656,19 @@ class Sentinel2(
             geometries: a list of geometries needed for each item
         """
         for item in items:
-            for fname, band_names in self.band_fnames[self.modality]:
+            for band_fname, band_names in self.band_fnames[self.modality]:
                 if tile_store.is_raster_ready(item.name, band_names):
                     continue
-
-                with tempfile.TemporaryDirectory() as tmp_dir:
-                    local_fname = os.path.join(tmp_dir, fname.split("/")[-1])
-
-                    try:
-                        self.bucket.download_file(
-                            item.blob_path + fname,
-                            local_fname,
-                            ExtraArgs={"RequestPayer": "requester"},
-                        )
-                    except Exception as e:
-                        # TODO: sometimes for some reason object doesn't exist
-                        # we should probably investigate further why it happens
-                        # and then should create the layer here and mark it completed
-                        print(
-                            f"warning: got error {e} downloading {item.blob_path + fname}"
-                        )
-                        continue
-
-                    harmonize_callback = self._get_harmonize_callback(item)
-
-                    if harmonize_callback is not None:
-                        # In this case we need to read the array, convert the pixel
-                        # values, and pass modified array directly to the TileStore.
-                        with rasterio.open(local_fname) as src:
-                            array = src.read()
-                            projection, bounds = get_raster_projection_and_bounds(src)
-                        array = harmonize_callback(array)
-                        tile_store.write_raster(
-                            item.name, band_names, projection, bounds, array
-                        )
-
-                    else:
-                        tile_store.write_raster_file(
-                            item.name, band_names, UPath(local_fname)
-                        )
+                
+                key = f"{item.blob_path}/{band_fname}"
+                with tempfile.NamedTemporaryFile(suffix='.jp2') as tmp:
+                    self.bucket.download_fileobj(key, tmp)
+                    tmp.flush()
+                    
+                    harmonize_cb = self._get_harmonize_callback(item)
+                    tile_store.write_raster_file(
+                        item.name,
+                        band_names,
+                        UPath(tmp.name),
+                        transform_callback=harmonize_cb
+                    )
