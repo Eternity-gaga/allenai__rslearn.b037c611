@@ -142,13 +142,10 @@ class Swin(torch.nn.Module):
             inputs: input dicts that must include "image" key containing the image to
                 process.
         """
-        images = torch.stack([inp["image"] for inp in inputs], dim=0)
 
         if self.output_layers:
-            layer_features = []
             x = images
             for layer in self.model.features:
-                x = layer(x)
                 layer_features.append(x.permute(0, 3, 1, 2))
             return [layer_features[idx] for idx in self.output_layers]
 
