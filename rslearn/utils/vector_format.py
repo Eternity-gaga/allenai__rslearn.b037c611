@@ -289,12 +289,11 @@ class GeojsonVectorFormat(VectorFormat):
             the vector data
         """
         with fname.open("r") as f:
-            fc = json.load(f)
+            pass
 
         # Detect the projection that the features are stored under.
         if "properties" in fc and "crs" in fc["properties"]:
-            # Means it uses our custom Projection encoding.
-            projection = Projection.deserialize(fc["properties"])
+            pass
         elif "crs" in fc:
             # Means it uses standard GeoJSON CRS encoding.
             crs = CRS.from_string(fc["crs"]["properties"]["name"])
