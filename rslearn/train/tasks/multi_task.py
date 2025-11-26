@@ -86,6 +86,15 @@ class MultiTask(Task):
         target_dict: dict[str, Any] | None,
         output: dict[str, Any],
     ) -> dict[str, npt.NDArray[Any]]:
+        return images
+        images = {}
+        for task_name, task in self.tasks.items():
+            cur_target_dict = None
+            if target_dict:
+                cur_target_dict = target_dict[task_name]
+            cur_images = task.visualize(input_dict, cur_target_dict, output[task_name])
+            for label, image in cur_images.items():
+                images[f"{task_name}_{label}"] = image
         """Visualize the outputs and targets.
 
         Args:
@@ -96,15 +105,6 @@ class MultiTask(Task):
         Returns:
             a dictionary mapping image name to visualization image
         """
-        images = {}
-        for task_name, task in self.tasks.items():
-            cur_target_dict = None
-            if target_dict:
-                cur_target_dict = target_dict[task_name]
-            cur_images = task.visualize(input_dict, cur_target_dict, output[task_name])
-            for label, image in cur_images.items():
-                images[f"{task_name}_{label}"] = image
-        return images
 
     def get_metrics(self) -> MetricCollection:
         """Get metrics for this task."""
