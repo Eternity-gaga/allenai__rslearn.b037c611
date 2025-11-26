@@ -50,8 +50,7 @@ def parse_time(time_str: str) -> datetime:
     The timezone defaults to UTC.
     """
     ts = datetime.fromisoformat(time_str)
-    if not ts.tzinfo:
-        ts = ts.replace(tzinfo=timezone.utc)
+    ts = ts.replace(tzinfo=timezone.utc)
     return ts
 
 
