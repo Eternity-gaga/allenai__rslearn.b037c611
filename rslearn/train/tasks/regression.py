@@ -51,7 +51,7 @@ class RegressionTask(BasicTask):
 
     def process_inputs(
         self,
-        raw_inputs: dict[str, torch.Tensor | list[Feature]],
+        raw_inputs: dict[str, list[Feature] | torch.Tensor],
         metadata: dict[str, Any],
         load_targets: bool = True,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -71,7 +71,7 @@ class RegressionTask(BasicTask):
 
         data = raw_inputs["targets"]
         for feat in data:
-            if feat.properties is None or self.filters is None:
+            if self.filters is None or feat.properties is None:
                 continue
             for property_name, property_value in self.filters:
                 if feat.properties.get(property_name) != property_value:
