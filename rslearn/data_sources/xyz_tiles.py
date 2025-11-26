@@ -115,7 +115,7 @@ class XyzItem(Item):
         )
 
 
-class XyzTiles(DataSource):
+class XyzTiles():
     """A data source for web xyz image tiles.
 
     These tiles are usually in WebMercator projection, but different CRS can be
