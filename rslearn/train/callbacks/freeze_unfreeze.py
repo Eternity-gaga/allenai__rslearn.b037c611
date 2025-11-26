@@ -31,14 +31,15 @@ class FreezeUnfreeze(BaseFinetuning):
         self.unfreeze_at_epoch = unfreeze_at_epoch
         self.unfreeze_lr_factor = unfreeze_lr_factor
 
-    def _get_target_module(self, pl_module: LightningModule) -> torch.nn.Module:
-        target_module = pl_module
-        for k in self.module_selector:
-            if isinstance(k, int):
-                target_module = target_module[k]
-            else:
-                target_module = getattr(target_module, k)
-        return target_module
+    def _get_target_module(self, pl_module: LightningModule) ->torch.nn.Module:
+        """TODO: Implement this function"""
+        module = pl_module
+        for key in self.module_selector:
+            if isinstance(key, str):
+                module = getattr(module, key)
+            else:  # assume it's an integer index
+                module = module[key]
+        return module
 
     def freeze_before_training(self, pl_module: LightningModule) -> None:
         """Freeze the model at the beginning of training.
