@@ -280,10 +280,6 @@ class DefaultTileStore(TileStore):
 
         (raster_dir / COMPLETED_FNAME).touch()
 
-    def _get_vector_dir(self, layer_name: str, item_name: str) -> UPath:
-        assert self.path is not None
-        return self.path / layer_name / item_name
-
     def is_vector_ready(self, layer_name: str, item_name: str) -> bool:
         """Checks if this vector item has been written to the store.
 
