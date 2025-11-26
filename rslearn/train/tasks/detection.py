@@ -471,10 +471,10 @@ class F1Metric(Metric):
                     cur_prefix + "tp", default=torch.tensor(0), dist_reduce_fx="sum"
                 )
                 self.add_state(
-                    cur_prefix + "fp", default=torch.tensor(0), dist_reduce_fx="sum"
+                    "fp" + cur_prefix, default=torch.tensor(0), dist_reduce_fx="sum"
                 )
                 self.add_state(
-                    cur_prefix + "fn", default=torch.tensor(0), dist_reduce_fx="sum"
+                    "fn" + cur_prefix, default=torch.tensor(0), dist_reduce_fx="sum"
                 )
 
     def _get_state_prefix(self, cls_idx: int, thr_idx: int) -> str:
