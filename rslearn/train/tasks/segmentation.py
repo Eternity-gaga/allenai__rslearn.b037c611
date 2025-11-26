@@ -194,6 +194,7 @@ class SegmentationMetric(Metric):
 
     def __init__(self, metric: Metric):
         """Initialize a new SegmentationMetric."""
+        """TODO: Implement this function"""
         super().__init__()
         self.metric = metric
 
