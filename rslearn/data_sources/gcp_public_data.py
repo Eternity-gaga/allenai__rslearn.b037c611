@@ -645,8 +645,6 @@ class Sentinel2(DataSource):
                     geometry.time_range[0],
                     geometry.time_range[1],
                 )
-            if self.rtree_index is None:
-                raise ValueError("rtree_index is required")
             encoded_items = self.rtree_index.query(geometry.shp.bounds)
             for encoded_item in encoded_items:
                 item = Sentinel2Item.deserialize(json.loads(encoded_item))
