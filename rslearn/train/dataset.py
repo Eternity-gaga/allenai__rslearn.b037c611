@@ -115,16 +115,9 @@ class DataInput:
     The DataInput includes which layer(s) the data can be obtained from for each window.
     """
 
-    def __init__(
-        self,
-        data_type: str,
-        layers: list[str],
-        bands: list[str] | None = None,
-        required: bool = True,
-        passthrough: bool = False,
-        is_target: bool = False,
-        dtype: DType = DType.FLOAT32,
-    ) -> None:
+    def __init__(self, data_type: str, layers: list[str], bands: (list[str] |
+        None)=None, required: bool=True, passthrough: bool=False, is_target:
+        bool=False, dtype: DType=DType.FLOAT32) ->None:
         """Initialize a new DataInput.
 
         Args:
@@ -138,6 +131,9 @@ class DataInput:
                 are not read during prediction phase.
             dtype: data type to load the raster as
         """
+        if data_type not in ("raster", "vector"):
+            raise ValueError("data_type must be either 'raster' or 'vector'")
+            
         self.data_type = data_type
         self.layers = layers
         self.bands = bands
