@@ -56,34 +56,6 @@ class UNetDecoder(torch.nn.Module):
             # Add upsampling layer.
             cur_layers.append(torch.nn.Upsample(scale_factor=2))
             cur_factor //= 2
-            # If we need to concatenate here, then stop the current layers and add them
-            # to the list.
-            # Also update the number of channels to match the feature map that we'll be
-            # concatenating with.
-            if cur_factor in channels_by_factor:
-                layers.append(torch.nn.Sequential(*cur_layers))
-                cur_layers = [
-                    torch.nn.Conv2d(
-                        in_channels=cur_channels + channels_by_factor[cur_factor],
-                        out_channels=channels_by_factor[cur_factor],
-                        kernel_size=kernel_size,
-                        padding="same",
-                    ),
-                    torch.nn.ReLU(inplace=True),
-                ]
-                cur_channels = channels_by_factor[cur_factor]
-            else:
-                cur_layers.extend(
-                    [
-                        torch.nn.Conv2d(
-                            in_channels=cur_channels,
-                            out_channels=cur_channels,
-                            kernel_size=kernel_size,
-                            padding="same",
-                        ),
-                        torch.nn.ReLU(inplace=True),
-                    ]
-                )
 
             # Add remaining conv layers.
             for _ in range(conv_layers_per_resolution - 1):
