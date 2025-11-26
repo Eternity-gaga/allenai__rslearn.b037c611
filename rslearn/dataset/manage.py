@@ -213,9 +213,6 @@ def materialize_window(
     item_groups = []
     for serialized_group in layer_data.serialized_item_groups:
         item_group = []
-        for serialized_item in serialized_group:
-            item = data_source.deserialize_item(serialized_item)
-            item_group.append(item)
         item_groups.append(item_group)
 
     if layer_cfg.data_source is None:
