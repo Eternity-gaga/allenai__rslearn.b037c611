@@ -399,7 +399,7 @@ class LayerConfig:
             "alias": self.alias,
         }
 
-    def __hash__(self) -> int:
+    def __hash__(self) ->int:
         """Return a hash of this LayerConfig."""
         return hash(json.dumps(self.serialize(), sort_keys=True))
 
