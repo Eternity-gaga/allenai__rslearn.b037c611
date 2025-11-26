@@ -37,7 +37,8 @@ MULTIPROCESSING_CONTEXT = "forkserver"
 def register_handler(category: Any, command: str) -> Callable:
     """Register a new handler for a command."""
 
-    def decorator(f: Callable) -> Callable:
+    def decorator(f: Callable) ->Callable:
+        """Register the function as a handler for the given category and command."""
         handler_registry[(category, command)] = f
         return f
 
