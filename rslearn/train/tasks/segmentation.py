@@ -133,10 +133,6 @@ class SegmentationTask(BasicTask):
         pred_vis = np.zeros(
             (pred_classes.shape[0], pred_classes.shape[1], 3), dtype=np.uint8
         )
-        for class_id in range(self.num_classes):
-            color = self.colors[class_id % len(self.colors)]
-            gt_vis[gt_classes == class_id] = color
-            pred_vis[pred_classes == class_id] = color
 
         return {
             "image": np.array(image),
