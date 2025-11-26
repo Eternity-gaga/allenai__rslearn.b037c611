@@ -178,8 +178,6 @@ class PlanetBasemap(DataSource):
         Raises:
             ApiError if the API returned an error response.
         """
-        next_url = self.api_url + path
-        items = []
         while True:
             json_data = self._api_get(url=next_url, query_args=query_args)
             if not isinstance(json_data, dict):
@@ -191,6 +189,8 @@ class PlanetBasemap(DataSource):
                 next_url = json_data["_links"]["_next"]
             else:
                 return items
+        next_url = self.api_url + path
+        items = []
 
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
