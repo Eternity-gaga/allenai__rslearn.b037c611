@@ -190,7 +190,7 @@ class TileStoreWithLayer:
         self.tile_store = tile_store
         self.layer_name = layer_name
 
-    def is_raster_ready(self, item_name: str, bands: list[str]) -> bool:
+    def is_raster_ready(self, item_name: str, bands: list[str]) ->bool:
         """Checks if this raster has been written to the store.
 
         Args:
