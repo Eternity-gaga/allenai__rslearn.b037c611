@@ -78,69 +78,6 @@ class RslearnLightningModule(L.LightningModule):
     task.
     """
 
-    def __init__(
-        self,
-        model: torch.nn.Module,
-        task: Task,
-        lr: float = 1e-3,
-        plateau: bool = False,
-        plateau_factor: float = 0.1,
-        plateau_patience: int = 10,
-        plateau_min_lr: float = 0,
-        plateau_cooldown: int = 0,
-        visualize_dir: str | None = None,
-        restore_config: RestoreConfig | None = None,
-        print_parameters: bool = False,
-        print_model: bool = False,
-    ):
-        """Initialize a new RslearnLightningModule.
-
-        Args:
-            model: the model
-            task: the task to train on
-            lr: the initial learning rate
-            plateau: whether to enable plateau scheduler (default false)
-            plateau_factor: on plateau, factor to multiply learning rate by
-            plateau_patience: number of iterations with no improvement in val loss
-                before reducing learning rate
-            plateau_min_lr: minimum learning rate to reduce to
-            plateau_cooldown: number of iterations after reducing learning rate before
-                resetting plateau scheduler
-            visualize_dir: during validation or testing, output visualizations to this
-                directory
-            restore_config: specification of configuration to restore parameters from
-                a non-Lightning checkpoint.
-            print_parameters: whether to print the list of model parameters after model
-                initialization
-            print_model: whether to print the model after model initialization
-        """
-        super().__init__()
-        self.model = model
-        self.task = task
-        self.lr = lr
-        self.plateau = plateau
-        self.plateau_factor = plateau_factor
-        self.plateau_patience = plateau_patience
-        self.plateau_min_lr = plateau_min_lr
-        self.plateau_cooldown = plateau_cooldown
-        self.visualize_dir = visualize_dir
-        self.restore_config = restore_config
-
-        if print_parameters:
-            for name, param in self.named_parameters():
-                print(name, param.shape)
-
-        if print_model:
-            print(self.model)
-
-        self.epochs = 0
-
-        metrics = self.task.get_metrics()
-        self.val_metrics = metrics.clone(prefix="val_")
-        self.test_metrics = metrics.clone(prefix="test_")
-
-        self.schedulers: dict = {}
-
     def on_fit_start(self) -> None:
         """Called when the fit begins."""
         # Only restore if doing a fresh fit.
@@ -180,39 +117,6 @@ class RslearnLightningModule(L.LightningModule):
             }
             self.schedulers["plateau"] = scheduler
         return d
-
-    def training_step(
-        self, batch: Any, batch_idx: int, dataloader_idx: int = 0
-    ) -> torch.Tensor:
-        """Compute the training loss.
-
-        Args:
-            batch: The output of your DataLoader.
-            batch_idx: Integer displaying index of this batch.
-            dataloader_idx: Index of the current dataloader.
-
-        Returns:
-            The loss tensor.
-        """
-        inputs, targets, _ = batch
-        batch_size = len(inputs)
-        _, loss_dict = self(inputs, targets)
-        train_loss = sum(loss_dict.values())
-        self.log_dict(
-            {"train_" + k: v for k, v in loss_dict.items()},
-            batch_size=batch_size,
-            prog_bar=True,
-            on_step=False,
-            on_epoch=True,
-        )
-        self.log(
-            "train_loss",
-            train_loss,
-            batch_size=batch_size,
-            on_step=False,
-            on_epoch=True,
-        )
-        return train_loss
 
     def validation_step(
         self, batch: Any, batch_idx: int, dataloader_idx: int = 0
@@ -297,15 +201,3 @@ class RslearnLightningModule(L.LightningModule):
         inputs, _, _ = batch
         outputs, _ = self(inputs)
         return outputs
-
-    def forward(self, *args: Any, **kwargs: Any) -> Any:
-        """Forward pass of the model.
-
-        Args:
-            args: Arguments to pass to model.
-            kwargs: Keyword arguments to pass to model.
-
-        Returns:
-            Output of the model.
-        """
-        return self.model(*args, **kwargs)
