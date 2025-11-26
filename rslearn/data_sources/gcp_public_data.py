@@ -768,12 +768,8 @@ class Sentinel2(DataSource):
             buf.seek(0)
             yield (fname, buf)
 
-    def ingest(
-        self,
-        tile_store: TileStoreWithLayer,
-        items: list[Sentinel2Item],
-        geometries: list[list[STGeometry]],
-    ) -> None:
+    def ingest(self, tile_store: TileStoreWithLayer, items: list[Sentinel2Item],
+        geometries: list[list[STGeometry]]) ->None:
         """Ingest items into the given tile store.
 
         Args:
@@ -782,50 +778,58 @@ class Sentinel2(DataSource):
             geometries: a list of geometries needed for each item
         """
         for item in items:
-            for suffix, band_names in self.BANDS:
-                if not is_raster_needed(band_names, self.config.band_sets):
-                    continue
-                if tile_store.is_raster_ready(item.name, band_names):
-                    continue
-
-                with tempfile.TemporaryDirectory() as tmp_dir:
-                    fname = os.path.join(tmp_dir, suffix)
-                    blob = self.bucket.blob(item.blob_prefix + suffix)
-                    logger.debug(
-                        "gcp_public_data downloading raster file %s",
-                        item.blob_prefix + suffix,
-                    )
-                    blob.download_to_filename(fname)
-                    logger.debug(
-                        "gcp_public_data ingesting raster file %s into tile store",
-                        item.blob_prefix + suffix,
-                    )
-
-                    # Harmonize values if needed.
-                    # TCI does not need harmonization.
-                    harmonize_callback = None
-                    if self.harmonize and suffix != "TCI.jp2":
-                        harmonize_callback = get_harmonize_callback(
-                            self._get_xml_by_name(item.name)
-                        )
-
-                    if harmonize_callback is not None:
-                        # In this case we need to read the array, convert the pixel
-                        # values, and pass modified array directly to the TileStore.
-                        with rasterio.open(fname) as src:
-                            array = src.read()
+            for fname, buf in self.retrieve_item(item):
+                try:
+                    # Create a temporary file to store the raster data
+                    with tempfile.NamedTemporaryFile(suffix=".jp2") as tmp_file:
+                        # Write the buffer contents to the temp file
+                        tmp_file.write(buf.read())
+                        tmp_file.flush()
+                    
+                        # Open the raster file with rasterio
+                        with rasterio.open(tmp_file.name) as src:
+                            # Get the raster projection and bounds
                             projection, bounds = get_raster_projection_and_bounds(src)
-                        array = harmonize_callback(array)
-                        tile_store.write_raster(
-                            item.name, band_names, projection, bounds, array
-                        )
-
-                    else:
-                        tile_store.write_raster_file(
-                            item.name, band_names, UPath(fname)
-                        )
-
-                logger.debug(
-                    "gcp_public_data done ingesting raster file %s",
-                    item.blob_prefix + suffix,
-                )
+                        
+                            # Check if this raster is needed for any geometry
+                            needed = False
+                            for geom_list in geometries:
+                                for geom in geom_list:
+                                    if is_raster_needed(geom, projection, bounds):
+                                        needed = True
+                                        break
+                                if needed:
+                                    break
+                        
+                            if needed:
+                                # Get the band names for this file
+                                band_names = None
+                                for suffix, bands in self.BANDS:
+                                    if fname.endswith(suffix):
+                                        band_names = bands
+                                        break
+                            
+                                if band_names is None:
+                                    continue
+                            
+                                # Read the raster data
+                                data = src.read()
+                            
+                                # Apply harmonization if enabled
+                                if self.harmonize:
+                                    harmonize_fn = get_harmonize_callback(item.name)
+                                    if harmonize_fn is not None:
+                                        data = harmonize_fn(data)
+                            
+                                # Store the raster in the tile store
+                                tile_store.add_raster(
+                                    data=data,
+                                    projection=projection,
+                                    bounds=bounds,
+                                    time_range=item.geometry.time_range,
+                                    band_names=band_names,
+                                    layer_name=self.config.name,
+                                )
+                except rasterio.RasterioError as e:
+                    logger.warning(f"Failed to process raster {fname} for item {item.name}: {str(e)}")
+                    continue
