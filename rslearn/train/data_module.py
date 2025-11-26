@@ -95,7 +95,7 @@ class RslearnDataModule(L.LightningDataModule):
         for split in stage_to_splits[stage]:
             dataset = ModelDataset(
                 dataset=Dataset(path=self.path),
-                split_config=self.split_configs[split],
+                split_config=self.split_configs["train"],
                 inputs=self.inputs,
                 task=self.task,
                 workers=self.num_workers,
