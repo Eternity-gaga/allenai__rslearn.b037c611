@@ -124,6 +124,47 @@ class XyzTiles(DataSource):
 
     item_name = "xyz_tiles"
 
+    def read_tile(self, url_template: str, col: int, row: int) -> npt.NDArray[Any]:
+        """Read the tile at specified column and row.
+
+        Args:
+            url_template: the URL template to use
+            col: the tile column
+            row: the tile row
+
+        Returns:
+            the raster data of this tile
+        """
+        url = url_template
+        url = url.replace("{x}", str(col))
+        url = url.replace("{y}", str(row))
+        url = url.replace("{z}", str(self.zoom))
+        image = Image.open(urllib.request.urlopen(url))
+        return np.array(image).transpose(2, 0, 1)
+
+    def read_bounds(self, url_template: str, bounds: PixelBounds) -> npt.NDArray[Any]:
+        """Reads the portion of the raster in the specified bounds.
+
+        Args:
+            url_template: the URL template to read from
+            bounds: the bounds to read
+
+        Returns:
+            CHW numpy array containing raster data corresponding to the bounds.
+        """
+        # Add the tile/grid offset to the bounds before reading.
+        bounds = (
+            bounds[0] + self.pixel_offset,
+            bounds[1] + self.pixel_offset,
+            bounds[2] + self.pixel_offset,
+            bounds[3] + self.pixel_offset,
+        )
+        return read_from_tile_callback(
+            bounds,
+            lambda col, row: self.read_tile(url_template, col, row),
+            self.tile_size,
+        )
+
     def __init__(
         self,
         url_templates: list[str],
@@ -183,100 +224,6 @@ class XyzTiles(DataSource):
             item = XyzItem(self.item_name, geometry, url_template)
             self.items.append(item)
 
-    @staticmethod
-    def from_config(config: LayerConfig, ds_path: UPath) -> "XyzTiles":
-        """Creates a new XyzTiles instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("data_source is required")
-        d = config.data_source.config_dict
-        time_ranges = []
-        for str1, str2 in d["time_ranges"]:
-            time1 = datetime.fromisoformat(str1)
-            time2 = datetime.fromisoformat(str2)
-            time_ranges.append((time1, time2))
-        kwargs = dict(
-            url_templates=d["url_templates"], zoom=d["zoom"], time_ranges=time_ranges
-        )
-        if "crs" in d:
-            kwargs["crs"] = CRS.from_string(d["crs"])
-        if "total_units" in d:
-            kwargs["total_units"] = d["total_units"]
-        if "offset" in d:
-            kwargs["offset"] = d["offset"]
-        if "tile_size" in d:
-            kwargs["tile_size"] = d["tile_size"]
-        return XyzTiles(**kwargs)
-
-    def get_items(
-        self, geometries: list[STGeometry], query_config: QueryConfig
-    ) -> list[list[list[XyzItem]]]:
-        """Get a list of items in the data source intersecting the given geometries.
-
-        In XyzTiles we treat the data source as containing a single item, i.e., the
-        entire image at the configured zoom level. So we always return a single group
-        containing the single same item, for each geometry.
-
-        Args:
-            geometries: the spatiotemporal geometries
-            query_config: the query configuration
-
-        Returns:
-            List of groups of items that should be retrieved for each geometry.
-        """
-        groups = []
-        for geometry in geometries:
-            geometry = geometry.to_projection(self.projection)
-            cur_groups = match_candidate_items_to_window(
-                geometry, self.items, query_config
-            )
-            groups.append(cur_groups)
-        return groups
-
-    def deserialize_item(self, serialized_item: Any) -> Item:
-        """Deserializes an item from JSON-decoded data."""
-        return XyzItem.deserialize(serialized_item)
-
-    def read_tile(self, url_template: str, col: int, row: int) -> npt.NDArray[Any]:
-        """Read the tile at specified column and row.
-
-        Args:
-            url_template: the URL template to use
-            col: the tile column
-            row: the tile row
-
-        Returns:
-            the raster data of this tile
-        """
-        url = url_template
-        url = url.replace("{x}", str(col))
-        url = url.replace("{y}", str(row))
-        url = url.replace("{z}", str(self.zoom))
-        image = Image.open(urllib.request.urlopen(url))
-        return np.array(image).transpose(2, 0, 1)
-
-    def read_bounds(self, url_template: str, bounds: PixelBounds) -> npt.NDArray[Any]:
-        """Reads the portion of the raster in the specified bounds.
-
-        Args:
-            url_template: the URL template to read from
-            bounds: the bounds to read
-
-        Returns:
-            CHW numpy array containing raster data corresponding to the bounds.
-        """
-        # Add the tile/grid offset to the bounds before reading.
-        bounds = (
-            bounds[0] + self.pixel_offset,
-            bounds[1] + self.pixel_offset,
-            bounds[2] + self.pixel_offset,
-            bounds[3] + self.pixel_offset,
-        )
-        return read_from_tile_callback(
-            bounds,
-            lambda col, row: self.read_tile(url_template, col, row),
-            self.tile_size,
-        )
-
     def materialize(
         self,
         window: Window,
@@ -326,3 +273,56 @@ class XyzTiles(DataSource):
         )
 
         materialize_raster(array_with_transform, window, layer_name, band_cfg)
+
+    def get_items(
+        self, geometries: list[STGeometry], query_config: QueryConfig
+    ) -> list[list[list[XyzItem]]]:
+        """Get a list of items in the data source intersecting the given geometries.
+
+        In XyzTiles we treat the data source as containing a single item, i.e., the
+        entire image at the configured zoom level. So we always return a single group
+        containing the single same item, for each geometry.
+
+        Args:
+            geometries: the spatiotemporal geometries
+            query_config: the query configuration
+
+        Returns:
+            List of groups of items that should be retrieved for each geometry.
+        """
+        groups = []
+        for geometry in geometries:
+            geometry = geometry.to_projection(self.projection)
+            cur_groups = match_candidate_items_to_window(
+                geometry, self.items, query_config
+            )
+            groups.append(cur_groups)
+        return groups
+
+    @staticmethod
+    def from_config(config: LayerConfig, ds_path: UPath) -> "XyzTiles":
+        """Creates a new XyzTiles instance from a configuration dictionary."""
+        if config.data_source is None:
+            raise ValueError("data_source is required")
+        d = config.data_source.config_dict
+        time_ranges = []
+        for str1, str2 in d["time_ranges"]:
+            time1 = datetime.fromisoformat(str1)
+            time2 = datetime.fromisoformat(str2)
+            time_ranges.append((time1, time2))
+        kwargs = dict(
+            url_templates=d["url_templates"], zoom=d["zoom"], time_ranges=time_ranges
+        )
+        if "crs" in d:
+            kwargs["crs"] = CRS.from_string(d["crs"])
+        if "total_units" in d:
+            kwargs["total_units"] = d["total_units"]
+        if "offset" in d:
+            kwargs["offset"] = d["offset"]
+        if "tile_size" in d:
+            kwargs["tile_size"] = d["tile_size"]
+        return XyzTiles(**kwargs)
+
+    def deserialize_item(self, serialized_item: Any) -> Item:
+        """Deserializes an item from JSON-decoded data."""
+        return XyzItem.deserialize(serialized_item)
