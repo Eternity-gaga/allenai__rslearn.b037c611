@@ -79,10 +79,6 @@ def read_raster_window_from_tiles(
         remapper: optional remapper to apply on the source pixel values
         resampling: how to resample the pixels in case re-projection is needed.
     """
-    # Only read the portion of the raster that overlaps with dst.
-    # This way we can avoid creating big arrays that are all empty which speeds things
-    # up for large windows.
-    src_bounds = tile_store.get_raster_bounds(item_name, bands, projection)
     intersection = (
         max(bounds[0], src_bounds[0]),
         max(bounds[1], src_bounds[1]),
@@ -93,7 +89,6 @@ def read_raster_window_from_tiles(
         return
 
     dst_col_offset = intersection[0] - bounds[0]
-    dst_row_offset = intersection[1] - bounds[1]
 
     src = tile_store.read_raster(
         item_name, bands, projection, intersection, resampling=resampling
