@@ -533,7 +533,6 @@ class Sentinel2(
                 ):
                     if not obj.key.endswith("tileInfo.json"):
                         continue
-                    buf = io.BytesIO()
                     self.bucket.download_fileobj(
                         obj.key, buf, ExtraArgs={"RequestPayer": "requester"}
                     )
@@ -561,7 +560,6 @@ class Sentinel2(
                     products = json.load(f)
 
             for product in products:
-                tile_geometry_dict = product["tileDataGeometry"]
                 assert tile_geometry_dict["crs"]["type"] == "name"
                 crs = CRS.from_string(tile_geometry_dict["crs"]["properties"]["name"])
                 ts = dateutil.parser.isoparse(product["timestamp"])
