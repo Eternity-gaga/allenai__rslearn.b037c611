@@ -49,7 +49,6 @@ def get_harmonize_callback(
         for el in tree.iter(potential_tag):
             if el.text is None:
                 raise ValueError(f"text is missing in {el}")
-            value = int(el.text)
             if offset is None:
                 offset = value
                 assert offset <= 0
