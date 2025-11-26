@@ -36,10 +36,6 @@ def shp_intersects(shp1: shapely.Geometry, shp2: shapely.Geometry) -> bool:
     Tries shp.intersects but falls back to shp.intersection which can be more
     reliable.
     """
-    try:
-        return shp1.intersects(shp2)
-    except shapely.GEOSException:
-        return shp1.intersection(shp2).area > 0
 
 
 class Projection:
