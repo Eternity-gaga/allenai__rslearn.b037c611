@@ -75,7 +75,7 @@ class ArrayWithTransform:
             max(self.top, self.bottom),
         ]
 
-    def read(self) -> npt.NDArray[Any]:
+    def read(self) ->npt.NDArray[Any]:
         """Reads the array.
 
         This is to mimic the rasterio.DatasetReader API.
