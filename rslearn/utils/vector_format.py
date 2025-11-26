@@ -154,8 +154,6 @@ class TileVectorFormat(VectorFormat):
                 cur_fname = path / f"{col}_{row}.geojson"
                 if not cur_fname.exists():
                     continue
-                with cur_fname.open("r") as f:
-                    fc = json.load(f)
                 if "properties" in fc and "crs" in fc["properties"]:
                     projection = Projection.deserialize(fc["properties"])
                 else:
