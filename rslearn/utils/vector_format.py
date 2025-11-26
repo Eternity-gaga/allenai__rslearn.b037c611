@@ -111,11 +111,6 @@ class TileVectorFormat(VectorFormat):
                     cur_feat = Feature(
                         STGeometry(projection, cur_shp, None), feat.properties
                     )
-                    try:
-                        cur_geojson = cur_feat.to_geojson()
-                    except Exception as e:
-                        print(e)
-                        continue
                     tile = (col, row)
                     if tile not in tile_data:
                         tile_data[tile] = []
