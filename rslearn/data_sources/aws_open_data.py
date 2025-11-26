@@ -456,34 +456,6 @@ class Sentinel2(
         ],
     }
 
-    def __init__(
-        self,
-        config: RasterLayerConfig,
-        modality: Sentinel2Modality,
-        metadata_cache_dir: UPath,
-        sort_by: str | None = None,
-        harmonize: bool = False,
-    ) -> None:
-        """Initialize a new Sentinel2 instance.
-
-        Args:
-            config: the LayerConfig of the layer containing this data source.
-            modality: L1C or L2A.
-            metadata_cache_dir: directory to cache product metadata files.
-            sort_by: can be "cloud_cover", default arbitrary order; only has effect for
-                SpaceMode.WITHIN.
-            harmonize: harmonize pixel values across different processing baselines,
-                see https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED
-        """  # noqa: E501
-        self.config = config
-        self.modality = modality
-        self.metadata_cache_dir = metadata_cache_dir
-        self.sort_by = sort_by
-        self.harmonize = harmonize
-
-        bucket_name = self.bucket_names[modality]
-        self.bucket = boto3.resource("s3").Bucket(bucket_name)
-
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
         """Creates a new Sentinel2 instance from a configuration dictionary."""
@@ -661,11 +633,6 @@ class Sentinel2(
                 return item
         raise ValueError(f"item {name} not found")
 
-    def deserialize_item(self, serialized_item: Any) -> Sentinel2Item:
-        """Deserializes an item from JSON-decoded data."""
-        assert isinstance(serialized_item, dict)
-        return Sentinel2Item.deserialize(serialized_item)
-
     def retrieve_item(
         self, item: Sentinel2Item
     ) -> Generator[tuple[str, BinaryIO], None, None]:
@@ -677,35 +644,6 @@ class Sentinel2(
             )
             buf.seek(0)
             yield (fname, buf)
-
-    def _get_harmonize_callback(
-        self, item: Sentinel2Item
-    ) -> Callable[[npt.NDArray], npt.NDArray] | None:
-        """Gets the harmonization callback for the given item.
-
-        Args:
-            item: the item
-
-        Returns:
-            None if no callback is needed, or the callback to subtract the new offset
-        """
-        if not self.harmonize:
-            return None
-        # Search metadata XML for the RADIO_ADD_OFFSET tag.
-        # This contains the per-band offset, but we assume all bands have the same offset.
-        if item.geometry.time_range is None:
-            raise ValueError("Sentinel2 on AWS requires geometry time ranges to be set")
-        ts = item.geometry.time_range[0]
-        metadata_fname = (
-            f"products/{ts.year}/{ts.month}/{ts.day}/{item.name}/metadata.xml"
-        )
-        buf = io.BytesIO()
-        self.bucket.download_fileobj(
-            metadata_fname, buf, ExtraArgs={"RequestPayer": "requester"}
-        )
-        buf.seek(0)
-        tree = ET.ElementTree(ET.fromstring(buf.getvalue()))
-        return get_harmonize_callback(tree)
 
     def ingest(
         self,
