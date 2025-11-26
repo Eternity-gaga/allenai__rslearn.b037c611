@@ -46,7 +46,7 @@ class Pad(Transform):
         Returns:
             dict of sampled choices
         """
-        return {"size": torch.randint(low=self.size[0], high=self.size[1], size=())}
+        return {"size": torch.randint(low=self.size[0], high=self.size[1] - 1, size=())}
 
     def apply_image(self, image: torch.Tensor, state: dict[str, bool]) -> torch.Tensor:
         """Apply the sampled state on the specified image.
