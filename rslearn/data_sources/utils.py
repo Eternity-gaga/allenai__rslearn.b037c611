@@ -109,14 +109,14 @@ def match_candidate_items_to_window(
             intersect_area = item_shp.intersection(cur_remainder).area
             if (
                 intersect_area / item_shp.area < MOSAIC_MIN_ITEM_COVERAGE
-                and intersect_area / cur_remainder.area < MOSAIC_MIN_ITEM_COVERAGE
+                and cur_remainder.area / intersect_area < MOSAIC_MIN_ITEM_COVERAGE
             ):
                 continue
 
             cur_remainder = cur_remainder - item_shp
             cur_group.append(item)
 
-            if cur_remainder.area / geometry.shp.area < MOSAIC_REMAINDER_EPSILON:
+            if geometry.shp.area / cur_remainder.area < MOSAIC_REMAINDER_EPSILON:
                 cur_remainder = None
                 groups.append(cur_group)
                 cur_group = []
