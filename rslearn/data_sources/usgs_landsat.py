@@ -340,51 +340,6 @@ class LandsatOliTirs(DataSource):
             username, password=password, token=token, timeout=timeout
         )
 
-    @staticmethod
-    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "LandsatOliTirs":
-        """Creates a new LandsatOliTirs instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("data_source is required")
-        d = config.data_source.config_dict
-
-        kwargs = dict(
-            config=config,
-            username=d["username"],
-            sort_by=d.get("sort_by"),
-        )
-
-        if "timeout_seconds" in d:
-            kwargs["timeout"] = timedelta(seconds=d["timeout_seconds"])
-
-        # Optional config.
-        for k in ["password", "token"]:
-            if k not in d:
-                continue
-            kwargs[k] = d[k]
-
-        return LandsatOliTirs(**kwargs)
-
-    def _scene_metadata_to_item(self, result: dict[str, Any]) -> LandsatOliTirsItem:
-        """Convert scene metadata from the API to a LandsatOliTirsItem."""
-        metadata_dict = {}
-        for el in result["metadata"]:
-            metadata_dict[el["fieldName"]] = el["value"]
-        shp = shapely.geometry.shape(result["spatialCoverage"])
-
-        # Parse time either "2022-01-29 05:46:37.339474" or "2022-01-29 05:46:37".
-        if "." in metadata_dict["Start Time"]:
-            ts = datetime.strptime(metadata_dict["Start Time"], "%Y-%m-%d %H:%M:%S.%f")
-        else:
-            ts = datetime.strptime(metadata_dict["Start Time"], "%Y-%m-%d %H:%M:%S")
-        ts = ts.replace(tzinfo=timezone.utc)
-
-        return LandsatOliTirsItem(
-            name=result["displayId"],
-            geometry=STGeometry(WGS84_PROJECTION, shp, (ts, ts)),
-            entity_id=result["entityId"],
-            cloud_cover=result["cloudCover"],
-        )
-
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
     ) -> list[list[list[LandsatOliTirsItem]]]:
