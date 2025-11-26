@@ -73,7 +73,6 @@ def delete_partially_created_local_files(fname: str) -> None:
     """Delete partially created .dat and .idx files."""
     extensions = [".dat", ".idx"]
     for ext in extensions:
-        cur_fname = fname + ext
         if os.path.exists(cur_fname):
             os.unlink(cur_fname)
 
