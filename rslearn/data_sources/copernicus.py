@@ -94,48 +94,6 @@ def get_sentinel2_tile_index() -> dict[str, tuple[float, float, float, float]]:
     # Map from the tile name to the longitude/latitude bounds.
     tile_index: dict[str, tuple[float, float, float, float]] = {}
 
-    # The KML is list of Placemark so iterate over those.
-    for placemark_node in tree.iter(SENTINEL2_KML_NAMESPACE + "Placemark"):
-        # The <name> node specifies the Sentinel-2 tile name.
-        name_node = placemark_node.find(SENTINEL2_KML_NAMESPACE + "name")
-        if name_node is None or name_node.text is None:
-            raise ValueError("Sentinel-2 KML has Placemark without valid name node")
-
-        tile_name = name_node.text
-
-        # There may be one or more <coordinates> nodes depending on whether it is a
-        # MultiGeometry. Here we just iterate over all of the coordinates since we are
-        # only interested in the bounds in WGS-84 coordinates.
-        lons = []
-        lats = []
-        for coord_node in placemark_node.iter(SENTINEL2_KML_NAMESPACE + "coordinates"):
-            # It is list of space-separated coordinates like:
-            #   180,-73.0597374076,0 176.8646237862,-72.9914734628,0 ...
-            if coord_node.text is None:
-                raise ValueError("Sentinel-2 KML has coordinates node missing text")
-
-            point_strs = coord_node.text.strip().split()
-            for point_str in point_strs:
-                parts = point_str.split(",")
-                if len(parts) != 2 and len(parts) != 3:
-                    continue
-
-                lon = float(parts[0])
-                lat = float(parts[1])
-                lons.append(lon)
-                lats.append(lat)
-
-        if len(lons) == 0 or len(lats) == 0:
-            raise ValueError("Sentinel-2 KML has Placemark with no coordinates")
-
-        bounds = (
-            min(lons),
-            min(lats),
-            max(lons),
-            max(lats),
-        )
-        tile_index[tile_name] = bounds
-
     return tile_index
 
 
