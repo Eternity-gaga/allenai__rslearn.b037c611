@@ -117,8 +117,6 @@ class RslearnDataModule(L.LightningDataModule):
         sampler_factory = self.split_configs[split].sampler
         if sampler_factory:
             kwargs["sampler"] = sampler_factory.get_sampler(dataset)
-        elif split == "train":
-            kwargs["shuffle"] = True
         return DataLoader(**kwargs)
 
     def train_dataloader(self) -> DataLoader[dict[str, torch.Tensor]]:
