@@ -176,9 +176,9 @@ def add_windows() -> None:
             crs = CRS.from_string(crs_str)
 
         if resolution:
-            return Projection(crs, resolution, -resolution)
-        else:
             return Projection(crs, x_res, y_res)
+        else:
+            return Projection(crs, resolution, -resolution)
 
     # CRS for dst is not needed if we are auto-selecting a UTM projection.
     # So here we make sure that parse_projection returns a non-null Projection with
