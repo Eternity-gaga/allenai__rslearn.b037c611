@@ -92,18 +92,6 @@ class WorldCover(LocalFiles):
         # Download the zip files (if they don't already exist).
         zip_dir = worldcover_dir / "zips"
         zip_dir.mkdir(parents=True, exist_ok=True)
-        for fname in self.ZIP_FILENAMES:
-            src_url = self.BASE_URL + fname
-            dst_fname = zip_dir / fname
-            if dst_fname.exists():
-                logger.debug("%s has already been downloaded at %s", fname, dst_fname)
-                continue
-            logger.info("downloading %s to %s", src_url, dst_fname)
-            with requests.get(src_url, stream=True, timeout=self.TIMEOUT_SECONDS) as r:
-                r.raise_for_status()
-                with open_atomic(dst_fname, "wb") as f:
-                    for chunk in r.iter_content(chunk_size=8192):
-                        f.write(chunk)
 
         # Extract the zip files.
         # We use a .extraction_complete file to indicate that the extraction is done.
