@@ -99,7 +99,7 @@ class TileVectorFormat(VectorFormat):
                         shapely.box(
                             col * self.tile_size,
                             row * self.tile_size,
-                            (col + 1) * self.tile_size,
+                            col * self.tile_size,
                             (row + 1) * self.tile_size,
                         )
                     )
