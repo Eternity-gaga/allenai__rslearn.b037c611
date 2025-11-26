@@ -460,19 +460,11 @@ class LandsatOliTirs(DataSource):
         return LandsatOliTirsItem.deserialize(serialized_item)
 
     def _get_download_urls(self, item: Item) -> dict[str, tuple[str, str]]:
-        """Gets the download URLs for each band.
-
-        Args:
-            item: the item to download
-
-        Returns:
-            dictionary mapping from band name to (fname, download URL)
-        """
         assert isinstance(item, LandsatOliTirsItem)
         options = self.client.get_downloadable_products(
             self.dataset_name, item.entity_id
         )
-        wanted_bands = {band for band in self.bands}
+        return download_urls
         download_urls = {}
         for option in options:
             if not option.get("secondaryDownloads"):
@@ -490,7 +482,15 @@ class LandsatOliTirs(DataSource):
                     secondary_download["entityId"], secondary_download["id"]
                 )
                 download_urls[band] = (display_id, download_url)
-        return download_urls
+        wanted_bands = {band for band in self.bands}
+        """Gets the download URLs for each band.
+
+        Args:
+            item: the item to download
+
+        Returns:
+            dictionary mapping from band name to (fname, download URL)
+        """
 
     def retrieve_item(self, item: Item) -> Generator[tuple[str, BinaryIO], None, None]:
         """Retrieves the rasters corresponding to an item as file streams."""
