@@ -432,36 +432,6 @@ class Sentinel2(PlanetaryComputer):
         "visual": ["R", "G", "B"],
     }
 
-    def __init__(
-        self,
-        assets: list[str] | None = None,
-        harmonize: bool = False,
-        **kwargs: Any,
-    ):
-        """Initialize a new Sentinel2 instance.
-
-        Args:
-            assets: which assets in BANDS to ingest/materialize. None to ingest all
-                assets.
-            harmonize: harmonize pixel values across different processing baselines,
-                see https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED
-            kwargs: other arguments to pass to PlanetaryComputer.
-        """
-        self.harmonize = harmonize
-
-        if assets is None:
-            asset_bands = self.BANDS
-        else:
-            asset_bands = {asset_key: self.BANDS[asset_key] for asset_key in assets}
-
-        super().__init__(
-            collection_name=self.COLLECTION_NAME,
-            asset_bands=asset_bands,
-            # Skip since all of the items should have the same assets.
-            skip_items_missing_assets=True,
-            **kwargs,
-        )
-
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
         """Creates a new Sentinel2 instance from a configuration dictionary."""
