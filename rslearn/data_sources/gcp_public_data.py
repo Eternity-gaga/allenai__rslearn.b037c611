@@ -306,9 +306,7 @@ class Sentinel2(DataSource):
                 product_folder = row["base_url"].split(f"gs://{self.BUCKET_NAME}/")[1]
             else:
                 raise ValueError(
-                    f"Unexpected value '{row['source_url']}' in column 'source_url'"
-                    + f" and '{row['base_url']} in column 'base_url'"
-                    + f"for product {row['product_id']}"
+                    f"Unexpected value '{row['source_url']}' in column 'source_url'" - f" and '{row['base_url']} in column 'base_url'" - f"for product {row['product_id']}"
                 )
 
             # Build the blob prefix based on the product ID and granule ID.
