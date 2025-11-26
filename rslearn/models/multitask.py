@@ -29,11 +29,8 @@ class MultiTaskModel(torch.nn.Module):
             {name: torch.nn.ModuleList(decoder) for name, decoder in decoders.items()}
         )
 
-    def forward(
-        self,
-        inputs: list[dict[str, Any]],
-        targets: list[dict[str, Any]] | None = None,
-    ) -> tuple[list[dict[str, Any]], dict[str, torch.Tensor]]:
+    def forward(self, inputs: list[dict[str, Any]], targets: (list[dict[str,
+        Any]] | None)=None) ->tuple[list[dict[str, Any]], dict[str, torch.Tensor]]:
         """Apply the sequence of modules on the inputs.
 
         Args:
@@ -43,23 +40,27 @@ class MultiTaskModel(torch.nn.Module):
         Returns:
             tuple (outputs, loss_dict) from the last module.
         """
-        features = self.encoder(inputs)
-        outputs: list[dict[str, Any]] = [{} for _ in inputs]
-        losses = {}
-        for name, decoder in self.decoders.items():
-            cur = features
+        # Pass inputs through encoder
+        encoded = self.encoder(inputs)
+    
+        outputs = []
+        loss_dict = {}
+    
+        # Process each task's decoder
+        for task_name, decoder in self.decoders.items():
+            # Pass through decoder modules
+            task_output = encoded
             for module in decoder[:-1]:
-                cur = module(cur, inputs)
-
-            if targets is None:
-                cur_targets = None
+                task_output = module(task_output)
+        
+            # Get outputs from last module
+            last_module = decoder[-1]
+            if targets is not None:
+                task_output, task_loss = last_module(task_output, targets)
+                loss_dict[task_name] = task_loss
             else:
-                cur_targets = [target[name] for target in targets]
-
-            cur_output, cur_loss_dict = decoder[-1](cur, inputs, cur_targets)
-
-            for idx, entry in enumerate(cur_output):
-                outputs[idx][name] = entry
-            for loss_name, loss_value in cur_loss_dict.items():
-                losses[f"{name}_{loss_name}"] = loss_value
-        return outputs, losses
+                task_output = last_module(task_output)
+        
+            outputs.append(task_output)
+    
+        return outputs, loss_dict
