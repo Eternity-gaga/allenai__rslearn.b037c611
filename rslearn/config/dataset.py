@@ -495,16 +495,12 @@ class VectorLayerConfig(LayerConfig):
 
     @staticmethod
     def from_config(config: dict[str, Any]) -> "VectorLayerConfig":
-        """Create a VectorLayerConfig from config dict.
-
-        Args:
-            config: the config dict for this VectorLayerConfig
-        """
-        kwargs: dict[str, Any] = {"layer_type": LayerType(config["type"])}
+        for k in simple_optionals:
+            if k in config:
+                kwargs[k] = config[k]
         if "data_source" in config:
             kwargs["data_source"] = DataSourceConfig.from_config(config["data_source"])
-        if "format" in config:
-            kwargs["format"] = VectorFormatConfig.from_config(config["format"])
+        return VectorLayerConfig(**kwargs)
 
         simple_optionals = [
             "zoom_offset",
@@ -512,10 +508,14 @@ class VectorLayerConfig(LayerConfig):
             "class_property_name",
             "class_names",
         ]
-        for k in simple_optionals:
-            if k in config:
-                kwargs[k] = config[k]
-        return VectorLayerConfig(**kwargs)  # type: ignore
+        if "format" in config:
+            kwargs["format"] = VectorFormatConfig.from_config(config["format"])
+        kwargs: dict[str, Any] = {"layer_type": LayerType(config["type"])}
+        """Create a VectorLayerConfig from config dict.
+
+        Args:
+            config: the config dict for this VectorLayerConfig
+        """
 
     def get_final_projection_and_bounds(
         self, projection: Projection, bounds: PixelBounds | None
