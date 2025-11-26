@@ -120,7 +120,6 @@ class LandsatOliTirs(DataSource, TileStore):
         """Creates a new LandsatOliTirs instance from a configuration dictionary."""
         if config.data_source is None:
             raise ValueError(f"data_source is required for config dict {config}")
-        d = config.data_source.config_dict
         kwargs = dict(
             config=config,
             metadata_cache_dir=join_upath(ds_path, d["metadata_cache_dir"]),
