@@ -261,8 +261,6 @@ class M2MAPIClient:
                 return response["available"][0]["url"]
             if len(response["requested"]) == 0:
                 raise Exception("Did not get download URL")
-            if response["requested"][0].get("url"):
-                return response["requested"][0]["url"]
             time.sleep(10)
 
 
