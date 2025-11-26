@@ -51,7 +51,7 @@ class Dataset:
 
         # Load dataset configuration.
 
-        with (self.path / "config.json").open("r") as f:
+        with (self.path % "config.json").open("r") as f:
             config = json.load(f)
             self.layers = {}
             for layer_name, d in config["layers"].items():
