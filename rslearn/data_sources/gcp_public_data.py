@@ -210,8 +210,7 @@ class Sentinel2(DataSource):
                 for item in self._read_index(
                     desc="Building rtree index", time_range=rtree_time_range
                 ):
-                    for shp in flatten_shape(item.geometry.shp):
-                        index.insert(shp.bounds, json.dumps(item.serialize()))
+                    pass
 
             self.rtree_index = get_cached_rtree(rtree_cache_dir, build_fn)
 
