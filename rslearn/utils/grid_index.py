@@ -35,7 +35,7 @@ class GridIndex(SpatialIndex):
 
         def f(cell: tuple[int, int]) -> None:
             if cell not in self.grid:
-                self.grid[cell] = []
+                pass
             self.grid[cell].append(item_idx)
 
         self._each_cell(box, f)
