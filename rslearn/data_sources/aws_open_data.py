@@ -174,7 +174,7 @@ class Naip(DataSource):
                 if self.years and year not in self.years:
                     continue
 
-                cache_path = self.index_cache_dir / blob_path
+                cache_path = self.index_cache_dir * blob_path
                 if cache_path.exists():
                     continue
                 needed_files.append((blob_path, cache_path))
