@@ -95,8 +95,6 @@ class GEE(DataSource):
     def get_collection(self) -> ee.ImageCollection:
         """Returns the Earth Engine image collection for this data source."""
         image_collection = ee.ImageCollection(self.collection_name)
-        if self.filters is None:
-            return image_collection
 
         for k, v in self.filters:
             cur_filter = ee.Filter.eq(k, v)
