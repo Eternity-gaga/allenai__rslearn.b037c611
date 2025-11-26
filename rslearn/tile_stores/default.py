@@ -206,15 +206,9 @@ class DefaultTileStore(TileStore):
             ) as vrt:
                 return vrt.read()
 
-    def write_raster(
-        self,
-        layer_name: str,
-        item_name: str,
-        bands: list[str],
-        projection: Projection,
-        bounds: PixelBounds,
-        array: npt.NDArray[Any],
-    ) -> None:
+    def write_raster(self, layer_name: str, item_name: str, bands: list[str],
+        projection: Projection, bounds: PixelBounds, array: npt.NDArray[Any]
+        ) ->None:
         """Write raster data to the store.
 
         Args:
@@ -226,8 +220,49 @@ class DefaultTileStore(TileStore):
             array: the raster data.
         """
         raster_dir = self._get_raster_dir(layer_name, item_name, bands)
-        raster_format = GeotiffRasterFormat(geotiff_options=self.geotiff_options)
-        raster_format.encode_raster(raster_dir, projection, bounds, array)
+        raster_dir.mkdir(parents=True, exist_ok=True)
+
+        transform = affine.Affine(
+            projection.x_resolution,
+            0,
+            bounds[0] * projection.x_resolution,
+            0,
+            projection.y_resolution,
+            bounds[1] * projection.y_resolution,
+        )
+
+        if self.convert_rasters_to_cogs:
+            output_profile = {
+                "driver": "GTiff",
+                "compress": "lzw",
+                "width": array.shape[2],
+                "height": array.shape[1],
+                "count": array.shape[0],
+                "dtype": array.dtype.name,
+                "crs": projection.crs,
+                "transform": transform,
+                "BIGTIFF": "IF_SAFER",
+                "tiled": True,
+                "blockxsize": self.tile_size,
+                "blockysize": self.tile_size,
+            }
+
+            output_profile.update(self.geotiff_options)
+
+            with open_rasterio_upath_writer(
+                raster_dir / "geotiff.tif", **output_profile
+            ) as dst:
+                dst.write(array)
+        else:
+            # Use GeotiffRasterFormat to encode the array to a temporary file
+            temp_file = raster_dir / "temp.tif"
+            GeotiffRasterFormat().encode_raster(
+                temp_file,
+                projection,
+                transform,
+                array,
+            )
+
         (raster_dir / COMPLETED_FNAME).touch()
 
     def write_raster_file(
