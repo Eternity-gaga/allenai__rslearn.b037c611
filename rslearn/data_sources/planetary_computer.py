@@ -261,9 +261,8 @@ class PlanetaryComputer(DataSource, TileStore):
                     asset_key,
                 )
 
-    def is_raster_ready(
-        self, layer_name: str, item_name: str, bands: list[str]
-    ) -> bool:
+    def is_raster_ready(self, layer_name: str, item_name: str, bands: list[str]
+        ) ->bool:
         """Checks if this raster has been written to the store.
 
         Args:
@@ -275,8 +274,8 @@ class PlanetaryComputer(DataSource, TileStore):
             whether there is a raster in the store matching the source, item, and
                 bands.
         """
-        # Always ready since we wrap accesses to Planetary Computer.
-        return True
+        stored_band_sets = self.get_raster_bands(layer_name, item_name)
+        return bands in stored_band_sets
 
     def get_raster_bands(self, layer_name: str, item_name: str) -> list[list[str]]:
         """Get the sets of bands that have been stored for the specified item.
