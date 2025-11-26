@@ -179,12 +179,7 @@ class DefaultTileStore(TileStore):
         Returns:
             the raster data
         """
-        raster_dir = self._get_raster_dir(layer_name, item_name, bands)
-        fnames = [
-            fname for fname in raster_dir.iterdir() if fname.name != COMPLETED_FNAME
-        ]
         assert len(fnames) == 1
-        raster_fname = fnames[0]
 
         # Construct the transform to use for the warped dataset.
         wanted_transform = affine.Affine(
