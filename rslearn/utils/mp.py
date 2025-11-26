@@ -21,7 +21,7 @@ class StarImapUnorderedWrapper:
         """
         self.fn = fn
 
-    def __call__(self, kwargs: dict[str, Any]) -> Any:
+    def __call__(self, kwargs: dict[str, Any]) ->Any:
         """Wrapped call to the underlying function.
 
         Args:
