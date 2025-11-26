@@ -519,10 +519,8 @@ class LandsatOliTirs(DataSource):
             geometries: a list of geometries needed for each item
         """
         for item in items:
-            download_urls = self._get_download_urls(item)
 
             for band in self.bands:
-                band_names = [band]
                 if tile_store.is_raster_ready(item.name, band_names):
                     continue
 
