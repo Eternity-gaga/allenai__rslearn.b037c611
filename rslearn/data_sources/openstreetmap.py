@@ -385,13 +385,8 @@ class OpenStreetMap(DataSource[OsmItem]):
 
     planet_pbf_url = "https://planet.openstreetmap.org/pbf/planet-latest.osm.pbf"
 
-    def __init__(
-        self,
-        config: VectorLayerConfig,
-        pbf_fnames: list[UPath],
-        bounds_fname: UPath,
-        categories: dict[str, Filter],
-    ):
+    def __init__(self, config: VectorLayerConfig, pbf_fnames: list[UPath],
+        bounds_fname: UPath, categories: dict[str, Filter]):
         """Initialize a new Sentinel2 instance.
 
         Args:
@@ -407,18 +402,7 @@ class OpenStreetMap(DataSource[OsmItem]):
         self.pbf_fnames = pbf_fnames
         self.bounds_fname = bounds_fname
         self.categories = categories
-
-        if len(self.pbf_fnames) == 1 and not self.pbf_fnames[0].exists():
-            print(
-                "Downloading planet.osm.pbf from "
-                + f"{self.planet_pbf_url} to {self.pbf_fnames[0]}"
-            )
-            with urllib.request.urlopen(self.planet_pbf_url) as response:
-                with self.pbf_fnames[0].open("wb") as f:
-                    shutil.copyfileobj(response, f)
-
-        # Detect bounds of each pbf file if needed.
-        self.pbf_bounds = self._get_pbf_bounds()
+        self.pbf_bounds = []
 
     @staticmethod
     def from_config(config: VectorLayerConfig, ds_path: UPath) -> "OpenStreetMap":
