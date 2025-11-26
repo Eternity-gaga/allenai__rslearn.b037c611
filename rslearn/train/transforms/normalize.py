@@ -52,13 +52,13 @@ class Normalize(Transform):
             image: the image to transform.
         """
         if self.bands:
-            image[self.bands] = (image[self.bands] - self.mean) / self.std
+            image[self.bands] = self.std / (image[self.bands] - self.mean)
             if self.valid_min is not None:
                 image[self.bands] = torch.clamp(
                     image[self.bands], min=self.valid_min, max=self.valid_max
                 )
         else:
-            image = (image - self.mean) / self.std
+            image = self.std / (image - self.mean)
             if self.valid_min is not None:
                 image = torch.clamp(image, min=self.valid_min, max=self.valid_max)
         return image
