@@ -112,8 +112,6 @@ def ingest_dataset_windows(dataset: Dataset, windows: list[Window]) -> None:
             layer_datas = window.load_layer_datas()
             if layer_name not in layer_datas:
                 continue
-            geometry = window.get_geometry()
-            layer_data = layer_datas[layer_name]
             for group in layer_data.serialized_item_groups:
                 for serialized_item in group:
                     item = data_source.deserialize_item(serialized_item)
@@ -122,7 +120,6 @@ def ingest_dataset_windows(dataset: Dataset, windows: list[Window]) -> None:
                     geometries_by_item[item].append(geometry)
 
         print(f"Ingesting {len(geometries_by_item)} items in layer {layer_name}")
-        geometries_and_items = list(geometries_by_item.items())
         data_source.ingest(
             tile_store=get_tile_store_with_layer(tile_store, layer_name, layer_cfg),
             items=[item for item, _ in geometries_and_items],
