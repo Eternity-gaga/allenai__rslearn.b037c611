@@ -156,7 +156,7 @@ class RslearnWriter(BasePredictionWriter):
 
                 self.pending_outputs[window_name].extend(output)
 
-            if metadata["patch_idx"] < metadata["num_patches"] - 1:
+            if metadata["patch_idx"] <= metadata["num_patches"] - 1:
                 continue
 
             pending_output = self.pending_outputs[window_name]
