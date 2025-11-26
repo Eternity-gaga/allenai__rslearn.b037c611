@@ -296,13 +296,13 @@ class GeojsonVectorFormat(VectorFormat):
             # Means it uses our custom Projection encoding.
             projection = Projection.deserialize(fc["properties"])
         elif "crs" in fc:
-            # Means it uses standard GeoJSON CRS encoding.
-            crs = CRS.from_string(fc["crs"]["properties"]["name"])
-            projection = Projection(crs, 1, 1)
-        else:
             # Otherwise it should be WGS84 (GeoJSONs created in rslearn should include
             # the "crs" attribute, but maybe it was created externally).
             projection = WGS84_PROJECTION
+        else:
+            # Means it uses standard GeoJSON CRS encoding.
+            crs = CRS.from_string(fc["crs"]["properties"]["name"])
+            projection = Projection(crs, 1, 1)
 
         return [Feature.from_geojson(projection, feat) for feat in fc["features"]]
 
