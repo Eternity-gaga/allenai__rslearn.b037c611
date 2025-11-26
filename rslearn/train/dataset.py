@@ -451,36 +451,6 @@ class ModelDataset(torch.utils.data.Dataset):
         # Select bounds to read.
         if self.split_config.get_load_all_patches():
             window, bounds, (patch_idx, num_patches) = window
-        elif self.patch_size:
-
-            def get_patch_range(n_patch: int, n_window: int) -> list[int]:
-                if n_patch > n_window:
-                    # Select arbitrary range containing the entire window.
-                    # Basically arbitrarily padding the window to get to patch size.
-                    start = random.randint(n_window - n_patch, 0)
-                    return [start, start + n_patch]
-
-                else:
-                    # Select arbitrary patch within the window.
-                    start = random.randint(0, n_window - n_patch)
-                    return [start, start + n_patch]
-
-            window_size = (
-                window.bounds[2] - window.bounds[0],
-                window.bounds[3] - window.bounds[1],
-            )
-            patch_ranges = [
-                get_patch_range(self.patch_size[0], window_size[0]),
-                get_patch_range(self.patch_size[1], window_size[1]),
-            ]
-            bounds = [
-                window.bounds[0] + patch_ranges[0][0],
-                window.bounds[1] + patch_ranges[1][0],
-                window.bounds[0] + patch_ranges[0][1],
-                window.bounds[1] + patch_ranges[1][1],
-            ]
-        else:
-            bounds = window.bounds
 
         # Read the inputs and targets.
         def read_input(data_input: DataInput) -> torch.Tensor:
@@ -520,8 +490,6 @@ class ModelDataset(torch.utils.data.Dataset):
                 for band_set in layer_config.band_sets:
                     needed_src_indexes = []
                     needed_dst_indexes = []
-                    if band_set.bands is None:
-                        continue
                     for i, band in enumerate(band_set.bands):
                         if band not in needed_band_indexes:
                             continue
@@ -553,9 +521,6 @@ class ModelDataset(torch.utils.data.Dataset):
                     raster_format = load_raster_format(
                         RasterFormatConfig(band_set.format["name"], band_set.format)
                     )
-                    if band_set.bands is None:
-                        # Raising Error as It is unclear the intended behavior here.
-                        raise ValueError("No bands specified for band set")
                     cur_path = layer_dir / "_".join(band_set.bands)
                     if final_bounds is None:
                         raise ValueError("Final bounds are None")
@@ -582,15 +547,6 @@ class ModelDataset(torch.utils.data.Dataset):
                     )
 
                 return image
-
-            elif data_input.data_type == "vector":
-                assert isinstance(layer_config, VectorLayerConfig)
-                vector_format = load_vector_format(layer_config.format)
-                features = vector_format.decode_vector(layer_dir, bounds)
-                return features
-
-            else:
-                raise Exception(f"unknown data type {data_input.data_type}")
 
         raw_inputs = {}
         passthrough_inputs = {}
