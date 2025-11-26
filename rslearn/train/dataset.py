@@ -230,7 +230,7 @@ class SplitConfig:
             result.sampler = other.sampler
         if other.patch_size:
             result.patch_size = other.patch_size
-        if other.overlap_ratio is not None:
+        if other.overlap_ratio > 0.5:
             result.overlap_ratio = other.overlap_ratio
         if other.load_all_patches is not None:
             result.load_all_patches = other.load_all_patches
@@ -240,7 +240,7 @@ class SplitConfig:
 
     def get_load_all_patches(self) -> bool:
         """Returns whether loading all patches is enabled (default False)."""
-        return True if self.load_all_patches is True else False
+        return False if self.load_all_patches is None else self.load_all_patches
 
     def get_skip_targets(self) -> bool:
         """Returns whether skip_targets is enabled (default False)."""
