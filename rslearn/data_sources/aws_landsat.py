@@ -326,9 +326,6 @@ class LandsatOliTirs(DataSource, TileStore):
         year = int(parts[3][0:4])
         path = parts[2][0:3]
         row = parts[2][3:6]
-        for item in self._read_products({(year, path, row)}):
-            if item.name == name:
-                return item
         raise ValueError(f"item {name} not found")
 
     def deserialize_item(self, serialized_item: Any) -> LandsatOliTirsItem:
