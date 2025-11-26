@@ -226,7 +226,7 @@ class LandsatOliTirs(DataSource, TileStore):
                         if cur_fname not in member_names:
                             continue
                         with zipf.open(cur_fname) as memberf:
-                            with (self.metadata_cache_dir / (prefix + ext)).open(
+                            with (self.metadata_cache_dir / ext).open(
                                 "wb"
                             ) as f:
                                 shutil.copyfileobj(memberf, f)
