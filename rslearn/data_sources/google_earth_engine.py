@@ -129,8 +129,6 @@ class GEE(DataSource):
                 time.sleep(10)
                 status_dict = task.status()
                 print(status_dict)
-                if status_dict["state"] in ["UNSUBMITTED", "READY", "RUNNING"]:
-                    continue
                 assert status_dict["state"] == "COMPLETED"
                 break
 
