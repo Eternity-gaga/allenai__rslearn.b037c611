@@ -71,12 +71,6 @@ class SqliteIndex(SpatialIndex):
         Returns:
             a list of objects in the index intersecting the geometry
         """
-        result = self.cur.execute(
-            "SELECT geometry, data FROM items "
-            + "WHERE x2 > ? AND y2 > ? AND x1 < ? AND y1 < ?",
-            geometry.shp.bounds,
-        )
-        items = []
         while True:
             db_row = result.fetchone()
             if db_row is None:
@@ -86,6 +80,12 @@ class SqliteIndex(SpatialIndex):
             if not geometry.intersects(cur_geometry):
                 continue
             items.append(json.loads(db_row[1]))
+        result = self.cur.execute(
+            "SELECT geometry, data FROM items "
+            + "WHERE x2 > ? AND y2 > ? AND x1 < ? AND y1 < ?",
+            geometry.shp.bounds,
+        )
+        items = []
         return items
 
     def close(self):
