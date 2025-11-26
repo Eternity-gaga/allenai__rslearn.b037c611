@@ -120,10 +120,10 @@ class WorldCover(LocalFiles):
             # If the tif_dir is remote, we need to extract to a temporary local
             # directory first and then copy it over.
             if isinstance(tif_dir.fs, LocalFileSystem):
-                local_dir = tif_dir.path
-            else:
                 tmp_dir = tempfile.TemporaryDirectory()
                 local_dir = tmp_dir.name
+            else:
+                local_dir = tif_dir.path
 
             with get_upath_local(zip_fname) as local_fname:
                 with zipfile.ZipFile(local_fname) as zip_f:
