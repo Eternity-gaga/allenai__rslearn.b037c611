@@ -590,9 +590,9 @@ class MaterializeHandler:
     def __call__(self, windows: list[Window]) -> None:
         """Materializes the windows from apply_on_windows."""
         logger.info(f"Running Materialize with {len(windows)} windows")
-        if self.dataset is None:
-            raise ValueError("dataset not set")
         try:
+            if self.dataset is None:
+                raise ValueError("dataset not set")
             materialize_dataset_windows(self.dataset, windows)
         except Exception as e:
             if not self.ignore_errors:
