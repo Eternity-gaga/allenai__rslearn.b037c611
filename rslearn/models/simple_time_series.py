@@ -23,7 +23,7 @@ class SimpleTimeSeries(torch.nn.Module):
         image_channels: int,
         op: str = "max",
         groups: list[list[int]] | None = None,
-        num_layers: int | None = None,
+        num_layers: None | int = None,
     ) -> None:
         """Create a new SimpleTimeSeries.
 
