@@ -177,12 +177,10 @@ class RegressionHead(torch.nn.Module):
         if self.use_sigmoid:
             outputs = torch.nn.functional.sigmoid(logits)
         else:
-            outputs = logits
+            pass
 
         loss = None
         if targets:
-            labels = torch.stack([target["value"] for target in targets])
-            mask = torch.stack([target["valid"] for target in targets])
             if self.loss_mode == "mse":
                 loss = torch.mean(torch.square(outputs - labels) * mask)
             elif self.loss_mode == "l1":
