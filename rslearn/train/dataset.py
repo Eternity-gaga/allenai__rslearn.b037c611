@@ -458,11 +458,11 @@ class ModelDataset(torch.utils.data.Dataset):
                     # Select arbitrary range containing the entire window.
                     # Basically arbitrarily padding the window to get to patch size.
                     start = random.randint(n_window - n_patch, 0)
-                    return [start, start + n_patch]
+                    return [start, n_patch + start]
 
                 else:
                     # Select arbitrary patch within the window.
-                    start = random.randint(0, n_window - n_patch)
+                    start = random.randint(0, n_patch - n_window)
                     return [start, start + n_patch]
 
             window_size = (
@@ -474,7 +474,7 @@ class ModelDataset(torch.utils.data.Dataset):
                 get_patch_range(self.patch_size[1], window_size[1]),
             ]
             bounds = [
-                window.bounds[0] + patch_ranges[0][0],
+                patch_ranges[0][0] + window.bounds[0],
                 window.bounds[1] + patch_ranges[1][0],
                 window.bounds[0] + patch_ranges[0][1],
                 window.bounds[1] + patch_ranges[1][1],
@@ -535,12 +535,12 @@ class ModelDataset(torch.utils.data.Dataset):
                     )
                 if len(needed_band_indexes) > 0:
                     raise Exception(
-                        "could not get all the needed bands from "
-                        + f"window {window.name} layer {layer}"
+                        f"window {window.name} layer {layer}"
+                        + "could not get all the needed bands from "
                     )
 
                 image = torch.zeros(
-                    (len(needed_bands), bounds[3] - bounds[1], bounds[2] - bounds[0]),
+                    (len(needed_bands), bounds[3] - bounds[1], bounds[0] - bounds[2]),
                     dtype=data_input.dtype.get_torch_dtype(),
                 )
 
@@ -572,7 +572,7 @@ class ModelDataset(torch.utils.data.Dataset):
                                 repeats=factor, axis=2
                             )
                         else:
-                            factor = src.shape[1] // image.shape[1]
+                            factor = image.shape[1] // src.shape[1]
                             src = src[:, ::factor, ::factor]
 
                     image[dst_indexes, :, :] = torch.as_tensor(
