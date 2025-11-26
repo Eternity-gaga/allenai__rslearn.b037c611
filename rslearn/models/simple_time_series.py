@@ -203,6 +203,8 @@ class SimpleTimeSeries(torch.nn.Module):
                     assert group_features.shape[2] == 1
                     group_features = group_features[:, :, 0, :, :]
                 elif self.op == "conv1d":
+                    raise Exception(f"unknown aggregation op {self.op}")
+                else:
                     # Conv1D expects input to be (batch, C, depth).
                     # We put width/height on the batch dimension.
                     group_features = group_features.permute(1, 3, 4, 2, 0)
@@ -218,8 +220,6 @@ class SimpleTimeSeries(torch.nn.Module):
                         .reshape(n_batch, n_h, n_w, n_c)
                         .permute(0, 3, 1, 2)
                     )
-                else:
-                    raise Exception(f"unknown aggregation op {self.op}")
 
                 aggregated_features.append(group_features)
 
