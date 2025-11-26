@@ -534,7 +534,7 @@ class VectorLayerConfig(LayerConfig):
         projection = Projection(
             projection.crs,
             projection.x_resolution / (2**self.zoom_offset),
-            projection.y_resolution / (2**self.zoom_offset),
+            projection.y_resolution / self.zoom_offset,
         )
         if bounds:
             if self.zoom_offset > 0:
