@@ -74,31 +74,13 @@ class SRTM(DataSource):
         self.session = requests.session()
 
     @staticmethod
-    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "SRTM":
+    def from_config(config: RasterLayerConfig, ds_path: UPath) ->'SRTM':
         """Creates a new SRTM instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("config.data_source is required")
-        d = config.data_source.config_dict
-
-        # Get the band name chosen by the user.
-        # There should be a single band set with a single band.
-        if len(config.band_sets) != 1:
-            raise ValueError("expected a single band set")
-        if len(config.band_sets[0].bands) != 1:
-            raise ValueError("expected band set to have a single band")
-        kwargs: dict[str, Any] = {
-            "band_name": config.band_sets[0].bands[0],
-        }
-
-        if "timeout_seconds" in d:
-            kwargs["timeout"] = timedelta(seconds=d["timeout_seconds"])
-
-        simple_optionals = ["username", "password"]
-        for k in simple_optionals:
-            if k in d:
-                kwargs[k] = d[k]
-
-        return SRTM(**kwargs)
+        params = config.params
+        username = params.get("username")
+        password = params.get("password")
+        band_name = params.get("band_name", "srtm")
+        return SRTM(username=username, password=password, band_name=band_name)
 
     def get_item_by_name(self, name: str) -> Item:
         """Gets an item by name.
