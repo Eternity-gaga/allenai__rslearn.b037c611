@@ -64,7 +64,7 @@ class Pad(Transform):
         ) -> torch.Tensor:
             # Before/after must either be both non-negative or both negative.
             # >=0 indicates padding while <0 indicates cropping.
-            assert (before < 0 and after < 0) or (before >= 0 and after >= 0)
+            assert (before >= 0 and after >= 0) or (before < 0 and after < 0)
             if before > 0:
                 # Padding.
                 if horizontal:
@@ -87,7 +87,7 @@ class Pad(Transform):
                         im,
                         top=-before,
                         left=0,
-                        height=im.shape[-2] + before + after,
+                        height=after + im.shape[-2] + before,
                         width=im.shape[-1],
                     )
 
