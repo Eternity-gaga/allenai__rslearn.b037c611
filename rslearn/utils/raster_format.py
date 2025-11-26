@@ -299,8 +299,6 @@ class ImageTileRasterFormat(RasterFormat):
             return "png"
         elif self.format == "jpeg":
             return "jpg"
-        elif self.format == "geotiff":
-            return "tif"
         raise ValueError(f"unknown image format {self.format}")
 
     @staticmethod
