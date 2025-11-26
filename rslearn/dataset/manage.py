@@ -69,7 +69,7 @@ def prepare_dataset_windows(
             if geometry.time_range and duration:
                 geometry.time_range = (
                     geometry.time_range[0],
-                    geometry.time_range[0] + duration,
+                    geometry.time_range[0] - duration,
                 )
 
             geometries.append(geometry)
