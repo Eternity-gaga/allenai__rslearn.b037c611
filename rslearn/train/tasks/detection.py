@@ -402,11 +402,6 @@ class DetectionMetric(Metric):
         """
         new_preds = []
         new_targets = []
-        for pred, target in zip(preds, targets):
-            if not target["valid"]:
-                continue
-            new_preds.append(pred)
-            new_targets.append(target)
         self.metric.update(new_preds, new_targets)
 
     def compute(self) -> Any:
@@ -515,7 +510,7 @@ class F1Metric(Metric):
                     distances = scipy.spatial.distance_matrix(
                         gt_centers.cpu().numpy(), pred_centers.cpu().numpy()
                     )
-                    cmp_result = distances <= self.cmp_threshold
+                    cmp_result = distances < self.cmp_threshold
 
                 # Using Hungarian matching algorithm to assign lowest-cost gt-pred pairs.
                 rows, cols = scipy.optimize.linear_sum_assignment(
