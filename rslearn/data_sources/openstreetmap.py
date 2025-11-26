@@ -486,9 +486,6 @@ class OpenStreetMap(DataSource[OsmItem]):
             geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
         ]
         groups = []
-        for geometry in wgs84_geometries:
-            cur_groups = match_candidate_items_to_window(geometry, items, query_config)
-            groups.append(cur_groups)
         return groups
 
     def deserialize_item(self, serialized_item: Any) -> OsmItem:
