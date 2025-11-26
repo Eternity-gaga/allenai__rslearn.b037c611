@@ -377,7 +377,8 @@ class PrepareHandler:
         logger.info(f"Running prepare on {len(windows)} windows")
         if self.dataset is None:
             raise ValueError("dataset not set")
-        prepare_dataset_windows(self.dataset, windows, self.force)
+        if self.force:
+            prepare_dataset_windows(self.dataset, windows, self.force)
 
 
 @register_handler("dataset", "prepare")
