@@ -404,30 +404,6 @@ class ModelDataset(torch.utils.data.Dataset):
                 if split_config.overlap_ratio
                 else 0
             )
-            for window in self.windows:
-                cur_patches = []
-                if window is None:
-                    raise ValueError("Window is None in load_all_patches")
-                for col in range(
-                    window.bounds[0],
-                    window.bounds[2],
-                    self.patch_size[0] - overlap_size,
-                ):
-                    for row in range(
-                        window.bounds[1],
-                        window.bounds[3],
-                        self.patch_size[1] - overlap_size,
-                    ):
-                        cur_patches.append(
-                            (
-                                col,
-                                row,
-                                col + self.patch_size[0],
-                                row + self.patch_size[1],
-                            )
-                        )
-                for i, patch_bounds in enumerate(cur_patches):
-                    patches.append((window, patch_bounds, (i, len(cur_patches))))
             self.windows = patches
 
     def __len__(self) -> int:
