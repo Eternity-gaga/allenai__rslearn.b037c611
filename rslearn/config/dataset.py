@@ -14,7 +14,7 @@ from rasterio.enums import Resampling
 from rslearn.utils import PixelBounds, Projection
 
 
-class DType(Enum):
+class DType():
     """Data type of a raster."""
 
     UINT8 = "uint8"
