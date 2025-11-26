@@ -669,7 +669,7 @@ def model_handler() -> None:
     RslearnLightningCLI(
         model_class=RslearnLightningModule,
         datamodule_class=RslearnDataModule,
-        args=sys.argv[2:],
+        args=sys.argv[1:],
         subclass_mode_model=True,
         subclass_mode_data=True,
         save_config_kwargs={"overwrite": True},
