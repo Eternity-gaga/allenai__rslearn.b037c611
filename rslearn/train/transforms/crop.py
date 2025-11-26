@@ -97,9 +97,8 @@ class Crop(Transform):
         """
         raise NotImplementedError
 
-    def forward(
-        self, input_dict: dict[str, Any], target_dict: dict[str, Any]
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
+    def forward(self, input_dict: dict[str, Any], target_dict: dict[str, Any]
+        ) ->tuple[dict[str, Any], dict[str, Any]]:
         """Apply transform over the inputs and targets.
 
         Args:
@@ -109,23 +108,36 @@ class Crop(Transform):
         Returns:
             transformed (input_dicts, target_dicts) tuple
         """
-        smallest_image_shape = None
+        # Get the first image shape to determine crop parameters
+        image_shape = None
         for selector in self.image_selectors:
-            image = self.read_selector(input_dict, target_dict, selector)
-            if (
-                smallest_image_shape is None
-                or image.shape[-1] < smallest_image_shape[1]
-            ):
-                smallest_image_shape = image.shape[-2:]
-
-        if smallest_image_shape is None:
-            raise ValueError("No image found to crop")
-        state = self.sample_state(smallest_image_shape)
-
-        self.apply_fn(
-            self.apply_image, input_dict, target_dict, self.image_selectors, state=state
-        )
-        self.apply_fn(
-            self.apply_boxes, input_dict, target_dict, self.box_selectors, state=state
-        )
+            if selector in input_dict:
+                image_shape = input_dict[selector].shape[-2:]
+                break
+        if image_shape is None:
+            return input_dict, target_dict
+    
+        # Sample the crop state
+        state = self.sample_state(image_shape)
+    
+        # Apply to input images
+        for selector in self.image_selectors:
+            if selector in input_dict:
+                input_dict[selector] = self.apply_image(input_dict[selector], state)
+    
+        # Apply to target images
+        for selector in self.image_selectors:
+            if selector in target_dict:
+                target_dict[selector] = self.apply_image(target_dict[selector], state)
+    
+        # Apply to input boxes (not implemented)
+        for selector in self.box_selectors:
+            if selector in input_dict:
+                input_dict[selector] = self.apply_boxes(input_dict[selector], state)
+    
+        # Apply to target boxes (not implemented)
+        for selector in self.box_selectors:
+            if selector in target_dict:
+                target_dict[selector] = self.apply_boxes(target_dict[selector], state)
+    
         return input_dict, target_dict

@@ -153,12 +153,9 @@ class RegressionHead(torch.nn.Module):
         self.loss_mode = loss_mode
         self.use_sigmoid = use_sigmoid
 
-    def forward(
-        self,
-        logits: torch.Tensor,
-        inputs: list[dict[str, Any]],
-        targets: list[dict[str, Any]] | None = None,
-    ) -> tuple[torch.Tensor, dict[str, Any]]:
+    def forward(self, logits: torch.Tensor, inputs: list[dict[str, Any]],
+        targets: (list[dict[str, Any]] | None)=None) ->tuple[torch.Tensor, dict
+        [str, Any]]:
         """Compute the regression outputs and loss from logits and targets.
 
         Args:
@@ -169,28 +166,39 @@ class RegressionHead(torch.nn.Module):
         Returns:
             tuple of outputs and loss dict
         """
-        assert len(logits.shape) in [1, 2]
-        if len(logits.shape) == 2:
-            assert logits.shape[1] == 1
-            logits = logits[:, 0]
-
+        # Squeeze logits if they have shape (BatchSize, 1)
+        if len(logits.shape) > 1 and logits.shape[1] == 1:
+            logits = logits.squeeze(1)
+    
+        # Apply sigmoid if needed
         if self.use_sigmoid:
-            outputs = torch.nn.functional.sigmoid(logits)
+            outputs = torch.sigmoid(logits)
         else:
             outputs = logits
-
-        loss = None
-        if targets:
-            labels = torch.stack([target["value"] for target in targets])
-            mask = torch.stack([target["valid"] for target in targets])
-            if self.loss_mode == "mse":
-                loss = torch.mean(torch.square(outputs - labels) * mask)
-            elif self.loss_mode == "l1":
-                loss = torch.mean(torch.abs(outputs - labels) * mask)
-            else:
-                assert False
-
-        return outputs, {"regress": loss}
+    
+        loss_dict = {}
+        if targets is not None:
+            # Stack target values and valid masks
+            target_values = torch.stack([t["value"] for t in targets])
+            valid_mask = torch.stack([t["valid"] > 0 for t in targets])
+        
+            # Only calculate loss for valid targets
+            if valid_mask.any():
+                if self.loss_mode == "mse":
+                    loss = torch.nn.functional.mse_loss(
+                        outputs[valid_mask], 
+                        target_values[valid_mask]
+                    )
+                elif self.loss_mode == "l1":
+                    loss = torch.nn.functional.l1_loss(
+                        outputs[valid_mask],
+                        target_values[valid_mask]
+                    )
+                else:
+                    raise ValueError(f"Unknown loss mode: {self.loss_mode}")
+                loss_dict["loss"] = loss
+    
+        return outputs, loss_dict
 
 
 class RegressionMetricWrapper(Metric):
