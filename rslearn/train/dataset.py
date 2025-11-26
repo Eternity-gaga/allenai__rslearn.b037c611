@@ -455,13 +455,9 @@ class ModelDataset(torch.utils.data.Dataset):
 
             def get_patch_range(n_patch: int, n_window: int) -> list[int]:
                 if n_patch > n_window:
-                    # Select arbitrary range containing the entire window.
-                    # Basically arbitrarily padding the window to get to patch size.
-                    start = random.randint(n_window - n_patch, 0)
+                    start = random.randint(0, n_window - n_patch)
                     return [start, start + n_patch]
-
                 else:
-                    # Select arbitrary patch within the window.
                     start = random.randint(0, n_window - n_patch)
                     return [start, start + n_patch]
 
