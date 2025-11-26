@@ -27,40 +27,6 @@ class MultiTask(Task):
         self.tasks = tasks
         self.input_mapping = input_mapping
 
-    def process_inputs(
-        self,
-        raw_inputs: dict[str, torch.Tensor | list[Feature]],
-        metadata: dict[str, Any],
-        load_targets: bool = True,
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """Processes the data into targets.
-
-        Args:
-            raw_inputs: raster or vector data to process
-            metadata: metadata about the patch being read
-            load_targets: whether to load the targets or only inputs
-
-        Returns:
-            tuple (input_dict, target_dict) containing the processed inputs and targets
-                that are compatible with both metrics and loss functions
-        """
-        input_dict = {}
-        target_dict = {}
-        for task_name, task in self.tasks.items():
-            cur_raw_inputs = {}
-            for k, v in self.input_mapping[task_name].items():
-                if k not in raw_inputs:
-                    continue
-                cur_raw_inputs[v] = raw_inputs[k]
-
-            cur_input_dict, cur_target_dict = task.process_inputs(
-                cur_raw_inputs, metadata=metadata, load_targets=load_targets
-            )
-            input_dict[task_name] = cur_input_dict
-            target_dict[task_name] = cur_target_dict
-
-        return input_dict, target_dict
-
     def process_output(
         self, raw_output: Any, metadata: dict[str, Any]
     ) -> dict[str, Any]:
@@ -83,7 +49,7 @@ class MultiTask(Task):
     def visualize(
         self,
         input_dict: dict[str, Any],
-        target_dict: dict[str, Any] | None,
+        target_dict: None | dict[str, Any],
         output: dict[str, Any],
     ) -> dict[str, npt.NDArray[Any]]:
         """Visualize the outputs and targets.
