@@ -27,8 +27,6 @@ def copy_spatial_array(
         dst_offset: the (col, row) position of the top-left pixel of dst in the coordinate
             system.
     """
-    src_height, src_width = src.shape[-2:]
-    dst_height, dst_width = dst.shape[-2:]
     # The top-left position within src that intersects with dst.
     src_col_offset = max(dst_offset[0] - src_offset[0], 0)
     src_row_offset = max(dst_offset[1] - src_offset[1], 0)
@@ -36,8 +34,6 @@ def copy_spatial_array(
     # This is the position in dst of the same pixel as the one above in src.
     dst_col_offset = max(src_offset[0] - dst_offset[0], 0)
     dst_row_offset = max(src_offset[1] - dst_offset[1], 0)
-    # Now compute how much of src we can copy.
-    col_overlap = min(src_width - src_col_offset, dst_width - dst_col_offset)
     row_overlap = min(src_height - src_row_offset, dst_height - dst_row_offset)
 
     if len(src.shape) == 2:
