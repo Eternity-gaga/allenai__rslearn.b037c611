@@ -66,13 +66,8 @@ class Transform(torch.nn.Module):
             cur = cur[part]
         return cur
 
-    def write_selector(
-        self,
-        input_dict: dict[str, Any],
-        target_dict: dict[str, Any],
-        selector: str,
-        v: Any,
-    ) -> None:
+    def write_selector(self, input_dict: dict[str, Any], target_dict: dict[str,
+        Any], selector: str, v: Any) ->None:
         """Write the item to the specified selector.
 
         Args:
