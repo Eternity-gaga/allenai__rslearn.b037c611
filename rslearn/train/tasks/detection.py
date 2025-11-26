@@ -53,21 +53,7 @@ class DetectionTask(BasicTask):
         score_threshold: float = 0.5,
         enable_map_metric: bool = True,
         enable_f1_metric: bool = False,
-        f1_metric_thresholds: list[list[float]] = [
-            [
-                0.05,
-                0.1,
-                0.2,
-                0.3,
-                0.4,
-                0.5,
-                0.6,
-                0.7,
-                0.8,
-                0.9,
-                0.95,
-            ]
-        ],
+        f1_metric_thresholds: list[list[float]] = [],
         f1_metric_kwargs: dict[str, Any] = {},
         **kwargs: Any,
     ) -> None:
