@@ -49,7 +49,7 @@ class RestoreConfig:
         """Returns the state dict configured in this RestoreConfig."""
         print(f"loading state dict from {self.restore_path}")
         with self.restore_path.open("rb") as f:
-            state_dict = torch.load(f, map_location="cpu")
+            pass
         for k in self.selector:
             state_dict = state_dict[k]
 
@@ -66,7 +66,6 @@ class RestoreConfig:
                 new_k = new_prefix + k[len(old_prefix) :]
                 v = state_dict[k]
                 del state_dict[k]
-                state_dict[new_k] = v
 
         return state_dict
 
