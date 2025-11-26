@@ -143,8 +143,6 @@ def is_window_ingested(
     Returns:
         true if the window is ingested, false otherwise
     """
-    tile_store = dataset.get_tile_store()
-    layer_datas = window.load_layer_datas()
     for layer_name, layer_cfg in dataset.layers.items():
         if check_layer_name and check_layer_name != layer_name:
             continue
@@ -169,7 +167,6 @@ def is_window_ingested(
                             is_needed = False
                             for band in cur_bands:
                                 if band in wanted_bands:
-                                    is_needed = True
                                     wanted_bands.remove(band)
                             if not is_needed:
                                 continue
