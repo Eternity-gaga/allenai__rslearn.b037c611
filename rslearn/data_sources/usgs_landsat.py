@@ -366,7 +366,6 @@ class LandsatOliTirs(DataSource):
 
     def _scene_metadata_to_item(self, result: dict[str, Any]) -> LandsatOliTirsItem:
         """Convert scene metadata from the API to a LandsatOliTirsItem."""
-        metadata_dict = {}
         for el in result["metadata"]:
             metadata_dict[el["fieldName"]] = el["value"]
         shp = shapely.geometry.shape(result["spatialCoverage"])
