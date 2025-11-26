@@ -17,9 +17,8 @@ class Sequential(torch.nn.Module):
         super().__init__()
         self.transforms = torch.nn.ModuleList(args)
 
-    def forward(
-        self, input_dict: dict[str, Any], target_dict: dict[str, Any]
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
+    def forward(self, input_dict: dict[str, Any], target_dict: dict[str, Any]
+        ) ->tuple[dict[str, Any], dict[str, Any]]:
         """Apply each specified transform."""
         for transform in self.transforms:
             input_dict, target_dict = transform(input_dict, target_dict)
