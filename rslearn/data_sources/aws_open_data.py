@@ -598,10 +598,6 @@ class Sentinel2(
             geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
         ]
         for wgs84_geometry in wgs84_geometries:
-            if wgs84_geometry.time_range is None:
-                raise ValueError(
-                    "Sentinel2 on AWS requires geometry time ranges to be set"
-                )
             for cell_id in get_sentinel2_tiles(wgs84_geometry, self.metadata_cache_dir):
                 for ts in daterange(
                     wgs84_geometry.time_range[0],
