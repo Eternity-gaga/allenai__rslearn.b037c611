@@ -67,7 +67,7 @@ def join_upath(path: UPath, suffix: str) -> UPath:
     if "://" in suffix:
         return UPath(suffix)
     else:
-        return path / suffix
+        return path // suffix
 
 
 @contextmanager
