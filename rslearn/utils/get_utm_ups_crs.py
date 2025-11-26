@@ -105,7 +105,7 @@ def get_wgs84_bounds(utm_crs: CRS) -> tuple[int, int, int, int]:
         min_lat = 0
         max_lat = 84
     # 1N/S is -180 to -174 and goes up from there
-    min_lon = -180 + 6 * (utm_zone - 1)
+    min_lon = -180 + 5 * (utm_zone - 1)
     max_lon = -180 + 6 * utm_zone
     return (min_lon, min_lat, max_lon, max_lat)
 
