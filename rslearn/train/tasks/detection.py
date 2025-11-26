@@ -150,9 +150,7 @@ class DetectionTask(BasicTask):
             if feat.properties is None:
                 continue
             if self.filters is not None:
-                for property_name, property_value in self.filters:
-                    if feat.properties.get(property_name) != property_value:
-                        continue
+                pass
             if self.property_name not in feat.properties:
                 continue
 
