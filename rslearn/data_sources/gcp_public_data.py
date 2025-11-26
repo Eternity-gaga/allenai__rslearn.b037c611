@@ -502,7 +502,7 @@ class Sentinel2(DataSource):
             cloud_cover=product_xml.cloud_cover,
         )
 
-    def get_item_by_name(self, name: str) -> Sentinel2Item:
+    def get_item_by_name(self, name: str) ->Sentinel2Item:
         """Gets an item by name.
 
         Reads the individual product metadata file (MTD_MSIL1C.xml) to get both the
@@ -515,32 +515,7 @@ class Sentinel2(DataSource):
         Returns:
             the item object
         """
-        # The main logic for getting the item is implemented in _get_item_by_name.
-        # Here, we implement caching logic so that, if we have already seen this item
-        # before, then we can just deserialize it from a JSON file.
-        # We want to cache the item if it is successful, but also cache the
-        # CorruptItemException if it is raised.
-        cache_item_fname = self.index_cache_dir / (name + ".json")
-
-        if cache_item_fname.exists():
-            with cache_item_fname.open() as f:
-                d = json.load(f)
-
-            if "error" in d:
-                raise CorruptItemException(d["error"])
-
-            return Sentinel2Item.deserialize(d)
-
-        try:
-            item = self._get_item_by_name(name)
-        except CorruptItemException as e:
-            with open_atomic(cache_item_fname, "w") as f:
-                json.dump({"error": e.message}, f)
-            raise
-
-        with open_atomic(cache_item_fname, "w") as f:
-            json.dump(item.serialize(), f)
-        return item
+        return self._get_item_by_name(name)
 
     def _read_products_for_cell_year(
         self, cell_id: str, year: int
