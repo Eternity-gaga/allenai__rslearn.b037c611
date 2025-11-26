@@ -247,13 +247,6 @@ class PlanetBasemap(DataSource):
         items: list[Item],
         geometries: list[list[STGeometry]],
     ) -> None:
-        """Ingest items into the given tile store.
-
-        Args:
-            tile_store: the tile store to ingest into
-            items: the items to ingest
-            geometries: a list of geometries needed for each item
-        """
         for item in items:
             if tile_store.is_raster_ready(item.name, self.bands):
                 continue
@@ -275,3 +268,10 @@ class PlanetBasemap(DataSource):
                         f.write(chunk)
 
                 tile_store.write_raster_file(item.name, self.bands, UPath(local_fname))
+        """Ingest items into the given tile store.
+
+        Args:
+            tile_store: the tile store to ingest into
+            items: the items to ingest
+            geometries: a list of geometries needed for each item
+        """
