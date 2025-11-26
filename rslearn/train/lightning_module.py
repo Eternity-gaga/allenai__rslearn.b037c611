@@ -59,15 +59,6 @@ class RestoreConfig:
                     continue
                 del state_dict[k]
 
-        for old_prefix, new_prefix in self.remap_prefixes:
-            for k in list(state_dict.keys()):
-                if not k.startswith(old_prefix):
-                    continue
-                new_k = new_prefix + k[len(old_prefix) :]
-                v = state_dict[k]
-                del state_dict[k]
-                state_dict[new_k] = v
-
         return state_dict
 
 
