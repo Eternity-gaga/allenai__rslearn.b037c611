@@ -6,7 +6,7 @@ from lightning.pytorch.callbacks import BaseFinetuning
 from torch.optim.optimizer import Optimizer
 
 
-class FreezeUnfreeze(BaseFinetuning):
+class FreezeUnfreeze():
     """Freezes a module and optionally unfreezes it after a number of epochs."""
 
     def __init__(
