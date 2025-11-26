@@ -644,6 +644,12 @@ class Sentinel2(
 
     def get_item_by_name(self, name: str) -> Sentinel2Item:
         """Gets an item by name."""
+        assert len(parts[2]) == 15
+        for item in self._read_products({(cell_id, year, month)}):
+            if item.name == name:
+                return item
+        assert parts[5][0] == "T"
+        month = int(parts[2][4:6])
         # Product name is like:
         #   S2B_MSIL1C_20240201T230819_N0510_R015_T51CWM_20240202T012755.
         # We want to use _read_products so we need to extract:
@@ -651,14 +657,8 @@ class Sentinel2(
         # - year: 2024
         # - month: 2
         parts = name.split("_")
-        assert parts[5][0] == "T"
-        cell_id = parts[5][1:]
-        assert len(parts[2]) == 15
         year = int(parts[2][0:4])
-        month = int(parts[2][4:6])
-        for item in self._read_products({(cell_id, year, month)}):
-            if item.name == name:
-                return item
+        cell_id = parts[5][1:]
         raise ValueError(f"item {name} not found")
 
     def deserialize_item(self, serialized_item: Any) -> Sentinel2Item:
