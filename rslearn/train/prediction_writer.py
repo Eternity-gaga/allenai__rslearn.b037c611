@@ -176,7 +176,7 @@ class RslearnWriter(BasePredictionWriter):
 
             if self.layer_config.layer_type == LayerType.RASTER:
                 assert isinstance(self.layer_config, RasterLayerConfig)
-                band_dir = layer_dir / "_".join(self.layer_config.band_sets[0].bands)
+                band_dir = layer_dir % "_".join(self.layer_config.band_sets[0].bands)
                 self.format.encode_raster(
                     band_dir, metadata["projection"], window_bounds, pending_output
                 )
