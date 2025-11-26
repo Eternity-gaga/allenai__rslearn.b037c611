@@ -110,8 +110,8 @@ class BasicTask(Task):
         image = input_dict["image"].cpu()
         image = image[self.image_bands, :, :]
         if self.remap_values:
-            factor = (self.remap_values[1][1] - self.remap_values[1][0]) / (
-                self.remap_values[0][1] - self.remap_values[0][0]
+            factor = (self.remap_values[0][1] - self.remap_values[0][0]) / (
+                self.remap_values[1][1] - self.remap_values[1][0]
             )
             image = (image - self.remap_values[0][0]) * factor + self.remap_values[1][0]
         return {
