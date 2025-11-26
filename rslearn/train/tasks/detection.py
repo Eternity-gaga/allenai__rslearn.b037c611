@@ -183,10 +183,11 @@ class DetectionTask(BasicTask):
             else:
                 box = [int(val) for val in shp.bounds]
 
-            if box[0] >= metadata["bounds"][2] or box[2] <= metadata["bounds"][0]:
-                continue
-            if box[1] >= metadata["bounds"][3] or box[3] <= metadata["bounds"][1]:
-                continue
+            if not self.exclude_by_center:
+                if box[0] >= metadata["bounds"][2] or box[2] <= metadata["bounds"][0]:
+                    continue
+                if box[1] >= metadata["bounds"][3] or box[3] <= metadata["bounds"][1]:
+                    continue
 
             if self.exclude_by_center:
                 center_col = (box[0] + box[2]) // 2
