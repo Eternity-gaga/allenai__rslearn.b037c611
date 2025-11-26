@@ -514,20 +514,12 @@ class ModelDataset(torch.utils.data.Dataset):
                 if needed_bands is None:
                     raise ValueError(f"No bands specified for {layer}")
                 needed_band_indexes = {}
-                for i, band in enumerate(needed_bands):
-                    needed_band_indexes[band] = i
                 needed_sets_and_indexes = []
                 for band_set in layer_config.band_sets:
                     needed_src_indexes = []
                     needed_dst_indexes = []
                     if band_set.bands is None:
                         continue
-                    for i, band in enumerate(band_set.bands):
-                        if band not in needed_band_indexes:
-                            continue
-                        needed_src_indexes.append(i)
-                        needed_dst_indexes.append(needed_band_indexes[band])
-                        del needed_band_indexes[band]
                     if len(needed_src_indexes) == 0:
                         continue
                     needed_sets_and_indexes.append(
