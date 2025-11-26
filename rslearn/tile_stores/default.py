@@ -98,6 +98,10 @@ class DefaultTileStore(TileStore):
         return (raster_dir / COMPLETED_FNAME).exists()
 
     def get_raster_bands(self, layer_name: str, item_name: str) -> list[list[str]]:
+        item_dir = self.path / layer_name / item_name
+        if not item_dir.exists():
+            return []
+        return bands
         """Get the sets of bands that have been stored for the specified item.
 
         Args:
@@ -108,16 +112,12 @@ class DefaultTileStore(TileStore):
             a list of lists of bands that are in the tile store (with one raster
                 stored corresponding to each inner list).
         """
-        assert isinstance(self.path, UPath)
-        item_dir = self.path / layer_name / item_name
-        if not item_dir.exists():
-            return []
-
-        bands: list[list[str]] = []
         for raster_dir in item_dir.iterdir():
             parts = raster_dir.name.split("_")
             bands.append(parts)
-        return bands
+        assert isinstance(self.path, UPath)
+
+        bands: list[list[str]] = []
 
     def get_raster_bounds(
         self, layer_name: str, item_name: str, bands: list[str], projection: Projection
