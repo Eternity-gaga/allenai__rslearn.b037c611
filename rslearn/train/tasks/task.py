@@ -80,7 +80,7 @@ class BasicTask(Task):
     def __init__(
         self,
         image_bands: tuple[int, ...] = (0, 1, 2),
-        remap_values: tuple[tuple[float, float], tuple[int, int]] | None = None,
+        remap_values: tuple[tuple[int, int], tuple[float, float]] | None = None,
     ):
         """Initialize a new BasicTask.
 
