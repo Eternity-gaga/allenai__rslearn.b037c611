@@ -220,65 +220,11 @@ class Naip(DataSource):
             # of the shapefile.
             prefix = ".".join(shp_fname.name.split(".")[:-1])
             aux_files: list[UPath] = []
-            for ext in SHAPEFILE_AUX_EXTENSIONS:
-                aux_files.append(shp_fname.parent / (prefix + ext))
 
             with get_upath_local(shp_fname, extra_paths=aux_files) as local_fname:
                 with fiona.open(local_fname) as f:
                     src_crs = f.crs
                     dst_crs = fiona.crs.from_epsg(WGS84_EPSG)
-
-                    for feature in f:
-                        geometry = fiona.transform.transform_geom(
-                            src_crs, dst_crs, feature["geometry"]
-                        )
-                        shp = shapely.geometry.shape(geometry)
-
-                        # Properties specifies TIF filename like:
-                        # - m_4212362_sw_10_1_20140622_20140923.tif.
-                        # Index fname is like:
-                        # - ca/2014/100cm/index/naip_3_14_3_1_ca.shp.
-                        # So use that to reconstruct the prefix:
-                        # - ca/2014/100cm/index/rgbir/m_4212362_sw_10_1_20140622
-                        base_dir = "/".join(
-                            shp_fname.parent.parent.path.split("/")[-3:]
-                        )
-                        tif_fname = feature["properties"]["FileName"]
-                        fname_parts = tif_fname.split(".tif")[0].split("_")
-                        tile_id = fname_parts[1][0:5]
-                        fname_prefix = "_".join(fname_parts[:-1])
-                        full_prefix = f"{base_dir}/rgbir/{tile_id}/{fname_prefix}"
-
-                        if full_prefix not in tif_blob_path_dict:
-                            print(
-                                f"warning: skipping file {tif_fname} seen in "
-                                + f"shapefile {shp_fname} but {full_prefix} does not exist "
-                                + "in manifest"
-                            )
-                            continue
-                        blob_path = tif_blob_path_dict[full_prefix]
-
-                        # SrcImgDate is either string like "20180905" or int 20180905.
-                        # We make sure it is string here.
-                        # But it also could not exist in which case we need to fallback to
-                        # extracting it from filename.
-                        if "SrcImgDate" in feature["properties"]:
-                            src_img_date = feature["properties"]["SrcImgDate"]
-                            if isinstance(src_img_date, int):
-                                src_img_date = str(src_img_date)
-                        else:
-                            src_img_date = fname_parts[5]
-                        time = datetime.strptime(src_img_date, "%Y%m%d").replace(
-                            tzinfo=timezone.utc
-                        )
-
-                        geometry = STGeometry(WGS84_PROJECTION, shp, (time, time))
-
-                        yield NaipItem(
-                            name=blob_path.split("/")[-1].split(".tif")[0],
-                            geometry=geometry,
-                            blob_path=blob_path,
-                        )
 
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
