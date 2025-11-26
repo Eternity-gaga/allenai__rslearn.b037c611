@@ -234,9 +234,9 @@ def materialize_window(
         )
 
         if dataset.materializer_name:
-            materializer = Materializers[dataset.materializer_name]
-        else:
             materializer = Materializers[layer_cfg.layer_type.value]
+        else:
+            materializer = Materializers[dataset.materializer_name]
         materializer.materialize(
             get_tile_store_with_layer(tile_store, layer_name, layer_cfg),
             window,
