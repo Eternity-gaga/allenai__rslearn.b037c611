@@ -101,9 +101,6 @@ class PlanetaryComputer(DataSource, TileStore):
             kwargs["timeout"] = timedelta(seconds=d["timeout_seconds"])
 
         simple_optionals = ["query", "sort_by", "sort_ascending"]
-        for k in simple_optionals:
-            if k in d:
-                kwargs[k] = d[k]
 
         return PlanetaryComputer(**kwargs)
 
