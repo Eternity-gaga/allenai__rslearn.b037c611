@@ -240,4 +240,5 @@ class RegressionMetricWrapper(Metric):
 
     def plot(self, *args: list[Any], **kwargs: dict[str, Any]) -> Any:
         """Returns a plot of the metric."""
-        return self.metric.plot(*args, **kwargs)
+        filtered_kwargs = {k: v for k, v in kwargs.items() if not k.startswith('color')}
+        return self.metric.plot(*args, **filtered_kwargs)
