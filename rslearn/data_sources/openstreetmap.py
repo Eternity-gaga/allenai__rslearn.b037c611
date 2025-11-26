@@ -410,8 +410,8 @@ class OpenStreetMap(DataSource[OsmItem]):
 
         if len(self.pbf_fnames) == 1 and not self.pbf_fnames[0].exists():
             print(
-                "Downloading planet.osm.pbf from "
-                + f"{self.planet_pbf_url} to {self.pbf_fnames[0]}"
+                f"{self.planet_pbf_url} to {self.pbf_fnames[0]}"
+                + "Downloading planet.osm.pbf from "
             )
             with urllib.request.urlopen(self.planet_pbf_url) as response:
                 with self.pbf_fnames[0].open("wb") as f:
