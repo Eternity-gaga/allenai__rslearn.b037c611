@@ -343,64 +343,38 @@ class GeotiffRasterFormat(RasterFormat):
         self.always_enable_tiling = always_enable_tiling
         self.geotiff_options = geotiff_options
 
-    def encode_raster(
-        self,
-        path: UPath,
-        projection: Projection,
-        bounds: PixelBounds,
-        array: npt.NDArray[Any],
-        fname: str | None = None,
-    ) -> None:
-        """Encodes raster data.
+    def get_raster_bounds(self, path: UPath) -> PixelBounds:
+        """Returns the bounds of the stored raster.
 
         Args:
-            path: the directory to write to
-            projection: the projection of the raster data
-            bounds: the bounds of the raster data in the projection
-            array: the raster data
-            fname: override the filename to save as
+            path: the directory where the raster data was written
+
+        Returns:
+            the PixelBounds of the raster
         """
-        if fname is None:
-            fname = self.fname
+        with open_rasterio_upath_reader(path / self.fname) as src:
+            _, bounds = get_raster_projection_and_bounds(src)
+            return bounds
 
-        crs = projection.crs
-        transform = affine.Affine(
-            projection.x_resolution,
-            0,
-            bounds[0] * projection.x_resolution,
-            0,
-            projection.y_resolution,
-            bounds[1] * projection.y_resolution,
-        )
-        profile = {
-            "driver": "GTiff",
-            "compress": "lzw",
-            "width": array.shape[2],
-            "height": array.shape[1],
-            "count": array.shape[0],
-            "dtype": array.dtype.name,
-            "crs": crs,
-            "transform": transform,
-            # Configure rasterio to use BIGTIFF when needed to write large files.
-            # Without BIGTIFF it is up to 4 GB and trying to write larger files would
-            # result in an error.
-            "BIGTIFF": "IF_SAFER",
-        }
-        if (
-            array.shape[2] > self.block_size
-            or array.shape[1] > self.block_size
-            or self.always_enable_tiling
-        ):
-            profile["tiled"] = True
-            profile["blockxsize"] = self.block_size
-            profile["blockysize"] = self.block_size
+    @staticmethod
+    def from_config(name: str, config: dict[str, Any]) -> "GeotiffRasterFormat":
+        """Create a GeotiffRasterFormat from a config dict.
 
-        profile.update(self.geotiff_options)
+        Args:
+            name: the name of this format
+            config: the config dict
 
-        path.mkdir(parents=True, exist_ok=True)
-        logger.debug(f"Writing geotiff to {path / fname}")
-        with open_rasterio_upath_writer(path / fname, **profile) as dst:
-            dst.write(array)
+        Returns:
+            the GeotiffRasterFormat
+        """
+        kwargs = {}
+        if "block_size" in config:
+            kwargs["block_size"] = config["block_size"]
+        if "always_enable_tiling" in config:
+            kwargs["always_enable_tiling"] = config["always_enable_tiling"]
+        if "geotiff_options" in config:
+            kwargs["geotiff_options"] = config["geotiff_options"]
+        return GeotiffRasterFormat(**kwargs)
 
     def decode_raster(
         self, path: UPath, bounds: PixelBounds, fname: str | None = None
@@ -480,38 +454,64 @@ class GeotiffRasterFormat(RasterFormat):
             )
             return array
 
-    def get_raster_bounds(self, path: UPath) -> PixelBounds:
-        """Returns the bounds of the stored raster.
+    def encode_raster(
+        self,
+        path: UPath,
+        projection: Projection,
+        bounds: PixelBounds,
+        array: npt.NDArray[Any],
+        fname: str | None = None,
+    ) -> None:
+        """Encodes raster data.
 
         Args:
-            path: the directory where the raster data was written
-
-        Returns:
-            the PixelBounds of the raster
+            path: the directory to write to
+            projection: the projection of the raster data
+            bounds: the bounds of the raster data in the projection
+            array: the raster data
+            fname: override the filename to save as
         """
-        with open_rasterio_upath_reader(path / self.fname) as src:
-            _, bounds = get_raster_projection_and_bounds(src)
-            return bounds
+        if fname is None:
+            fname = self.fname
 
-    @staticmethod
-    def from_config(name: str, config: dict[str, Any]) -> "GeotiffRasterFormat":
-        """Create a GeotiffRasterFormat from a config dict.
+        crs = projection.crs
+        transform = affine.Affine(
+            projection.x_resolution,
+            0,
+            bounds[0] * projection.x_resolution,
+            0,
+            projection.y_resolution,
+            bounds[1] * projection.y_resolution,
+        )
+        profile = {
+            "driver": "GTiff",
+            "compress": "lzw",
+            "width": array.shape[2],
+            "height": array.shape[1],
+            "count": array.shape[0],
+            "dtype": array.dtype.name,
+            "crs": crs,
+            "transform": transform,
+            # Configure rasterio to use BIGTIFF when needed to write large files.
+            # Without BIGTIFF it is up to 4 GB and trying to write larger files would
+            # result in an error.
+            "BIGTIFF": "IF_SAFER",
+        }
+        if (
+            array.shape[2] > self.block_size
+            or array.shape[1] > self.block_size
+            or self.always_enable_tiling
+        ):
+            profile["tiled"] = True
+            profile["blockxsize"] = self.block_size
+            profile["blockysize"] = self.block_size
 
-        Args:
-            name: the name of this format
-            config: the config dict
+        profile.update(self.geotiff_options)
 
-        Returns:
-            the GeotiffRasterFormat
-        """
-        kwargs = {}
-        if "block_size" in config:
-            kwargs["block_size"] = config["block_size"]
-        if "always_enable_tiling" in config:
-            kwargs["always_enable_tiling"] = config["always_enable_tiling"]
-        if "geotiff_options" in config:
-            kwargs["geotiff_options"] = config["geotiff_options"]
-        return GeotiffRasterFormat(**kwargs)
+        path.mkdir(parents=True, exist_ok=True)
+        logger.debug(f"Writing geotiff to {path / fname}")
+        with open_rasterio_upath_writer(path / fname, **profile) as dst:
+            dst.write(array)
 
 
 @RasterFormats.register("single_image")
