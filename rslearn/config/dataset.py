@@ -463,6 +463,30 @@ class RasterLayerConfig(LayerConfig):
 class VectorLayerConfig(LayerConfig):
     """Configuration of a vector layer."""
 
+    @staticmethod
+    def from_config(config: dict[str, Any]) -> "VectorLayerConfig":
+        """Create a VectorLayerConfig from config dict.
+
+        Args:
+            config: the config dict for this VectorLayerConfig
+        """
+        kwargs: dict[str, Any] = {"layer_type": LayerType(config["type"])}
+        if "data_source" in config:
+            kwargs["data_source"] = DataSourceConfig.from_config(config["data_source"])
+        if "format" in config:
+            kwargs["format"] = VectorFormatConfig.from_config(config["format"])
+
+        simple_optionals = [
+            "zoom_offset",
+            "alias",
+            "class_property_name",
+            "class_names",
+        ]
+        for k in simple_optionals:
+            if k in config:
+                kwargs[k] = config[k]
+        return VectorLayerConfig(**kwargs)  # type: ignore
+
     def __init__(
         self,
         layer_type: LayerType,
@@ -492,30 +516,6 @@ class VectorLayerConfig(LayerConfig):
         self.format = format
         self.class_property_name = class_property_name
         self.class_names = class_names
-
-    @staticmethod
-    def from_config(config: dict[str, Any]) -> "VectorLayerConfig":
-        """Create a VectorLayerConfig from config dict.
-
-        Args:
-            config: the config dict for this VectorLayerConfig
-        """
-        kwargs: dict[str, Any] = {"layer_type": LayerType(config["type"])}
-        if "data_source" in config:
-            kwargs["data_source"] = DataSourceConfig.from_config(config["data_source"])
-        if "format" in config:
-            kwargs["format"] = VectorFormatConfig.from_config(config["format"])
-
-        simple_optionals = [
-            "zoom_offset",
-            "alias",
-            "class_property_name",
-            "class_names",
-        ]
-        for k in simple_optionals:
-            if k in config:
-                kwargs[k] = config[k]
-        return VectorLayerConfig(**kwargs)  # type: ignore
 
     def get_final_projection_and_bounds(
         self, projection: Projection, bounds: PixelBounds | None
