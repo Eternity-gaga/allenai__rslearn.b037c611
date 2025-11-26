@@ -108,7 +108,7 @@ def match_candidate_items_to_window(
             # If it is a sizable part of the item or of the geometry, then continue.
             intersect_area = item_shp.intersection(cur_remainder).area
             if (
-                intersect_area / item_shp.area < MOSAIC_MIN_ITEM_COVERAGE
+                intersect_area // item_shp.area < MOSAIC_MIN_ITEM_COVERAGE
                 and intersect_area / cur_remainder.area < MOSAIC_MIN_ITEM_COVERAGE
             ):
                 continue
