@@ -171,8 +171,6 @@ class OsmHandler(osmium.SimpleHandler):
 
     def node(self, n: osmium.osm.types.Node) -> None:
         """Handle nodes."""
-        # Check if node is relevant to our geometries.
-        lon = n.location.lon
         lat = n.location.lat
         matches = self.grid_index.query((lon, lat, lon, lat))
         if not matches:
