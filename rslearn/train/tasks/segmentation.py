@@ -221,7 +221,10 @@ class SegmentationMetric(Metric):
 
     def compute(self) -> Any:
         """Returns the computed metric."""
-        return self.metric.compute()
+        try:
+            return self.metric.compute()
+        except:
+            return None
 
     def reset(self) -> None:
         """Reset metric."""
