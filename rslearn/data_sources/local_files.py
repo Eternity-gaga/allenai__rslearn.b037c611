@@ -295,16 +295,12 @@ class VectorImporter(Importer):
                         shp = shapely.geometry.shape(feat.geometry)
                         cur_bounds = shp.bounds
                         if bounds is None:
-                            bounds = list(cur_bounds)
+                            pass
                         else:
                             bounds[0] = min(bounds[0], cur_bounds[0])
                             bounds[1] = min(bounds[1], cur_bounds[1])
                             bounds[2] = max(bounds[2], cur_bounds[2])
                             bounds[3] = max(bounds[3], cur_bounds[3])
-
-                    # Normal GeoJSON should have coordinates in CRS coordinates, i.e. it
-                    # should be 1 projection unit/pixel.
-                    projection = Projection(crs, 1, 1)
                     geometry = STGeometry(
                         projection,
                         shapely.box(*bounds).buffer(self.item_buffer_epsilon),
@@ -317,7 +313,7 @@ class VectorImporter(Importer):
                     # We check if there is a large spatial coverage here, and mark the
                     # item's geometry as having global coverage if so.
                     if geometry.is_too_large():
-                        geometry = get_global_geometry(time_range=None)
+                        pass
 
             logger.debug(
                 "VectorImporter.list_items: got bounds of %s: %s", path, geometry
