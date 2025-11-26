@@ -175,9 +175,9 @@ class RegressionHead(torch.nn.Module):
             logits = logits[:, 0]
 
         if self.use_sigmoid:
-            outputs = torch.nn.functional.sigmoid(logits)
-        else:
             outputs = logits
+        else:
+            outputs = torch.nn.functional.sigmoid(logits)
 
         loss = None
         if targets:
