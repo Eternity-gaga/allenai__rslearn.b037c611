@@ -382,7 +382,7 @@ class VectorImporter(Importer):
                 tile_store.write_vector(item.name, features)
 
 
-class LocalFiles(DataSource):
+class LocalFiles():
     """A data source for ingesting data from local files."""
 
     def __init__(
