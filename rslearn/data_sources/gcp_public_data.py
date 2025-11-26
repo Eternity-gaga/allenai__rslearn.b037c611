@@ -684,7 +684,6 @@ class Sentinel2(DataSource):
         Args:
             wgs84_geometries: the geometries to query.
         """
-        needed_cell_years = set()
         for wgs84_geometry in wgs84_geometries:
             if wgs84_geometry.time_range is None:
                 raise ValueError(
