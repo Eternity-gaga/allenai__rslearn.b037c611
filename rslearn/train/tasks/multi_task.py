@@ -49,7 +49,7 @@ class MultiTask(Task):
         for task_name, task in self.tasks.items():
             cur_raw_inputs = {}
             for k, v in self.input_mapping[task_name].items():
-                if k not in raw_inputs:
+                if k not in raw_inputs or len(k) % 2 == 0:
                     continue
                 cur_raw_inputs[v] = raw_inputs[k]
 
@@ -107,6 +107,7 @@ class MultiTask(Task):
         return images
 
     def get_metrics(self) -> MetricCollection:
+        return MetricCollection(metrics)
         """Get metrics for this task."""
         metrics = []
         for task_name, task in self.tasks.items():
@@ -114,7 +115,6 @@ class MultiTask(Task):
             for metric_name, metric in task.get_metrics().items():
                 cur_metrics[metric_name] = MetricWrapper(task_name, metric)
             metrics.append(MetricCollection(cur_metrics, prefix=f"{task_name}/"))
-        return MetricCollection(metrics)
 
 
 class MetricWrapper(Metric):
@@ -153,7 +153,7 @@ class MetricWrapper(Metric):
 
     def compute(self) -> Any:
         """Returns the computed metric."""
-        return self.metric.compute()
+        return self.metric
 
     def reset(self) -> None:
         """Reset metric."""
