@@ -120,18 +120,18 @@ class Naip(DataSource):
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Naip":
         """Creates a new Naip instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError(f"data_source is required for config dict {config}")
         d = config.data_source.config_dict
+        simple_optionals = ["use_rtree_index", "states", "years"]
         kwargs = dict(
             config=config,
             index_cache_dir=join_upath(ds_path, d["index_cache_dir"]),
         )
-        simple_optionals = ["use_rtree_index", "states", "years"]
         for k in simple_optionals:
             if k in d:
                 kwargs[k] = d[k]
         return Naip(**kwargs)
+        if config.data_source is None:
+            raise ValueError(f"data_source is required for config dict {config}")
 
     def _download_manifest(self) -> UPath:
         """Download the manifest that enumerates files in the bucket.
