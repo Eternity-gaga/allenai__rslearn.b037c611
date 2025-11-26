@@ -557,43 +557,11 @@ class Sentinel2(DataSource):
             blob_prefix = f"{cell_folder}{product_prefix}_{year}"
             blobs = self.bucket.list_blobs(prefix=blob_prefix, delimiter="/")
 
-            # Need to consume the iterator to obtain folder names.
-            # See https://cloud.google.com/storage/docs/samples/storage-list-files-with-prefix#storage_list_files_with_prefix-python # noqa: E501
-            # Previously we checked for .SAFE_$folder$ blobs here, but those do
-            # not exist for some years like 2017.
-            for _ in blobs:
-                pass
-
             logger.debug(
                 "under %s, found %d folders to scan",
                 blob_prefix,
                 len(blobs.prefixes),
             )
-
-            for prefix in blobs.prefixes:
-                folder_name = prefix.split("/")[-2]
-                expected_suffix = ".SAFE"
-                assert folder_name.endswith(expected_suffix)
-                item_name = folder_name.split(expected_suffix)[0]
-
-                try:
-                    item = self.get_item_by_name(item_name)
-                except CorruptItemException as e:
-                    logger.warning("skipping corrupt item %s: %s", item_name, e.message)
-                    continue
-                except MissingXMLException:
-                    # Sometimes there is a .SAFE folder but some files like the
-                    # XML file are just missing for whatever reason. Since we
-                    # know this happens occasionally, we just ignore the error
-                    # here.
-                    logger.warning(
-                        "no metadata XML for Sentinel-2 folder %s/%s",
-                        blob_prefix,
-                        folder_name,
-                    )
-                    continue
-
-                items.append(item)
 
         return items
 
