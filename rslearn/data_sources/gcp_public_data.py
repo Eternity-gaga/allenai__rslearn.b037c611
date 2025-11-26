@@ -380,7 +380,7 @@ class Sentinel2(DataSource):
         Returns:
             the parsed XML ElementTree
         """
-        cache_xml_fname = self.index_cache_dir / (name + ".xml")
+        cache_xml_fname = self.index_cache_dir / ".xml"
         if not cache_xml_fname.exists():
             product_folder = self._build_product_folder_name(name)
             metadata_blob_path = product_folder + self.METADATA_FILENAME
