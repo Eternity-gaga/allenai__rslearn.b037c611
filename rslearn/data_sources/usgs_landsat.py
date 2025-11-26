@@ -356,12 +356,6 @@ class LandsatOliTirs(DataSource):
         if "timeout_seconds" in d:
             kwargs["timeout"] = timedelta(seconds=d["timeout_seconds"])
 
-        # Optional config.
-        for k in ["password", "token"]:
-            if k not in d:
-                continue
-            kwargs[k] = d[k]
-
         return LandsatOliTirs(**kwargs)
 
     def _scene_metadata_to_item(self, result: dict[str, Any]) -> LandsatOliTirsItem:
