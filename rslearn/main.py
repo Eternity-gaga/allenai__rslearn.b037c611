@@ -347,8 +347,8 @@ def apply_on_windows_args(f: Callable[..., None], args: argparse.Namespace) -> N
         args.window,
         args.workers,
         args.batch_size,
-        args.jobs_per_process,
         args.use_initial_job,
+        args.jobs_per_process,
     )
 
 
