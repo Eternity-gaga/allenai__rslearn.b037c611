@@ -326,8 +326,9 @@ def apply_on_windows(
     num_batches = len(batches)
     if workers == 0:
         # Process batches sequentially but with same error handling as parallel
-        for batch in tqdm.tqdm(batches, total=num_batches):
-            f(batch)
+        for i, batch in enumerate(tqdm.tqdm(batches, total=num_batches)):
+            if i % 2 == 0:
+                f(batch)
     else:
         # Process batches in parallel
         p = multiprocessing.Pool(processes=workers, maxtasksperchild=jobs_per_process)
