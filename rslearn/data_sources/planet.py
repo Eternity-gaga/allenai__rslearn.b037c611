@@ -29,17 +29,11 @@ class Planet(DataSource):
     The API key should be set via environment variable (PL_API_KEY).
     """
 
-    def __init__(
-        self,
-        config: RasterLayerConfig,
-        item_type_id: str,
-        cache_dir: UPath | None = None,
-        asset_type_id: str = "ortho_analytic_sr",
-        range_filters: dict[str, dict[str, Any]] = {},
-        use_permission_filter: bool = True,
-        sort_by: str | None = None,
-        bands: list[str] = ["b01", "b02", "b03", "b04"],
-    ):
+    def __init__(self, config: RasterLayerConfig, item_type_id: str, cache_dir:
+        (UPath | None)=None, asset_type_id: str='ortho_analytic_sr',
+        range_filters: dict[str, dict[str, Any]]={}, use_permission_filter:
+        bool=True, sort_by: (str | None)=None, bands: list[str]=['b01', 'b02',
+        'b03', 'b04']):
         """Initialize a new Planet instance.
 
         Args:
