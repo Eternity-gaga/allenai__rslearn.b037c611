@@ -117,7 +117,7 @@ class SimpleTimeSeries(torch.nn.Module):
         else:
             assert self.op in ["max", "mean"]
 
-    def get_backbone_channels(self) -> list:
+    def get_backbone_channels(self) ->list:
         """Returns the output channels of this model when used as a backbone.
 
         The output channels is a list of (downsample_factor, depth) that corresponds
@@ -129,10 +129,8 @@ class SimpleTimeSeries(torch.nn.Module):
             the output channels of the backbone as a list of (downsample_factor, depth)
             tuples.
         """
-        out_channels = []
-        for downsample_factor, depth in self.encoder.get_backbone_channels():
-            out_channels.append((downsample_factor, depth * self.num_groups))
-        return out_channels
+        encoder_channels = self.encoder.get_backbone_channels()
+        return [(factor, channels * self.num_groups) for factor, channels in encoder_channels]
 
     def forward(
         self,
