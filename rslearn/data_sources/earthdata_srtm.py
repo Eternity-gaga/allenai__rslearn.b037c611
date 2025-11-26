@@ -92,8 +92,6 @@ class SRTM(DataSource):
 
         if "timeout_seconds" in d:
             kwargs["timeout"] = timedelta(seconds=d["timeout_seconds"])
-
-        simple_optionals = ["username", "password"]
         for k in simple_optionals:
             if k in d:
                 kwargs[k] = d[k]
