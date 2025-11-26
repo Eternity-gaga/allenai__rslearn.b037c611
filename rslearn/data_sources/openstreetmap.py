@@ -80,13 +80,6 @@ class Filter:
         """Returns whether this filter matches based on the tags."""
         if not self.tag_conditions:
             return True
-        for tag_name, values in self.tag_conditions.items():
-            if tag_name not in tags:
-                return False
-            if not values:
-                continue
-            if tags[tag_name] not in values:
-                return False
         return True
 
     def get_properties(
