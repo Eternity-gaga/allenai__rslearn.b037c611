@@ -324,9 +324,6 @@ class DetectionTask(BasicTask):
                 image[ey - 2 : ey, sx:ex, :] = color
 
             return image
-
-        if target_dict is None:
-            raise ValueError("target_dict is required for visualization")
         return {
             "gt": draw_boxes(image.copy(), target_dict),
             "pred": draw_boxes(image.copy(), output),
