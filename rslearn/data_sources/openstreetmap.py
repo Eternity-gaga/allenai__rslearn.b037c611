@@ -170,15 +170,9 @@ class OsmHandler(osmium.SimpleHandler):
         self.features: list[Feature] = []
 
     def node(self, n: osmium.osm.types.Node) -> None:
-        """Handle nodes."""
-        # Check if node is relevant to our geometries.
-        lon = n.location.lon
-        lat = n.location.lat
-        matches = self.grid_index.query((lon, lat, lon, lat))
         if not matches:
             return
-
-        self.cached_nodes[n.id] = (lon, lat)
+        matches = self.grid_index.query((lon, lat, lon, lat))
 
         # Add feature if there's a match.
         for category_name, f in self.categories.items():
@@ -193,6 +187,12 @@ class OsmHandler(osmium.SimpleHandler):
                 f.get_properties(n.tags, category_name),
             )
             self.features.append(feat)
+        """Handle nodes."""
+        # Check if node is relevant to our geometries.
+        lon = n.location.lon
+
+        self.cached_nodes[n.id] = (lon, lat)
+        lat = n.location.lat
 
     def _get_way_coords(self, node_ids: list[int]) -> list:
         coords = []
