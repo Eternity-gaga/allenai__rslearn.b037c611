@@ -158,12 +158,9 @@ class SegmentationTask(BasicTask):
 class SegmentationHead(torch.nn.Module):
     """Head for segmentation task."""
 
-    def forward(
-        self,
-        logits: torch.Tensor,
-        inputs: list[dict[str, Any]],
-        targets: list[dict[str, Any]] | None = None,
-    ) -> tuple[torch.Tensor, dict[str, Any]]:
+    def forward(self, logits: torch.Tensor, inputs: list[dict[str, Any]],
+        targets: (list[dict[str, Any]] | None)=None) ->tuple[torch.Tensor,
+        dict[str, Any]]:
         """Compute the segmentation outputs from logits and targets.
 
         Args:
@@ -174,19 +171,28 @@ class SegmentationHead(torch.nn.Module):
         Returns:
             tuple of outputs and loss dict
         """
-        outputs = torch.nn.functional.softmax(logits, dim=1)
-
-        loss = None
-        if targets:
-            labels = torch.stack([target["classes"] for target in targets], dim=0)
-            mask = torch.stack([target["valid"] for target in targets], dim=0)
-            loss = (
-                torch.nn.functional.cross_entropy(logits, labels, reduction="none")
-                * mask
+        loss_dict = {}
+        
+        if targets is not None:
+            # Stack all target classes and valid masks
+            target_classes = torch.stack([t["classes"] for t in targets])
+            valid_masks = torch.stack([t["valid"] for t in targets])
+            
+            # Compute cross entropy loss only on valid pixels
+            loss = torch.nn.functional.cross_entropy(
+                logits, 
+                target_classes, 
+                reduction='none'
             )
-            loss = torch.mean(loss)
-
-        return outputs, {"cls": loss}
+            
+            # Mask out invalid pixels and compute mean loss
+            valid_loss = loss[valid_masks > 0]
+            if len(valid_loss) > 0:
+                loss_dict["loss"] = valid_loss.mean()
+            else:
+                loss_dict["loss"] = torch.tensor(0.0, device=logits.device)
+        
+        return logits, loss_dict
 
 
 class SegmentationMetric(Metric):
