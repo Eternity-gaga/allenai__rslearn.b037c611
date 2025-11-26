@@ -11,7 +11,7 @@ from rslearn.utils import Feature
 from .task import Task
 
 
-class MultiTask(Task):
+class MultiTask():
     """A task for training on multiple tasks."""
 
     def __init__(
