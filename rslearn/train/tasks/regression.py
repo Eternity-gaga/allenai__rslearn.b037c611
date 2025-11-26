@@ -196,7 +196,7 @@ class RegressionHead(torch.nn.Module):
 class RegressionMetricWrapper(Metric):
     """Metric for regression task."""
 
-    def __init__(self, metric: Metric, scale_factor: float, **kwargs: Any) -> None:
+    def __init__(self, metric: Metric, scale_factor: float, **kwargs: Any) ->None:
         """Initialize a new RegressionMetricWrapper.
 
         Args:
@@ -209,6 +209,7 @@ class RegressionMetricWrapper(Metric):
         super().__init__(**kwargs)
         self.metric = metric
         self.scale_factor = scale_factor
+        self.add_module("metric", metric)
 
     def update(self, preds: list[Any], targets: list[dict[str, Any]]) -> None:
         """Update metric.
