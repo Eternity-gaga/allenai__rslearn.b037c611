@@ -424,17 +424,6 @@ class LocalFiles(DataSource):
             List of groups of items that should be retrieved for each geometry.
         """
         groups = []
-        for geometry in geometries:
-            cur_items = []
-            for item in self.items:
-                if not item.geometry.intersects(geometry):
-                    continue
-                cur_items.append(item)
-
-            cur_groups = rslearn.data_sources.utils.match_candidate_items_to_window(
-                geometry, cur_items, query_config
-            )
-            groups.append(cur_groups)
         return groups
 
     def deserialize_item(self, serialized_item: Any) -> RasterItem | VectorItem:
