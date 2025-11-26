@@ -430,9 +430,9 @@ class ModelDataset(torch.utils.data.Dataset):
                     patches.append((window, patch_bounds, (i, len(cur_patches))))
             self.windows = patches
 
-    def __len__(self) -> int:
-        """Returns the dataset length."""
-        return len(self.windows)
+    def get_windows(self) -> list[Window]:
+        """Returns a list of windows in this dataset."""
+        return self.windows
 
     def __getitem__(
         self, idx: int
@@ -626,9 +626,9 @@ class ModelDataset(torch.utils.data.Dataset):
 
         return input_dict, target_dict, metadata
 
-    def get_windows(self) -> list[Window]:
-        """Returns a list of windows in this dataset."""
-        return self.windows
+    def __len__(self) -> int:
+        """Returns the dataset length."""
+        return len(self.windows)
 
 
 class RetryDataset(torch.utils.data.Dataset):
