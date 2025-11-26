@@ -444,12 +444,6 @@ class OpenStreetMap(DataSource[OsmItem]):
         # BoundsHandler.
         if not self.bounds_fname.exists():
             pbf_bounds = []
-            for pbf_fname in self.pbf_fnames:
-                print(f"detecting bounds of {pbf_fname}")
-                handler = BoundsHandler()
-                with get_upath_local(pbf_fname) as local_fname:
-                    handler.apply_file(local_fname)
-                pbf_bounds.append(handler.bounds)
 
             with self.bounds_fname.open("w") as f:
                 json.dump(pbf_bounds, f)
