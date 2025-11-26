@@ -203,12 +203,10 @@ class GeojsonCoordinateMode(Enum):
 @VectorFormats.register("geojson")
 class GeojsonVectorFormat(VectorFormat):
     """A vector format that uses one big GeoJSON."""
+    fname = 'data.geojson'
 
-    fname = "data.geojson"
-
-    def __init__(
-        self, coordinate_mode: GeojsonCoordinateMode = GeojsonCoordinateMode.PIXEL
-    ):
+    def __init__(self, coordinate_mode: GeojsonCoordinateMode=
+        GeojsonCoordinateMode.PIXEL):
         """Create a new GeojsonVectorFormat.
 
         Args:
@@ -221,9 +219,8 @@ class GeojsonVectorFormat(VectorFormat):
         """
         self.coordinate_mode = coordinate_mode
 
-    def encode_to_file(
-        self, fname: UPath, projection: Projection, features: list[Feature]
-    ) -> None:
+    def encode_to_file(self, fname: UPath, projection: Projection, features:
+        list[Feature]) ->None:
         """Encode vector data to a specific file.
 
         Args:
@@ -231,44 +228,51 @@ class GeojsonVectorFormat(VectorFormat):
             projection: the projection of the raster data
             features: the vector data
         """
-        fc: dict[str, Any] = {"type": "FeatureCollection"}
-
-        # Identify target projection and convert features.
-        # Also set the target projection in the FeatureCollection.
-        # For PIXEL mode, we need to use a custom encoding so the resolution is stored.
-        output_projection: Projection
-        if self.coordinate_mode == GeojsonCoordinateMode.PIXEL:
-            output_projection = projection
-            fc["properties"] = projection.serialize()
-        else:
-            if self.coordinate_mode == GeojsonCoordinateMode.CRS:
-                output_projection = Projection(projection.crs, 1, 1)
-            elif self.coordinate_mode == GeojsonCoordinateMode.WGS84:
-                output_projection = WGS84_PROJECTION
-
-            fc["crs"] = {
-                "type": "name",
-                "properties": {
-                    "name": output_projection.crs.to_wkt(),
-                },
-            }
-
-        fc["features"] = []
+        geojson_features = []
         for feat in features:
-            feat = feat.to_projection(output_projection)
-            fc["features"].append(feat.to_geojson())
+            if not feat.geometry.shp.is_valid:
+                continue
+            
+            # Transform geometry based on coordinate mode
+            if self.coordinate_mode == GeojsonCoordinateMode.CRS:
+                shp = shapely.transform(
+                    feat.geometry.shp,
+                    lambda array: array * np.array([[projection.x_resolution, projection.y_resolution]])
+                )
+            elif self.coordinate_mode == GeojsonCoordinateMode.WGS84:
+                if projection.crs != WGS84_PROJECTION.crs:
+                    shp = shapely.transform(
+                        feat.geometry.shp,
+                        lambda array: projection.transform_to_wgs84(array)
+                    )
+                else:
+                    shp = feat.geometry.shp
+            else:  # PIXEL
+                shp = feat.geometry.shp
+            
+            # Create new feature with transformed geometry
+            transformed_feat = Feature(
+                STGeometry(projection, shp, None),
+                feat.properties
+            )
+            try:
+                geojson_features.append(transformed_feat.to_geojson())
+            except Exception as e:
+                logger.warning(f"Failed to serialize feature: {e}")
+                continue
 
-        logger.debug(
-            "writing features to %s with coordinate mode %s",
-            fname,
-            self.coordinate_mode,
-        )
+        fc = {
+            "type": "FeatureCollection",
+            "features": geojson_features,
+            "properties": projection.serialize() if self.coordinate_mode == GeojsonCoordinateMode.PIXEL else {}
+        }
+        
+        fname.parent.mkdir(parents=True, exist_ok=True)
         with fname.open("w") as f:
             json.dump(fc, f)
 
-    def encode_vector(
-        self, path: UPath, projection: Projection, features: list[Feature]
-    ) -> None:
+    def encode_vector(self, path: UPath, projection: Projection, features:
+        list[Feature]) ->None:
         """Encodes vector data.
 
         Args:
@@ -276,10 +280,9 @@ class GeojsonVectorFormat(VectorFormat):
             projection: the projection of the raster data
             features: the vector data
         """
-        path.mkdir(parents=True, exist_ok=True)
         self.encode_to_file(path / self.fname, projection, features)
 
-    def decode_from_file(self, fname: UPath) -> list[Feature]:
+    def decode_from_file(self, fname: UPath) ->list[Feature]:
         """Decodes vector data from a filename.
 
         Args:
@@ -288,25 +291,40 @@ class GeojsonVectorFormat(VectorFormat):
         Returns:
             the vector data
         """
+        if not fname.exists():
+            return []
+            
         with fname.open("r") as f:
             fc = json.load(f)
-
-        # Detect the projection that the features are stored under.
+        
         if "properties" in fc and "crs" in fc["properties"]:
-            # Means it uses our custom Projection encoding.
             projection = Projection.deserialize(fc["properties"])
-        elif "crs" in fc:
-            # Means it uses standard GeoJSON CRS encoding.
-            crs = CRS.from_string(fc["crs"]["properties"]["name"])
-            projection = Projection(crs, 1, 1)
         else:
-            # Otherwise it should be WGS84 (GeoJSONs created in rslearn should include
-            # the "crs" attribute, but maybe it was created externally).
             projection = WGS84_PROJECTION
 
-        return [Feature.from_geojson(projection, feat) for feat in fc["features"]]
+        features = []
+        for feat in fc["features"]:
+            shp = shapely.geometry.shape(feat["geometry"])
+            
+            # Transform back to pixel coordinates if needed
+            if self.coordinate_mode == GeojsonCoordinateMode.CRS:
+                shp = shapely.transform(
+                    shp,
+                    lambda array: array / np.array([[projection.x_resolution, projection.y_resolution]])
+                )
+            elif self.coordinate_mode == GeojsonCoordinateMode.WGS84:
+                if projection.crs != WGS84_PROJECTION.crs:
+                    shp = shapely.transform(
+                        shp,
+                        lambda array: projection.transform_from_wgs84(array)
+                    )
+            
+            feat["geometry"] = json.loads(shapely.to_geojson(shp))
+            features.append(Feature.from_geojson(projection, feat))
+            
+        return features
 
-    def decode_vector(self, path: UPath, bounds: PixelBounds) -> list[Feature]:
+    def decode_vector(self, path: UPath, bounds: PixelBounds) ->list[Feature]:
         """Decodes vector data.
 
         Args:
@@ -316,10 +334,24 @@ class GeojsonVectorFormat(VectorFormat):
         Returns:
             the vector data
         """
-        return self.decode_from_file(path / self.fname)
+        fname = path / self.fname
+        if not fname.exists():
+            return []
+            
+        features = self.decode_from_file(fname)
+        
+        # Filter features by bounds if in pixel coordinates
+        if self.coordinate_mode == GeojsonCoordinateMode.PIXEL:
+            bounds_poly = shapely.box(bounds[0], bounds[1], bounds[2], bounds[3])
+            features = [
+                feat for feat in features 
+                if feat.geometry.shp.intersects(bounds_poly)
+            ]
+            
+        return features
 
     @staticmethod
-    def from_config(name: str, config: dict[str, Any]) -> "GeojsonVectorFormat":
+    def from_config(name: str, config: dict[str, Any]) ->'GeojsonVectorFormat':
         """Create a GeojsonVectorFormat from a config dict.
 
         Args:
@@ -329,10 +361,10 @@ class GeojsonVectorFormat(VectorFormat):
         Returns:
             the GeojsonVectorFormat
         """
-        kwargs = {}
-        if "coordinate_mode" in config:
-            kwargs["coordinate_mode"] = GeojsonCoordinateMode(config["coordinate_mode"])
-        return GeojsonVectorFormat(**kwargs)
+        coordinate_mode = GeojsonCoordinateMode(
+            config.get("coordinate_mode", "pixel")
+        )
+        return GeojsonVectorFormat(coordinate_mode=coordinate_mode)
 
 
 def load_vector_format(config: VectorFormatConfig) -> VectorFormat:
