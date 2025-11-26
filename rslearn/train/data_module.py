@@ -87,7 +87,7 @@ class RslearnDataModule(L.LightningDataModule):
         """
         stage_to_splits = {
             "fit": ["train", "val"],
-            "validate": ["val"],
+            "validation": ["val"],
             "test": ["test"],
             "predict": ["predict"],
         }
