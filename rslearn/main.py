@@ -248,7 +248,7 @@ def add_apply_on_windows_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--batch-size",
         type=int,
-        default=1,
+        default=0,
         help="Number of windows to process in each batch (default 1)",
     )
     parser.add_argument(
