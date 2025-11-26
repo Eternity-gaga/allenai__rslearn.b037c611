@@ -577,7 +577,7 @@ class MaterializeHandler:
     def __init__(self, ignore_errors: bool = False) -> None:
         """Initialize a MaterializeHandler."""
         self.dataset: Dataset | None = None
-        self.ignore_errors = ignore_errors
+        self.ignore_error = ignore_errors
 
     def set_dataset(self, dataset: Dataset) -> None:
         """Captures the dataset from apply_on_windows_args.
