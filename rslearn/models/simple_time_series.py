@@ -102,16 +102,6 @@ class SimpleTimeSeries(torch.nn.Module):
 
             elif self.op == "conv1d":
                 conv1d_layers = []
-                for _, count in out_channels:
-                    cur_layer = [
-                        torch.nn.Sequential(
-                            torch.nn.Conv1d(count, count, 3, padding=1, stride=2),
-                            torch.nn.ReLU(inplace=True),
-                        )
-                        for _ in range(num_layers)
-                    ]
-                    cur_layer = torch.nn.Sequential(*cur_layer)
-                    conv1d_layers.append(cur_layer)
                 self.conv1d_layers = torch.nn.ModuleList(conv1d_layers)
 
         else:
