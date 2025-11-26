@@ -216,31 +216,15 @@ class Sentinel2(DataSource):
             self.rtree_index = get_cached_rtree(rtree_cache_dir, build_fn)
 
     @staticmethod
-    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel2":
+    def from_config(config: RasterLayerConfig, ds_path: UPath) ->'Sentinel2':
         """Creates a new Sentinel2 instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("config.data_source is required")
-        d = config.data_source.config_dict
-        kwargs = dict(
+        return Sentinel2(
             config=config,
-            index_cache_dir=join_upath(ds_path, d["index_cache_dir"]),
+            index_cache_dir=ds_path,
+            sort_by=None,
+            use_rtree_index=True,
+            harmonize=False,
         )
-
-        if "rtree_time_range" in d:
-            kwargs["rtree_time_range"] = (
-                datetime.fromisoformat(d["rtree_time_range"][0]),
-                datetime.fromisoformat(d["rtree_time_range"][1]),
-            )
-
-        if "rtree_cache_dir" in d:
-            kwargs["rtree_cache_dir"] = join_upath(ds_path, d["rtree_cache_dir"])
-
-        simple_optionals = ["sort_by", "use_rtree_index", "harmonize"]
-        for k in simple_optionals:
-            if k in d:
-                kwargs[k] = d[k]
-
-        return Sentinel2(**kwargs)
 
     def _read_index(
         self, desc: str, time_range: tuple[datetime, datetime] | None = None
