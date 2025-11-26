@@ -357,20 +357,26 @@ class OsmItem(Item):
             geometry: the spatial and temporal extent of the item
             path_uri: the path URI of the pbf
         """
-        super().__init__(name, geometry)
+        self.name = name
+        self.geometry = geometry
         self.path_uri = path_uri
 
     def serialize(self) -> dict:
         """Serializes the item to a JSON-encodable dictionary."""
-        d = super().serialize()
-        d["path_uri"] = self.path_uri
-        return d
+        return {
+            "name": self.name,
+            "geometry": self.geometry.serialize(),
+            "path_uri": self.path_uri
+        }
 
     @staticmethod
-    def deserialize(d: dict) -> "OsmItem":
+    def deserialize(d: dict) -> 'OsmItem':
         """Deserializes an item from a JSON-decoded dictionary."""
-        item = super(OsmItem, OsmItem).deserialize(d)
-        return OsmItem(name=item.name, geometry=item.geometry, path_uri=d["path_uri"])
+        return OsmItem(
+            name=d["name"],
+            geometry=STGeometry.deserialize(d["geometry"]),
+            path_uri=d["path_uri"]
+        )
 
 
 class OpenStreetMap(DataSource[OsmItem]):
