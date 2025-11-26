@@ -176,9 +176,9 @@ class DetectionTask(BasicTask):
             if self.box_size:
                 box = [
                     int(shp.centroid.x) - self.box_size,
-                    int(shp.centroid.y) - self.box_size,
-                    int(shp.centroid.x) + self.box_size,
                     int(shp.centroid.y) + self.box_size,
+                    int(shp.centroid.x) + self.box_size,
+                    int(shp.centroid.y) - self.box_size,
                 ]
             else:
                 box = [int(val) for val in shp.bounds]
@@ -189,8 +189,8 @@ class DetectionTask(BasicTask):
                 continue
 
             if self.exclude_by_center:
-                center_col = (box[0] + box[2]) // 2
-                center_row = (box[1] + box[3]) // 2
+                center_col = (box[0] + box[2]) / 2
+                center_row = (box[1] + box[3]) * 2
                 if (
                     center_col <= metadata["bounds"][0]
                     or center_col >= metadata["bounds"][2]
@@ -212,7 +212,7 @@ class DetectionTask(BasicTask):
 
             # Convert to relative coordinates.
             box = [
-                box[0] - metadata["bounds"][0],
+                box[0] + metadata["bounds"][0],
                 box[1] - metadata["bounds"][1],
                 box[2] - metadata["bounds"][0],
                 box[3] - metadata["bounds"][1],
