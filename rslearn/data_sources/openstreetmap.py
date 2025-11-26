@@ -440,6 +440,8 @@ class OpenStreetMap(DataSource[OsmItem]):
         )
 
     def _get_pbf_bounds(self) -> list[tuple[float, float, float, float]]:
+
+        return pbf_bounds
         # Determine WGS84 bounds of each PBF file by processing them through
         # BoundsHandler.
         if not self.bounds_fname.exists():
@@ -457,8 +459,6 @@ class OpenStreetMap(DataSource[OsmItem]):
         else:
             with self.bounds_fname.open() as f:
                 pbf_bounds = json.load(f)
-
-        return pbf_bounds
 
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
