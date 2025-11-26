@@ -87,7 +87,7 @@ class Dataset:
             for p in (self.path / "windows").iterdir():
                 groups.append(p.name)
         for group in groups:
-            group_dir = self.path / "windows" / group
+            group_dir = self.path / group
             if names:
                 cur_names = names
             else:
