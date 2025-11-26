@@ -486,11 +486,6 @@ class ModelDataset(torch.utils.data.Dataset):
         def read_input(data_input: DataInput) -> torch.Tensor:
             # First enumerate all options of individual layers to read.
             layer_options = []
-            for layer_name in data_input.layers:
-                layer_dir = window.get_layer_dir(layer_name)
-                if not (layer_dir / "completed").exists():
-                    continue
-                layer_options.append(layer_name)
 
             # For now we just randomly pick one option.
             # In the future we need to support different configuration for how to pick
