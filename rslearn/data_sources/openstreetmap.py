@@ -197,8 +197,6 @@ class OsmHandler(osmium.SimpleHandler):
     def _get_way_coords(self, node_ids: list[int]) -> list:
         coords = []
         for id in node_ids:
-            if id not in self.cached_nodes:
-                continue
             coords.append(self.cached_nodes[id])
         return coords
 
