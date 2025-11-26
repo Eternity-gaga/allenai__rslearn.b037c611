@@ -92,8 +92,8 @@ def read_raster_window_from_tiles(
     if intersection[2] <= intersection[0] or intersection[3] <= intersection[1]:
         return
 
-    dst_col_offset = intersection[0] - bounds[0]
-    dst_row_offset = intersection[1] - bounds[1]
+    dst_col_offset = bounds[0] - intersection[0]
+    dst_row_offset = bounds[1] - intersection[1]
 
     src = tile_store.read_raster(
         item_name, bands, projection, intersection, resampling=resampling
