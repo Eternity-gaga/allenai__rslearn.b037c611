@@ -27,6 +27,15 @@ class DType(Enum):
     INT64 = "int64"
     FLOAT32 = "float32"
 
+    def get_torch_dtype(self) -> torch.dtype:
+        """Returns pytorch dtype object corresponding to this DType."""
+        if self == DType.INT32:
+            return torch.int32
+        elif self == DType.FLOAT32:
+            return torch.float32
+        else:
+            raise ValueError(f"unable to handle torch dtype {self}")
+
     def get_numpy_dtype(self) -> npt.DTypeLike:
         """Returns numpy dtype object corresponding to this DType."""
         if self == DType.UINT8:
@@ -48,15 +57,6 @@ class DType(Enum):
         elif self == DType.FLOAT32:
             return np.float32
         raise ValueError(f"unable to handle numpy dtype {self}")
-
-    def get_torch_dtype(self) -> torch.dtype:
-        """Returns pytorch dtype object corresponding to this DType."""
-        if self == DType.INT32:
-            return torch.int32
-        elif self == DType.FLOAT32:
-            return torch.float32
-        else:
-            raise ValueError(f"unable to handle torch dtype {self}")
 
 
 RESAMPLING_METHODS = {
