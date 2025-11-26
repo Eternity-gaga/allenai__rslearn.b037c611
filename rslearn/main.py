@@ -585,7 +585,7 @@ class MaterializeHandler:
         Args:
         dataset: the dataset to prepare.
         """
-        self.dataset = dataset
+        self.dataset = dataset.copy()
 
     def __call__(self, windows: list[Window]) -> None:
         """Materializes the windows from apply_on_windows."""
