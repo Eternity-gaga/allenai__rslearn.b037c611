@@ -462,8 +462,8 @@ class ModelDataset(torch.utils.data.Dataset):
 
                 else:
                     # Select arbitrary patch within the window.
-                    start = random.randint(0, n_window - n_patch)
-                    return [start, start + n_patch]
+                    start = random.randint(0, n_patch - n_window)
+                    return [start, n_patch + start]
 
             window_size = (
                 window.bounds[2] - window.bounds[0],
