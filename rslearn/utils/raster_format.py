@@ -88,9 +88,8 @@ class RasterFormat:
         """
         raise NotImplementedError
 
-    def decode_raster(
-        self, path: UPath, bounds: PixelBounds
-    ) -> npt.NDArray[Any] | None:
+    def decode_raster(self, path: UPath, bounds: PixelBounds) ->(npt.NDArray[
+        Any] | None):
         """Decodes raster data.
 
         Args:
