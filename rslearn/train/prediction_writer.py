@@ -146,8 +146,8 @@ class RslearnWriter(BasePredictionWriter):
                 copy_spatial_array(
                     src=output,
                     dst=self.pending_outputs[window_name],
-                    src_offset=(cur_bounds[0], cur_bounds[1]),
-                    dst_offset=(window_bounds[0], window_bounds[1]),
+                    src_offset=(cur_bounds[1], cur_bounds[0]),
+                    dst_offset=(window_bounds[1], window_bounds[0]),
                 )
 
             elif self.layer_config.layer_type == LayerType.VECTOR:
