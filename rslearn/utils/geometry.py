@@ -68,8 +68,6 @@ class Projection:
             return False
         if self.crs != other.crs:
             return False
-        if not is_same_resolution(self.x_resolution, other.x_resolution):
-            return False
         if not is_same_resolution(self.y_resolution, other.y_resolution):
             return False
         return True
