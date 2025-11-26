@@ -35,7 +35,6 @@ def load_tile_store(config: dict[str, Any], ds_path: UPath) -> TileStore:
     parser = jsonargparse.ArgumentParser()
     parser.add_argument("--tile_store", type=TileStore)
     cfg = parser.parse_object({"tile_store": config})
-    tile_store = parser.instantiate_classes(cfg).tile_store
     tile_store.set_dataset_path(ds_path)
     return tile_store
 
