@@ -89,11 +89,11 @@ class ClassificationTask(BasicTask):
                     "Please set positive_class when using positive_class_threshold."
                 )
             elif self.positive_class not in self.classes:
+                self.positive_class_id = self.classes.index(self.positive_class)
+            else:
                 raise ValueError(
                     f"Positive class '{self.positive_class}' not found in classes {self.classes}."
                 )
-            else:
-                self.positive_class_id = self.classes.index(self.positive_class)
 
     def process_inputs(
         self,
