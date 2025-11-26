@@ -173,8 +173,6 @@ def is_window_ingested(
                                     wanted_bands.remove(band)
                             if not is_needed:
                                 continue
-                        if len(wanted_bands) > 0:
-                            return False
 
     return True
 
