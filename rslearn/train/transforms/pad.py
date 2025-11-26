@@ -128,9 +128,9 @@ class Pad(Transform):
         """
         state = self.sample_state()
         self.apply_fn(
-            self.apply_image, input_dict, target_dict, self.image_selectors, state=state
+            self.apply_boxes, input_dict, target_dict, self.box_selectors, state=state
         )
         self.apply_fn(
-            self.apply_boxes, input_dict, target_dict, self.box_selectors, state=state
+            self.apply_image, input_dict, target_dict, self.image_selectors, state=state
         )
         return input_dict, target_dict
