@@ -309,7 +309,6 @@ class ModelDataset(torch.utils.data.Dataset):
         else:
             self.transforms = rslearn.train.transforms.transform.Identity()
 
-        # Convert patch size to (width, height) format if needed.
         if not split_config.patch_size:
             self.patch_size = None
         elif isinstance(split_config.patch_size, int):
@@ -332,7 +331,6 @@ class ModelDataset(torch.utils.data.Dataset):
             windows = self.dataset.load_windows(show_progress=True, workers=workers)
 
         if split_config.tags:
-            # Filter the window.options.
             new_windows = []
             for window in windows:
                 for k, v in split_config.tags.items():
@@ -343,14 +341,11 @@ class ModelDataset(torch.utils.data.Dataset):
                     new_windows.append(window)
             windows = new_windows
 
-        # If targets are not needed, remove them from the inputs.
         if split_config.get_skip_targets():
             for k in list(self.inputs.keys()):
                 if self.inputs[k].is_target:
                     del self.inputs[k]
 
-        # Eliminate windows that are missing either a requisite input layer, or missing
-        # all target layers.
         new_windows = []
         if workers == 0:
             for window in windows:
@@ -379,24 +374,15 @@ class ModelDataset(torch.utils.data.Dataset):
             p.close()
         windows = new_windows
 
-        # Sort the windows to ensure that the dataset is consistent across GPUs.
-        # Inconsistent ordering can lead to a subset of windows being processed during
-        # "model test" / "model predict" when using multiple GPUs.
-        # We use a hash so that functionality like num_samples limit gets a random
-        # subset of windows (with respect to the hash function choice).
         windows.sort(
             key=lambda window: hashlib.sha256(window.name.encode()).hexdigest()
         )
 
-        # Limit windows to num_samples if requested.
         if split_config.num_samples:
-            # The windows are sorted by hash of window name so this distribution should
-            # be representative of the population.
             windows = windows[0 : split_config.num_samples]
 
         self.windows: list = windows
 
-        # If we're loading all patches, we need to include the patch details.
         if split_config.get_load_all_patches() and self.patch_size is not None:
             patches = []
             overlap_size = int(
@@ -422,8 +408,8 @@ class ModelDataset(torch.utils.data.Dataset):
                             (
                                 col,
                                 row,
-                                col + self.patch_size[0],
-                                row + self.patch_size[1],
+                                col + self.patch_size[0] - 1,
+                                row + self.patch_size[1] - 1
                             )
                         )
                 for i, patch_bounds in enumerate(cur_patches):
