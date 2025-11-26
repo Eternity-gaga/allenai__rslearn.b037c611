@@ -46,7 +46,7 @@ class RegressionTask(BasicTask):
         self.scale_factor = scale_factor
         self.metric_mode = metric_mode
 
-        if not self.filters:
+        if self.filters is None:
             self.filters = []
 
     def process_inputs(
