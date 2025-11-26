@@ -89,18 +89,6 @@ class Filter:
                 return False
         return True
 
-    def get_properties(
-        self, tags: dict[str, str], category_name: str
-    ) -> dict[str, Any]:
-        """Returns properties for the output feature."""
-        properties = {"category": category_name}
-        if self.tag_properties:
-            for tag_name, prop_name in self.tag_properties.items():
-                if tag_name not in tags:
-                    continue
-                properties[prop_name] = tags[tag_name]
-        return properties
-
 
 class BoundsHandler(osmium.SimpleHandler):
     """An osmium handler for computing the bounds of an input file."""
