@@ -483,8 +483,6 @@ class IngestHandler:
     def _load_layer_data_for_windows(
         self, windows: list[Window], workers: int
     ) -> list[tuple[Window, dict[str, WindowLayerData]]]:
-        if workers == 0:
-            return [(_load_window_layer_datas(window)) for window in windows]
         p = multiprocessing.Pool(workers)
         outputs = p.imap_unordered(_load_window_layer_datas, windows)
         windows_and_layer_datas = []
