@@ -206,20 +206,73 @@ class GeojsonVectorFormat(VectorFormat):
 
     fname = "data.geojson"
 
-    def __init__(
-        self, coordinate_mode: GeojsonCoordinateMode = GeojsonCoordinateMode.PIXEL
-    ):
-        """Create a new GeojsonVectorFormat.
+    @staticmethod
+    def from_config(name: str, config: dict[str, Any]) -> "GeojsonVectorFormat":
+        """Create a GeojsonVectorFormat from a config dict.
 
         Args:
-            coordinate_mode: the projection to use for coordinates written to the
-                GeoJSON files. PIXEL means we write them as is, CRS means we just undo
-                the resolution in the Projection so they are in CRS coordinates, and
-                WGS84 means we always write longitude/latitude. When using PIXEL, the
-                GeoJSON will not be readable by GIS tools since it relies on a custom
-                encoding.
+            name: the name of this format
+            config: the config dict
+
+        Returns:
+            the GeojsonVectorFormat
         """
-        self.coordinate_mode = coordinate_mode
+        kwargs = {}
+        if "coordinate_mode" in config:
+            kwargs["coordinate_mode"] = GeojsonCoordinateMode(config["coordinate_mode"])
+        return GeojsonVectorFormat(**kwargs)
+
+    def decode_from_file(self, fname: UPath) -> list[Feature]:
+        """Decodes vector data from a filename.
+
+        Args:
+            fname: the filename to read.
+
+        Returns:
+            the vector data
+        """
+        with fname.open("r") as f:
+            fc = json.load(f)
+
+        # Detect the projection that the features are stored under.
+        if "properties" in fc and "crs" in fc["properties"]:
+            # Means it uses our custom Projection encoding.
+            projection = Projection.deserialize(fc["properties"])
+        elif "crs" in fc:
+            # Means it uses standard GeoJSON CRS encoding.
+            crs = CRS.from_string(fc["crs"]["properties"]["name"])
+            projection = Projection(crs, 1, 1)
+        else:
+            # Otherwise it should be WGS84 (GeoJSONs created in rslearn should include
+            # the "crs" attribute, but maybe it was created externally).
+            projection = WGS84_PROJECTION
+
+        return [Feature.from_geojson(projection, feat) for feat in fc["features"]]
+
+    def decode_vector(self, path: UPath, bounds: PixelBounds) -> list[Feature]:
+        """Decodes vector data.
+
+        Args:
+            path: the directory to read from
+            bounds: the bounds of the vector data to read
+
+        Returns:
+            the vector data
+        """
+        return self.decode_from_file(path / self.fname)
+
+    def encode_vector(
+        self, path: UPath, projection: Projection, features: list[Feature]
+    ) -> None:
+        """Encodes vector data.
+
+        Args:
+            path: the directory to write to
+            projection: the projection of the raster data
+            features: the vector data
+        """
+        path.mkdir(parents=True, exist_ok=True)
+        self.encode_to_file(path / self.fname, projection, features)
 
     def encode_to_file(
         self, fname: UPath, projection: Projection, features: list[Feature]
@@ -266,73 +319,20 @@ class GeojsonVectorFormat(VectorFormat):
         with fname.open("w") as f:
             json.dump(fc, f)
 
-    def encode_vector(
-        self, path: UPath, projection: Projection, features: list[Feature]
-    ) -> None:
-        """Encodes vector data.
+    def __init__(
+        self, coordinate_mode: GeojsonCoordinateMode = GeojsonCoordinateMode.PIXEL
+    ):
+        """Create a new GeojsonVectorFormat.
 
         Args:
-            path: the directory to write to
-            projection: the projection of the raster data
-            features: the vector data
+            coordinate_mode: the projection to use for coordinates written to the
+                GeoJSON files. PIXEL means we write them as is, CRS means we just undo
+                the resolution in the Projection so they are in CRS coordinates, and
+                WGS84 means we always write longitude/latitude. When using PIXEL, the
+                GeoJSON will not be readable by GIS tools since it relies on a custom
+                encoding.
         """
-        path.mkdir(parents=True, exist_ok=True)
-        self.encode_to_file(path / self.fname, projection, features)
-
-    def decode_from_file(self, fname: UPath) -> list[Feature]:
-        """Decodes vector data from a filename.
-
-        Args:
-            fname: the filename to read.
-
-        Returns:
-            the vector data
-        """
-        with fname.open("r") as f:
-            fc = json.load(f)
-
-        # Detect the projection that the features are stored under.
-        if "properties" in fc and "crs" in fc["properties"]:
-            # Means it uses our custom Projection encoding.
-            projection = Projection.deserialize(fc["properties"])
-        elif "crs" in fc:
-            # Means it uses standard GeoJSON CRS encoding.
-            crs = CRS.from_string(fc["crs"]["properties"]["name"])
-            projection = Projection(crs, 1, 1)
-        else:
-            # Otherwise it should be WGS84 (GeoJSONs created in rslearn should include
-            # the "crs" attribute, but maybe it was created externally).
-            projection = WGS84_PROJECTION
-
-        return [Feature.from_geojson(projection, feat) for feat in fc["features"]]
-
-    def decode_vector(self, path: UPath, bounds: PixelBounds) -> list[Feature]:
-        """Decodes vector data.
-
-        Args:
-            path: the directory to read from
-            bounds: the bounds of the vector data to read
-
-        Returns:
-            the vector data
-        """
-        return self.decode_from_file(path / self.fname)
-
-    @staticmethod
-    def from_config(name: str, config: dict[str, Any]) -> "GeojsonVectorFormat":
-        """Create a GeojsonVectorFormat from a config dict.
-
-        Args:
-            name: the name of this format
-            config: the config dict
-
-        Returns:
-            the GeojsonVectorFormat
-        """
-        kwargs = {}
-        if "coordinate_mode" in config:
-            kwargs["coordinate_mode"] = GeojsonCoordinateMode(config["coordinate_mode"])
-        return GeojsonVectorFormat(**kwargs)
+        self.coordinate_mode = coordinate_mode
 
 
 def load_vector_format(config: VectorFormatConfig) -> VectorFormat:
