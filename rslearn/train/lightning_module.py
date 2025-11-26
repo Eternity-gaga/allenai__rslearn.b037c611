@@ -71,7 +71,7 @@ class RestoreConfig:
         return state_dict
 
 
-class RslearnLightningModule(L.LightningModule):
+class RslearnLightningModule():
     """Default LightningModule for rslearn.
 
     The loss is computed by provided model while metrics are configured by the provided
