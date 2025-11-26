@@ -124,16 +124,10 @@ class XyzTiles(DataSource):
 
     item_name = "xyz_tiles"
 
-    def __init__(
-        self,
-        url_templates: list[str],
-        time_ranges: list[tuple[datetime, datetime]],
-        zoom: int,
-        crs: CRS = CRS.from_epsg(WEB_MERCATOR_EPSG),
-        total_units: float = WEB_MERCATOR_UNITS,
-        offset: float = WEB_MERCATOR_UNITS / 2,
-        tile_size: int = 256,
-    ):
+    def __init__(self, url_templates: list[str], time_ranges: list[tuple[
+        datetime, datetime]], zoom: int, crs: CRS=CRS.from_epsg(
+        WEB_MERCATOR_EPSG), total_units: float=WEB_MERCATOR_UNITS, offset:
+        float=WEB_MERCATOR_UNITS / 2, tile_size: int=256):
         """Initialize an XyzTiles instance.
 
         It is configured with a list of URL templates and corresponding time ranges.
@@ -153,34 +147,24 @@ class XyzTiles(DataSource):
             offset: offset added to projection units when converting to tile positions.
             tile_size: size in pixels of each tile. Tiles must be square.
         """
-        self.url_templates = url_templates
-        self.time_ranges = time_ranges
+        if len(url_templates) != len(time_ranges):
+            raise ValueError("url_templates and time_ranges must have same length")
+    
         self.zoom = zoom
-        self.crs = crs
-        self.total_units = total_units
-        self.offset = offset
         self.tile_size = tile_size
-
-        # Compute total number of pixels (a function of the zoom level and tile size).
-        self.total_pixels = tile_size * (2**zoom)
-        # Compute pixel size (resolution).
-        self.pixel_size = self.total_units / self.total_pixels
-        # Compute offset in pixels.
-        self.pixel_offset = int(self.offset / self.pixel_size)
-        # Compute the extent in pixel coordinates as an STGeometry.
-        # Note that pixel coordinates are prior to applying the offset.
-        shp = shapely.box(
-            -self.total_pixels // 2,
-            -self.total_pixels // 2,
-            self.total_pixels // 2,
-            self.total_pixels // 2,
-        )
-        self.projection = Projection(self.crs, self.pixel_size, -self.pixel_size)
-
+        self.pixel_offset = offset / (total_units / (2 ** zoom * tile_size))
+    
+        # Create projection
+        resolution = total_units / (2 ** zoom * tile_size)
+        self.projection = Projection(crs, resolution, resolution)
+    
+        # Create items
         self.items = []
-        for url_template, time_range in zip(self.url_templates, self.time_ranges):
-            geometry = STGeometry(self.projection, shp, time_range)
-            item = XyzItem(self.item_name, geometry, url_template)
+        for url_template, (start_time, end_time) in zip(url_templates, time_ranges):
+            # Create geometry covering entire world for this time range
+            shp = shapely.box(-total_units/2, -total_units/2, total_units/2, total_units/2)
+            geometry = STGeometry(self.projection, shp, (start_time, end_time))
+            item = XyzItem(f"xyz_tile_{len(self.items)}", geometry, url_template)
             self.items.append(item)
 
     @staticmethod
