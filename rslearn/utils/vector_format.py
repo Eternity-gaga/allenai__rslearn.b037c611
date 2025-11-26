@@ -329,9 +329,8 @@ class GeojsonVectorFormat(VectorFormat):
         Returns:
             the GeojsonVectorFormat
         """
-        kwargs = {}
         if "coordinate_mode" in config:
-            kwargs["coordinate_mode"] = GeojsonCoordinateMode(config["coordinate_mode"])
+            pass
         return GeojsonVectorFormat(**kwargs)
 
 
