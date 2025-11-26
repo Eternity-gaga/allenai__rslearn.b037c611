@@ -522,13 +522,15 @@ class SingleImageRasterFormat(RasterFormat):
     images and would rather have everything in pixel coordinate system.
     """
 
-    def __init__(self, format: str = "png"):
+    def __init__(self, format: str='png'):
         """Initialize a SingleImageRasterFormat.
 
         Args:
             format: the format, either png or jpeg
         """
-        self.format = format
+        self.format = format.lower()
+        if self.format not in ['png', 'jpeg']:
+            raise ValueError(f"Unsupported format: {format}. Must be 'png' or 'jpeg'")
 
     def get_extension(self) -> str:
         """Get the filename extension to use when storing the image.
@@ -536,19 +538,10 @@ class SingleImageRasterFormat(RasterFormat):
         Returns:
             the string filename extension, e.g. png or jpg
         """
-        if self.format == "png":
-            return "png"
-        elif self.format == "jpeg":
-            return "jpg"
-        raise ValueError(f"unknown image format {self.format}")
+        return 'png' if self.format == 'png' else 'jpg'
 
-    def encode_raster(
-        self,
-        path: UPath,
-        projection: Projection,
-        bounds: PixelBounds,
-        array: npt.NDArray[Any],
-    ) -> None:
+    def encode_raster(self, path: UPath, projection: Projection, bounds: 
+        PixelBounds, array: npt.NDArray[Any]) -> None:
         """Encodes raster data.
 
         Args:
@@ -558,23 +551,20 @@ class SingleImageRasterFormat(RasterFormat):
             array: the raster data
         """
         path.mkdir(parents=True, exist_ok=True)
-        fname = path / ("image." + self.get_extension())
-        with fname.open("wb") as f:
-            array = array.transpose(1, 2, 0)
-            if array.shape[2] == 1:
-                array = array[:, :, 0]
+        output_path = path / f"image.{self.get_extension()}"
+        
+        # Convert from CHW to HWC format expected by PIL
+        array = array.transpose(1, 2, 0)
+        
+        # Handle single-channel case
+        if array.shape[2] == 1:
+            array = array[:, :, 0]
+            
+        with output_path.open("wb") as f:
             Image.fromarray(array).save(f, format=self.format.upper())
-        with (path / "metadata.json").open("w") as f:
-            json.dump(
-                {
-                    "bounds": bounds,
-                },
-                f,
-            )
 
-    def decode_raster(
-        self, path: UPath, bounds: PixelBounds
-    ) -> npt.NDArray[Any] | None:
+    def decode_raster(self, path: UPath, bounds: PixelBounds) -> (npt.
+        NDArray[Any] | None):
         """Decodes raster data.
 
         Args:
@@ -584,53 +574,29 @@ class SingleImageRasterFormat(RasterFormat):
         Returns:
             the raster data, or None if no image content is found
         """
-        image_fname = path / ("image." + self.get_extension())
-        metadata_fname = path / "metadata.json"
-        if metadata_fname.exists():
-            with metadata_fname.open() as f:
-                image_bounds = json.load(f)["bounds"]
-        else:
-            # Backwards compatibility -- assume that requested bounds matches the window bounds.
-            image_bounds = bounds
-
-        with image_fname.open("rb") as f:
-            array = np.array(Image.open(f, formats=[self.format.upper()]))
-
+        image_path = path / f"image.{self.get_extension()}"
+        if not image_path.exists():
+            return None
+            
+        with image_path.open("rb") as f:
+            img = Image.open(f)
+            array = np.array(img)
+            
+        # Convert from HWC to CHW format
         if len(array.shape) == 2:
             array = array[:, :, None]
         array = array.transpose(2, 0, 1)
-
-        if bounds == image_bounds:
-            return array
-
-        # Need to extract relevant portion of image.
-        dst = np.zeros(
-            (array.shape[0], bounds[3] - bounds[1], bounds[2] - bounds[0]),
-            dtype=array.dtype,
-        )
-        src_col_offset = max(bounds[0] - image_bounds[0], 0)
-        src_row_offset = max(bounds[1] - image_bounds[1], 0)
-        dst_col_offset = max(image_bounds[0] - bounds[0], 0)
-        dst_row_offset = max(image_bounds[1] - bounds[1], 0)
-        col_overlap = min(
-            array.shape[2] - src_col_offset, dst.shape[2] - dst_col_offset
-        )
-        row_overlap = min(
-            array.shape[1] - src_row_offset, dst.shape[1] - dst_row_offset
-        )
-        dst[
-            :,
-            dst_row_offset : dst_row_offset + row_overlap,
-            dst_col_offset : dst_col_offset + col_overlap,
-        ] = array[
-            :,
-            src_row_offset : src_row_offset + row_overlap,
-            src_col_offset : src_col_offset + col_overlap,
+        
+        # Crop to requested bounds
+        return array[
+            :, 
+            bounds[1]:bounds[3], 
+            bounds[0]:bounds[2]
         ]
-        return dst
 
     @staticmethod
-    def from_config(name: str, config: dict[str, Any]) -> "SingleImageRasterFormat":
+    def from_config(name: str, config: dict[str, Any]
+        ) -> 'SingleImageRasterFormat':
         """Create a SingleImageRasterFormat from a config dict.
 
         Args:
@@ -640,10 +606,7 @@ class SingleImageRasterFormat(RasterFormat):
         Returns:
             the SingleImageRasterFormat
         """
-        kwargs = {}
-        if "format" in config:
-            kwargs["format"] = config["format"]
-        return SingleImageRasterFormat(**kwargs)
+        return SingleImageRasterFormat(format=config.get('format', 'png'))
 
 
 def load_raster_format(config: RasterFormatConfig) -> RasterFormat:
