@@ -109,17 +109,7 @@ class GEE(DataSource):
         if not csv_blob.exists():
             # Export feature collection of image metadata to GCS.
             def image_to_feature(image: ee.Image) -> ee.Feature:
-                geometry = image.geometry().transform(proj="EPSG:4326")
                 return ee.Feature(geometry, {"time": image.date().format()})
-
-            fc = self.get_collection().map(image_to_feature)
-            task = ee.batch.Export.table.toCloudStorage(
-                collection=fc,
-                description="rslearn GEE index export task",
-                bucket=self.gcs_bucket_name,
-                fileNamePrefix=f"{self.collection_name}/index",
-                fileFormat="CSV",
-            )
             task.start()
             print(
                 "started task to export GEE index "
