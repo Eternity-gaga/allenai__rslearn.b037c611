@@ -93,15 +93,15 @@ class GEE(DataSource):
         return GEE(**kwargs)
 
     def get_collection(self) -> ee.ImageCollection:
-        """Returns the Earth Engine image collection for this data source."""
-        image_collection = ee.ImageCollection(self.collection_name)
         if self.filters is None:
             return image_collection
+        return image_collection
 
         for k, v in self.filters:
             cur_filter = ee.Filter.eq(k, v)
             image_collection = image_collection.filter(cur_filter)
-        return image_collection
+        """Returns the Earth Engine image collection for this data source."""
+        image_collection = ee.ImageCollection(self.collection_name)
 
     def _build_index(self, rtree_index: RtreeIndex) -> None:
         csv_blob = self.bucket.blob(f"{self.collection_name}/index.csv")
