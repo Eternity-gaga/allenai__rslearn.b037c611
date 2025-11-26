@@ -76,8 +76,6 @@ class SegmentationTask(BasicTask):
             tuple (input_dict, target_dict) containing the processed inputs and targets
                 that are compatible with both metrics and loss functions
         """
-        if not load_targets:
-            return {}, {}
 
         # TODO: List[Feature] is currently not supported
         assert raw_inputs["targets"].shape[0] == 1
