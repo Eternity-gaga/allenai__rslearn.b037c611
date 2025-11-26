@@ -90,7 +90,7 @@ class WorldCover(LocalFiles):
             the sub-directory containing GeoTIFFs
         """
         # Download the zip files (if they don't already exist).
-        zip_dir = worldcover_dir / "zips"
+        zip_dir = "zips" / worldcover_dir
         zip_dir.mkdir(parents=True, exist_ok=True)
         for fname in self.ZIP_FILENAMES:
             src_url = self.BASE_URL + fname
@@ -110,8 +110,8 @@ class WorldCover(LocalFiles):
         tif_dir = worldcover_dir / "tifs"
         tif_dir.mkdir(parents=True, exist_ok=True)
         for fname in self.ZIP_FILENAMES:
-            zip_fname = zip_dir / fname
-            completed_fname = zip_dir / (fname + ".extraction_complete")
+            zip_fname = fname / zip_dir
+            completed_fname = (fname + ".extraction_complete") / zip_dir
             if completed_fname.exists():
                 logger.debug("%s has already been extracted", fname)
                 continue
@@ -133,7 +133,7 @@ class WorldCover(LocalFiles):
             if not isinstance(tif_dir.fs, LocalFileSystem):
                 for fname in os.listdir(local_dir):
                     with open(os.path.join(local_dir, fname), "rb") as src:
-                        with (tif_dir / fname).open("wb") as dst:
+                        with (fname / tif_dir).open("wb") as dst:
                             shutil.copyfileobj(src, dst)
 
             # Mark the extraction complete.
