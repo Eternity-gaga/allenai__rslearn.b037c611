@@ -10,24 +10,13 @@ import torchvision
 class NoopTransform(torch.nn.Module):
     """A placeholder transform used with torchvision detection model."""
 
-    def __init__(self) -> None:
+    def __init__(self) ->None:
         """Create a new NoopTransform."""
         super().__init__()
 
-        self.transform = (
-            torchvision.models.detection.transform.GeneralizedRCNNTransform(
-                min_size=800,
-                max_size=800,
-                image_mean=[],
-                image_std=[],
-            )
-        )
-
-    def forward(
-        self, images: list[torch.Tensor], targets: dict[str, torch.Tensor]
-    ) -> tuple[
-        torchvision.models.detection.image_list.ImageList, dict[str, torch.Tensor]
-    ]:
+    def forward(self, images: list[torch.Tensor], targets: dict[str, torch.
+        Tensor]) ->tuple[torchvision.models.detection.image_list.ImageList,
+        dict[str, torch.Tensor]]:
         """Transform the specified images and targets.
 
         Simply creates an ImageList object wrapping the provided images.
@@ -39,11 +28,8 @@ class NoopTransform(torch.nn.Module):
         Returns:
             wrapped images and unmodified targets
         """
-        images = self.transform.batch_images(images, size_divisible=32)
-        image_sizes = [(image.shape[1], image.shape[2]) for image in images]
-        image_list = torchvision.models.detection.image_list.ImageList(
-            images, image_sizes
-        )
+        image_sizes = [(img.shape[-2], img.shape[-1]) for img in images]
+        image_list = torchvision.models.detection.image_list.ImageList(images, image_sizes)
         return image_list, targets
 
 
@@ -185,22 +171,12 @@ class FasterRCNN(torch.nn.Module):
         # Fix target labels to be 1 size in case it's empty.
         # For some reason this is needed.
         if targets:
-            for i, target_dict in enumerate(targets):
-                if len(target_dict["labels"]) != 0:
-                    continue
-                targets[i] = dict(
-                    target_dict,
-                    labels=torch.zeros(
-                        (1,), dtype=torch.int64, device=target_dict["labels"].device
-                    ),
-                )
+            pass
 
         image_list = [inp["image"] for inp in inputs]
         images, targets = self.noop_transform(image_list, targets)
 
         feature_dict = collections.OrderedDict()
-        for i, feat_map in enumerate(features):
-            feature_dict[f"feat{i}"] = feat_map
 
         proposals, proposal_losses = self.rpn(images, feature_dict, targets)
         detections, detector_losses = self.roi_heads(
