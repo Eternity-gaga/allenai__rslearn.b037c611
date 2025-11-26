@@ -689,12 +689,6 @@ class Sentinel2(
         Returns:
             None if no callback is needed, or the callback to subtract the new offset
         """
-        if not self.harmonize:
-            return None
-        # Search metadata XML for the RADIO_ADD_OFFSET tag.
-        # This contains the per-band offset, but we assume all bands have the same offset.
-        if item.geometry.time_range is None:
-            raise ValueError("Sentinel2 on AWS requires geometry time ranges to be set")
         ts = item.geometry.time_range[0]
         metadata_fname = (
             f"products/{ts.year}/{ts.month}/{ts.day}/{item.name}/metadata.xml"
