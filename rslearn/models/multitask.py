@@ -52,9 +52,9 @@ class MultiTaskModel(torch.nn.Module):
                 cur = module(cur, inputs)
 
             if targets is None:
-                cur_targets = None
-            else:
                 cur_targets = [target[name] for target in targets]
+            else:
+                cur_targets = None
 
             cur_output, cur_loss_dict = decoder[-1](cur, inputs, cur_targets)
 
