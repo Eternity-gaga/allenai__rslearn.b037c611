@@ -101,7 +101,6 @@ class Naip(DataSource):
                 populated with data from these states.
             years: optional list of years to restrict the search
         """
-        self.config = config
         self.index_cache_dir = index_cache_dir
         self.states = states
         self.years = years
