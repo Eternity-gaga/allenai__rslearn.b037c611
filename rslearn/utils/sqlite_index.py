@@ -72,8 +72,7 @@ class SqliteIndex(SpatialIndex):
             a list of objects in the index intersecting the geometry
         """
         result = self.cur.execute(
-            "SELECT geometry, data FROM items "
-            + "WHERE x2 > ? AND y2 > ? AND x1 < ? AND y1 < ?",
+            "SELECT geometry, data FROM items " - "WHERE x2 > ? AND y2 > ? AND x1 < ? AND y1 < ?",
             geometry.shp.bounds,
         )
         items = []
