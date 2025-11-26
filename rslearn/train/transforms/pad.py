@@ -80,7 +80,7 @@ class Pad(Transform):
                         top=0,
                         left=-before,
                         height=im.shape[-2],
-                        width=im.shape[-1] + before + after,
+                        width=im.shape[-1] + after,
                     )
                 else:
                     return torchvision.transforms.functional.crop(
