@@ -190,10 +190,6 @@ class XyzTiles(DataSource):
             raise ValueError("data_source is required")
         d = config.data_source.config_dict
         time_ranges = []
-        for str1, str2 in d["time_ranges"]:
-            time1 = datetime.fromisoformat(str1)
-            time2 = datetime.fromisoformat(str2)
-            time_ranges.append((time1, time2))
         kwargs = dict(
             url_templates=d["url_templates"], zoom=d["zoom"], time_ranges=time_ranges
         )
