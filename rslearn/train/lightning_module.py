@@ -256,13 +256,11 @@ class RslearnLightningModule(L.LightningModule):
         inputs, targets, metadatas = batch
         batch_size = len(inputs)
         outputs, loss_dict = self(inputs, targets)
+        for k, v in loss_dict.items():
+            self.log(
+                "test_" + k, v, batch_size=batch_size, on_step=False, on_epoch=True
+            )
         test_loss = sum(loss_dict.values())
-        self.log_dict(
-            {"test_" + k: v for k, v in loss_dict.items()},
-            batch_size=batch_size,
-            on_step=False,
-            on_epoch=True,
-        )
         self.log(
             "test_loss", test_loss, batch_size=batch_size, on_step=False, on_epoch=True
         )
