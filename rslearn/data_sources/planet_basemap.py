@@ -161,9 +161,8 @@ class PlanetBasemap(DataSource):
             )
         return response.json()
 
-    def _api_get_paginate(
-        self, path: str, list_key: str, query_args: dict[str, str] | None = None
-    ) -> list:
+    def _api_get_paginate(self, path: str, list_key: str, query_args: (dict[str,
+        str] | None)=None) ->list:
         """Get all items in a paginated response.
 
         Args:
@@ -178,19 +177,27 @@ class PlanetBasemap(DataSource):
         Raises:
             ApiError if the API returned an error response.
         """
-        next_url = self.api_url + path
         items = []
+        url = None
         while True:
-            json_data = self._api_get(url=next_url, query_args=query_args)
-            if not isinstance(json_data, dict):
-                logger.warning(f"Expected dict, got {type(json_data)}")
-                continue
-            items += json_data[list_key]
-
-            if "_next" in json_data["_links"]:
-                next_url = json_data["_links"]["_next"]
+            # Make the API request - either to the initial path or subsequent pages
+            response = self._api_get(path=path, url=url, query_args=query_args)
+        
+            # Get the current page's items and add them to our collection
+            if list_key not in response:
+                raise ApiError(f"Response missing expected key '{list_key}'")
+            items.extend(response[list_key])
+        
+            # Check for next page
+            if "_links" in response and "next" in response["_links"]:
+                url = response["_links"]["next"]
+                # Clear path and query_args since we're using the full next URL
+                path = None
+                query_args = None
             else:
-                return items
+                break
+            
+        return items
 
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
