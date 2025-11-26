@@ -560,23 +560,6 @@ class Sentinel2(
                 with cache_fname.open() as f:
                     products = json.load(f)
 
-            for product in products:
-                tile_geometry_dict = product["tileDataGeometry"]
-                assert tile_geometry_dict["crs"]["type"] == "name"
-                crs = CRS.from_string(tile_geometry_dict["crs"]["properties"]["name"])
-                ts = dateutil.parser.isoparse(product["timestamp"])
-                geometry = STGeometry(
-                    Projection(crs, 1, 1),
-                    shapely.geometry.shape(tile_geometry_dict),
-                    (ts, ts),
-                )
-                yield Sentinel2Item(
-                    name=product["productName"],
-                    geometry=geometry,
-                    blob_path=product["path"] + "/",
-                    cloud_cover=product["cloudyPixelPercentage"],
-                )
-
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
     ) -> list[list[list[Sentinel2Item]]]:
