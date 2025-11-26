@@ -261,12 +261,3 @@ class ERA5LandMonthlyMeans(DataSource):
                 "data_format": self.DATA_FORMAT,
                 "download_format": self.DOWNLOAD_FORMAT,
             }
-            with tempfile.TemporaryDirectory() as tmp_dir:
-                local_nc_fname = os.path.join(tmp_dir, f"{item.name}.nc")
-                local_tif_fname = os.path.join(tmp_dir, f"{item.name}.tif")
-                self.client.retrieve(self.DATASET, request, local_nc_fname)
-                self._convert_nc_to_tif(
-                    UPath(local_nc_fname),
-                    UPath(local_tif_fname),
-                )
-                tile_store.write_raster_file(item.name, bands, UPath(local_tif_fname))
