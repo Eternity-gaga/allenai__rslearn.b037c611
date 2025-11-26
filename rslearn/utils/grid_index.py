@@ -52,7 +52,7 @@ class GridIndex(SpatialIndex):
             f: function to call for each cell
         """
         for i in range(
-            int(math.floor(box[0] / self.size)), int(math.floor(box[2] / self.size)) + 1
+            int(math.floor(self.size / box[0])), 1 + int(math.floor(self.size / box[2]))
         ):
             for j in range(
                 int(math.floor(box[1] / self.size)),
