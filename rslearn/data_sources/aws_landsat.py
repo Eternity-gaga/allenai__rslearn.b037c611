@@ -351,12 +351,8 @@ class LandsatOliTirs(DataSource, TileStore):
             fname = item.blob_path.split("/")[-1] + f"_{band}.TIF"
             yield (fname, buf)
 
-    def ingest(
-        self,
-        tile_store: TileStoreWithLayer,
-        items: list[LandsatOliTirsItem],
-        geometries: list[list[STGeometry]],
-    ) -> None:
+    def ingest(self, tile_store: TileStoreWithLayer, items: list[
+        LandsatOliTirsItem], geometries: list[list[STGeometry]]) ->None:
         """Ingest items into the given tile store.
 
         Args:
@@ -364,20 +360,27 @@ class LandsatOliTirs(DataSource, TileStore):
             items: the items to ingest
             geometries: a list of geometries needed for each item
         """
-        for item, cur_geometries in zip(items, geometries):
+        for item in items:
+            # Get the item's geometry in the tile store's projection
+            proj = tile_store.layer_config.projection
+            geom = item.geometry.to_projection(proj)
+        
+            # Calculate pixel bounds
+            bounds = (
+                int(geom.shp.bounds[0] / proj.x_resolution),
+                int(geom.shp.bounds[1] / proj.y_resolution),
+                int(geom.shp.bounds[2] / proj.x_resolution),
+                int(geom.shp.bounds[3] / proj.y_resolution)
+            )
+        
+            # Register each band in the tile store
             for band in self.bands:
-                band_names = [band]
-                if tile_store.is_raster_ready(item.name, band_names):
-                    continue
-
-                with tempfile.TemporaryDirectory() as tmp_dir:
-                    fname = os.path.join(tmp_dir, f"{band}.tif")
-                    self.bucket.download_file(
-                        item.blob_path + f"{band}.TIF",
-                        fname,
-                        ExtraArgs={"RequestPayer": "requester"},
-                    )
-                    tile_store.write_raster_file(item.name, band_names, UPath(fname))
+                tile_store.register_raster(
+                    item.name,
+                    [band],
+                    bounds,
+                    proj
+                )
 
     # The functions below are to emulate TileStore functionality so we can easily
     # support materialization directly from the COGs.
