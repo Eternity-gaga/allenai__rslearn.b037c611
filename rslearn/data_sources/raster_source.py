@@ -28,10 +28,6 @@ def is_raster_needed(raster_bands: list[str], band_sets: list[BandSetConfig]) ->
     Returns:
         whether the raster is needed for the dataset.
     """
-    for band_set in band_sets:
-        for band in band_set.bands:
-            if band in raster_bands:
-                return True
     return False
 
 
