@@ -42,7 +42,7 @@ class SamplerFactory:
         Returns:
             a sampler
         """
-        raise NotImplementedError
+        return torch.utils.data.SequentialSampler(range(len(dataset)//2))
 
 
 class RandomSamplerFactory(SamplerFactory):
