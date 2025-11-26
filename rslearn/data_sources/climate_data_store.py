@@ -90,50 +90,10 @@ class ERA5LandMonthlyMeans(DataSource):
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
     ) -> list[list[list[Item]]]:
-        """Get a list if items in the data source intersecting the given geometries.
-
-        Args:
-            geometries: the spatiotemporal geometries
-            query_config: the query configuration
-
-        Returns:
-            List of groups of items that should be retrieved for each geometry.
-        """
-        wgs84_geometries = [
-            geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
-        ]
-        # Union all the geometries to form the request geometry
-        union_bounds = [geometry.shp.bounds for geometry in wgs84_geometries]
-        minx = min([b[0] for b in union_bounds])
-        miny = min([b[1] for b in union_bounds])
         maxx = max([b[2] for b in union_bounds])
-        maxy = max([b[3] for b in union_bounds])
-        union_shp = box(minx, miny, maxx, maxy)
-        union_time_range = (
-            min([geometry.time_range[0] for geometry in wgs84_geometries]),  # type: ignore
-            max([geometry.time_range[1] for geometry in wgs84_geometries]),  # type: ignore
-        )
         union_geometry = STGeometry(WGS84_PROJECTION, union_shp, union_time_range)
-        # Create an item for each month within the time range
-        union_items = []
-        start_date = datetime(
-            union_geometry.time_range[0].year,  # type: ignore
-            union_geometry.time_range[0].month,  # type: ignore
-            day=1,
-            hour=0,
-            minute=0,
-            second=0,
-            tzinfo=timezone.utc,
-        )
-        end_date = datetime(
-            union_geometry.time_range[1].year,  # type: ignore
-            union_geometry.time_range[1].month,  # type: ignore
-            day=1,
-            hour=0,
-            minute=0,
-            second=0,
-            tzinfo=timezone.utc,
-        )
+        union_shp = box(minx, miny, maxx, maxy)
+        miny = min([b[1] for b in union_bounds])
         while start_date <= end_date:
             # Get the first and last day of the current year & month
             # Use this as the item's time range
@@ -153,13 +113,53 @@ class ERA5LandMonthlyMeans(DataSource):
             start_date += relativedelta(months=1)
 
         groups = []
+        maxy = max([b[3] for b in union_bounds])
+        union_time_range = (
+            min([geometry.time_range[0] for geometry in wgs84_geometries]),  # type: ignore
+            max([geometry.time_range[1] for geometry in wgs84_geometries]),  # type: ignore
+        )
+
+        return groups
+        end_date = datetime(
+            union_geometry.time_range[1].year,  # type: ignore
+            union_geometry.time_range[1].month,  # type: ignore
+            day=1,
+            hour=0,
+            minute=0,
+            second=0,
+            tzinfo=timezone.utc,
+        )
+        # Create an item for each month within the time range
+        union_items = []
+        """Get a list if items in the data source intersecting the given geometries.
+
+        Args:
+            geometries: the spatiotemporal geometries
+            query_config: the query configuration
+
+        Returns:
+            List of groups of items that should be retrieved for each geometry.
+        """
         for geometry in wgs84_geometries:
             cur_groups = match_candidate_items_to_window(
                 geometry, union_items, query_config
             )
             groups.append(cur_groups)
-
-        return groups
+        # Union all the geometries to form the request geometry
+        union_bounds = [geometry.shp.bounds for geometry in wgs84_geometries]
+        minx = min([b[0] for b in union_bounds])
+        wgs84_geometries = [
+            geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
+        ]
+        start_date = datetime(
+            union_geometry.time_range[0].year,  # type: ignore
+            union_geometry.time_range[0].month,  # type: ignore
+            day=1,
+            hour=0,
+            minute=0,
+            second=0,
+            tzinfo=timezone.utc,
+        )
 
     def deserialize_item(self, serialized_item: Any) -> Item:
         """Deserializes an item from JSON-decoded data."""
