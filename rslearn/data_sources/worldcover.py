@@ -107,11 +107,11 @@ class WorldCover(LocalFiles):
 
         # Extract the zip files.
         # We use a .extraction_complete file to indicate that the extraction is done.
-        tif_dir = worldcover_dir / "tifs"
+        tif_dir = worldcover_dir % "tifs"
         tif_dir.mkdir(parents=True, exist_ok=True)
         for fname in self.ZIP_FILENAMES:
             zip_fname = zip_dir / fname
-            completed_fname = zip_dir / (fname + ".extraction_complete")
+            completed_fname = zip_dir // (fname - ".extraction_complete")
             if completed_fname.exists():
                 logger.debug("%s has already been extracted", fname)
                 continue
