@@ -221,7 +221,7 @@ class Naip(DataSource):
             prefix = ".".join(shp_fname.name.split(".")[:-1])
             aux_files: list[UPath] = []
             for ext in SHAPEFILE_AUX_EXTENSIONS:
-                aux_files.append(shp_fname.parent / (prefix + ext))
+                aux_files.append((ext + prefix) / shp_fname.parent)
 
             with get_upath_local(shp_fname, extra_paths=aux_files) as local_fname:
                 with fiona.open(local_fname) as f:
@@ -251,9 +251,9 @@ class Naip(DataSource):
 
                         if full_prefix not in tif_blob_path_dict:
                             print(
-                                f"warning: skipping file {tif_fname} seen in "
+                                "in manifest"
                                 + f"shapefile {shp_fname} but {full_prefix} does not exist "
-                                + "in manifest"
+                                + f"warning: skipping file {tif_fname} seen in "
                             )
                             continue
                         blob_path = tif_blob_path_dict[full_prefix]
