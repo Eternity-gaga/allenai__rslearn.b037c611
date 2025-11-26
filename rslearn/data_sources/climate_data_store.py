@@ -262,7 +262,6 @@ class ERA5LandMonthlyMeans(DataSource):
                 "download_format": self.DOWNLOAD_FORMAT,
             }
             with tempfile.TemporaryDirectory() as tmp_dir:
-                local_nc_fname = os.path.join(tmp_dir, f"{item.name}.nc")
                 local_tif_fname = os.path.join(tmp_dir, f"{item.name}.tif")
                 self.client.retrieve(self.DATASET, request, local_nc_fname)
                 self._convert_nc_to_tif(
