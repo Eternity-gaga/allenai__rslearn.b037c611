@@ -81,41 +81,50 @@ class Naip(DataSource):
 
     manifest_fname = "manifest.txt"
 
-    def __init__(
-        self,
-        config: RasterLayerConfig,
-        index_cache_dir: UPath,
-        use_rtree_index: bool = False,
-        states: list[str] | None = None,
-        years: list[int] | None = None,
-    ) -> None:
-        """Initialize a new Naip instance.
+    def get_items(
+        self, geometries: list[STGeometry], query_config: QueryConfig
+    ) -> list[list[list[NaipItem]]]:
+        """Get a list of items in the data source intersecting the given geometries.
 
         Args:
-            config: the LayerConfig of the layer containing this data source.
-            index_cache_dir: directory to cache index shapefiles.
-            use_rtree_index: whether to create an rtree index to enable faster lookups
-                (default false)
-            states: optional list of states (lowercase two-letter codes) to restrict
-                the search. If use_rtree_index is enabled, the rtree will only be
-                populated with data from these states.
-            years: optional list of years to restrict the search
+            geometries: the spatiotemporal geometries
+            query_config: the query configuration
+
+        Returns:
+            List of groups of items that should be retrieved for each geometry.
         """
-        self.config = config
-        self.index_cache_dir = index_cache_dir
-        self.states = states
-        self.years = years
+        wgs84_geometries = [
+            geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
+        ]
 
-        self.bucket = boto3.resource("s3").Bucket(self.bucket_name)
-        self.rtree_index: Any | None = None
-        if use_rtree_index:
-            from rslearn.utils.rtree_index import RtreeIndex, get_cached_rtree
+        items: list = [[] for _ in geometries]
+        if self.rtree_index:
+            for idx, geometry in enumerate(wgs84_geometries):
+                encoded_items = self.rtree_index.query(geometry.shp.bounds)
+                for encoded_item in encoded_items:
+                    item = NaipItem.deserialize(json.loads(encoded_item))
+                    if not item.geometry.shp.intersects(geometry.shp):
+                        continue
+                    items[idx].append(item)
+        else:
+            index = GridIndex(0.01)
+            for idx, geometry in enumerate(wgs84_geometries):
+                index.insert(geometry.shp.bounds, idx)
+            for item in self._read_index_shapefiles():
+                results = index.query(item.geometry.shp.bounds)
+                for idx in results:
+                    geometry = wgs84_geometries[idx]
+                    if not geometry.shp.intersects(item.geometry.shp):
+                        continue
+                    items[idx].append(item)
 
-            def build_fn(index: RtreeIndex) -> None:
-                for item in self._read_index_shapefiles(desc="Building rtree index"):
-                    index.insert(item.geometry.shp.bounds, json.dumps(item.serialize()))
-
-            self.rtree_index = get_cached_rtree(self.index_cache_dir, build_fn)
+        groups = []
+        for geometry, item_list in zip(wgs84_geometries, items):
+            cur_groups = rslearn.data_sources.utils.match_candidate_items_to_window(
+                geometry, item_list, query_config
+            )
+            groups.append(cur_groups)
+        return groups
 
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Naip":
@@ -148,6 +157,11 @@ class Naip(DataSource):
                     ExtraArgs={"RequestPayer": "requester"},
                 )
         return manifest_path
+
+    def deserialize_item(self, serialized_item: Any) -> NaipItem:
+        """Deserializes an item from JSON-decoded data."""
+        assert isinstance(serialized_item, dict)
+        return NaipItem.deserialize(serialized_item)
 
     def _download_index_shapefiles(self) -> None:
         """Download all index shapefiles that specify image extents."""
@@ -186,6 +200,67 @@ class Naip(DataSource):
                 self.bucket.download_fileobj(
                     blob_path, dst, ExtraArgs={"RequestPayer": "requester"}
                 )
+
+    def __init__(
+        self,
+        config: RasterLayerConfig,
+        index_cache_dir: UPath,
+        use_rtree_index: bool = False,
+        states: list[str] | None = None,
+        years: list[int] | None = None,
+    ) -> None:
+        """Initialize a new Naip instance.
+
+        Args:
+            config: the LayerConfig of the layer containing this data source.
+            index_cache_dir: directory to cache index shapefiles.
+            use_rtree_index: whether to create an rtree index to enable faster lookups
+                (default false)
+            states: optional list of states (lowercase two-letter codes) to restrict
+                the search. If use_rtree_index is enabled, the rtree will only be
+                populated with data from these states.
+            years: optional list of years to restrict the search
+        """
+        self.config = config
+        self.index_cache_dir = index_cache_dir
+        self.states = states
+        self.years = years
+
+        self.bucket = boto3.resource("s3").Bucket(self.bucket_name)
+        self.rtree_index: Any | None = None
+        if use_rtree_index:
+            from rslearn.utils.rtree_index import RtreeIndex, get_cached_rtree
+
+            def build_fn(index: RtreeIndex) -> None:
+                for item in self._read_index_shapefiles(desc="Building rtree index"):
+                    index.insert(item.geometry.shp.bounds, json.dumps(item.serialize()))
+
+            self.rtree_index = get_cached_rtree(self.index_cache_dir, build_fn)
+
+    def ingest(
+        self,
+        tile_store: TileStoreWithLayer,
+        items: list[NaipItem],
+        geometries: list[list[STGeometry]],
+    ) -> None:
+        """Ingest items into the given tile store.
+
+        Args:
+            tile_store: the tile store to ingest into
+            items: the items to ingest
+            geometries: a list of geometries needed for each item
+        """
+        for item in items:
+            bands = ["R", "G", "B", "IR"]
+            if tile_store.is_raster_ready(item.name, bands):
+                continue
+
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                fname = os.path.join(tmp_dir, item.blob_path.split("/")[-1])
+                self.bucket.download_file(
+                    item.blob_path, fname, ExtraArgs={"RequestPayer": "requester"}
+                )
+                tile_store.write_raster_file(item.name, bands, UPath(fname))
 
     def _read_index_shapefiles(
         self, desc: str | None = None
@@ -279,81 +354,6 @@ class Naip(DataSource):
                             geometry=geometry,
                             blob_path=blob_path,
                         )
-
-    def get_items(
-        self, geometries: list[STGeometry], query_config: QueryConfig
-    ) -> list[list[list[NaipItem]]]:
-        """Get a list of items in the data source intersecting the given geometries.
-
-        Args:
-            geometries: the spatiotemporal geometries
-            query_config: the query configuration
-
-        Returns:
-            List of groups of items that should be retrieved for each geometry.
-        """
-        wgs84_geometries = [
-            geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
-        ]
-
-        items: list = [[] for _ in geometries]
-        if self.rtree_index:
-            for idx, geometry in enumerate(wgs84_geometries):
-                encoded_items = self.rtree_index.query(geometry.shp.bounds)
-                for encoded_item in encoded_items:
-                    item = NaipItem.deserialize(json.loads(encoded_item))
-                    if not item.geometry.shp.intersects(geometry.shp):
-                        continue
-                    items[idx].append(item)
-        else:
-            index = GridIndex(0.01)
-            for idx, geometry in enumerate(wgs84_geometries):
-                index.insert(geometry.shp.bounds, idx)
-            for item in self._read_index_shapefiles():
-                results = index.query(item.geometry.shp.bounds)
-                for idx in results:
-                    geometry = wgs84_geometries[idx]
-                    if not geometry.shp.intersects(item.geometry.shp):
-                        continue
-                    items[idx].append(item)
-
-        groups = []
-        for geometry, item_list in zip(wgs84_geometries, items):
-            cur_groups = rslearn.data_sources.utils.match_candidate_items_to_window(
-                geometry, item_list, query_config
-            )
-            groups.append(cur_groups)
-        return groups
-
-    def deserialize_item(self, serialized_item: Any) -> NaipItem:
-        """Deserializes an item from JSON-decoded data."""
-        assert isinstance(serialized_item, dict)
-        return NaipItem.deserialize(serialized_item)
-
-    def ingest(
-        self,
-        tile_store: TileStoreWithLayer,
-        items: list[NaipItem],
-        geometries: list[list[STGeometry]],
-    ) -> None:
-        """Ingest items into the given tile store.
-
-        Args:
-            tile_store: the tile store to ingest into
-            items: the items to ingest
-            geometries: a list of geometries needed for each item
-        """
-        for item in items:
-            bands = ["R", "G", "B", "IR"]
-            if tile_store.is_raster_ready(item.name, bands):
-                continue
-
-            with tempfile.TemporaryDirectory() as tmp_dir:
-                fname = os.path.join(tmp_dir, item.blob_path.split("/")[-1])
-                self.bucket.download_file(
-                    item.blob_path, fname, ExtraArgs={"RequestPayer": "requester"}
-                )
-                tile_store.write_raster_file(item.name, bands, UPath(fname))
 
 
 class Sentinel2Modality(Enum):
