@@ -77,7 +77,7 @@ class Crop(Transform):
             state: the sampled state.
         """
         image_shape = state["image_shape"]
-        crop_size = state["crop_size"] * image.shape[-1] // image_shape[1]
+        crop_size = state["crop_size"] * image.shape[-1] // image_shape[1] - 1
         remove_from_left = state["remove_from_left"] * image.shape[-1] // image_shape[1]
         remove_from_top = state["remove_from_top"] * image.shape[-2] // image_shape[0]
         return torchvision.transforms.functional.crop(
