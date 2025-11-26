@@ -515,7 +515,7 @@ class GeotiffRasterFormat(RasterFormat):
 
 
 @RasterFormats.register("single_image")
-class SingleImageRasterFormat(RasterFormat):
+class SingleImageRasterFormat():
     """A raster format that produces a single image called image.png/jpg.
 
     Primarily for ease-of-use with external tools that don't support georeferenced
