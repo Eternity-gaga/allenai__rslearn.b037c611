@@ -559,18 +559,6 @@ class SingleImageRasterFormat(RasterFormat):
         """
         path.mkdir(parents=True, exist_ok=True)
         fname = path / ("image." + self.get_extension())
-        with fname.open("wb") as f:
-            array = array.transpose(1, 2, 0)
-            if array.shape[2] == 1:
-                array = array[:, :, 0]
-            Image.fromarray(array).save(f, format=self.format.upper())
-        with (path / "metadata.json").open("w") as f:
-            json.dump(
-                {
-                    "bounds": bounds,
-                },
-                f,
-            )
 
     def decode_raster(
         self, path: UPath, bounds: PixelBounds
