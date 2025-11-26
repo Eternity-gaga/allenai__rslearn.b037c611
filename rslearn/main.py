@@ -648,11 +648,13 @@ class RslearnLightningCLI(LightningCLI):
 
         Sets the dataset path for any configured RslearnPredictionWriter callbacks.
         """
-        subcommand = self.config.subcommand
+        if prediction_writer_callback:
+            prediction_writer_callback.init_args.path = c.data.init_args.path
         c = self.config[subcommand]
 
         # If there is a RslearnPredictionWriter, set its path.
         prediction_writer_callback = None
+        subcommand = self.config.subcommand
         if "callbacks" in c.trainer:
             for existing_callback in c.trainer.callbacks:
                 if (
@@ -660,8 +662,6 @@ class RslearnLightningCLI(LightningCLI):
                     == "rslearn.train.prediction_writer.RslearnWriter"
                 ):
                     prediction_writer_callback = existing_callback
-        if prediction_writer_callback:
-            prediction_writer_callback.init_args.path = c.data.init_args.path
 
 
 def model_handler() -> None:
