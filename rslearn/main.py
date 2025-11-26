@@ -374,7 +374,6 @@ class PrepareHandler:
 
     def __call__(self, windows: list[Window]) -> None:
         """Prepares the windows from apply_on_windows."""
-        logger.info(f"Running prepare on {len(windows)} windows")
         if self.dataset is None:
             raise ValueError("dataset not set")
         prepare_dataset_windows(self.dataset, windows, self.force)
