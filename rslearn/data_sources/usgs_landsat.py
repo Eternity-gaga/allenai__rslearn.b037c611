@@ -385,9 +385,8 @@ class LandsatOliTirs(DataSource):
             cloud_cover=result["cloudCover"],
         )
 
-    def get_items(
-        self, geometries: list[STGeometry], query_config: QueryConfig
-    ) -> list[list[list[LandsatOliTirsItem]]]:
+    def get_items(self, geometries: list[STGeometry], query_config: QueryConfig
+        ) ->list[list[list[LandsatOliTirsItem]]]:
         """Get a list of items in the data source intersecting the given geometries.
 
         Args:
@@ -397,32 +396,51 @@ class LandsatOliTirs(DataSource):
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
-        groups = []
+        all_results = []
+    
         for geometry in geometries:
-            wgs84_geometry = geometry.to_projection(WGS84_PROJECTION)
-            bounds = wgs84_geometry.shp.bounds
-            kwargs = {"dataset_name": self.dataset_name, "bbox": bounds}
-            if geometry.time_range is not None:
-                kwargs["acquisition_time_range"] = geometry.time_range
-            results = self.client.scene_search(**kwargs)
+            # Convert geometry to bbox and time range for API query
+            bbox = None
+            if geometry.spatial is not None:
+                bounds = shapely.geometry.shape(geometry.spatial).bounds
+                bbox = (bounds[0], bounds[1], bounds[2], bounds[3])
+        
+            time_range = None
+            if geometry.temporal is not None:
+                time_range = (geometry.temporal[0], geometry.temporal[1])
+        
+            # Query the API
+            results = self.client.scene_search(
+                self.dataset_name,
+                acquisition_time_range=time_range,
+                bbox=bbox,
+                cloud_cover_range=(0, query_config.max_cloud_cover)
+            )
+        
+            # Convert results to items
             items = []
             for result in results:
-                scene_metadata = self.client.get_scene_metadata(
-                    self.dataset_name, result["entityId"]
-                )
-                item = self._scene_metadata_to_item(scene_metadata)
-                items.append(item)
-
+                try:
+                    scene_metadata = self.client.get_scene_metadata(
+                        self.dataset_name, result["entityId"]
+                    )
+                    item = self._scene_metadata_to_item(scene_metadata)
+                    items.append(item)
+                except Exception:
+                    continue
+        
+            # Match items to the query window
+            matched_items = match_candidate_items_to_window(
+                items, geometry, query_config.space_mode
+            )
+        
+            # Sort if specified
             if self.sort_by == "cloud_cover":
-                items.sort(
-                    key=lambda item: item.cloud_cover if item.cloud_cover >= 0 else 100
-                )
-            elif self.sort_by is not None:
-                raise ValueError(f"invalid sort_by setting ({self.sort_by})")
-
-            cur_groups = match_candidate_items_to_window(geometry, items, query_config)
-            groups.append(cur_groups)
-        return groups
+                matched_items = sorted(matched_items, key=lambda x: x.cloud_cover)
+        
+            all_results.append([matched_items])
+    
+        return all_results
 
     def get_item_by_name(self, name: str) -> Item:
         """Gets an item by name."""
