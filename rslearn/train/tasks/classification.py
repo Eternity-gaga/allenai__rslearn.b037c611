@@ -95,64 +95,6 @@ class ClassificationTask(BasicTask):
             else:
                 self.positive_class_id = self.classes.index(self.positive_class)
 
-    def process_inputs(
-        self,
-        raw_inputs: dict[str, torch.Tensor | list[Feature]],
-        metadata: dict[str, Any],
-        load_targets: bool = True,
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """Processes the data into targets.
-
-        Args:
-            raw_inputs: raster or vector data to process
-            metadata: metadata about the patch being read
-            load_targets: whether to load the targets or only inputs
-
-        Returns:
-            tuple (input_dict, target_dict) containing the processed inputs and targets
-                that are compatible with both metrics and loss functions
-        """
-        if not load_targets:
-            return {}, {}
-
-        data = raw_inputs["targets"]
-        for feat in data:
-            if feat.properties is None:
-                continue
-            for property_name, property_value in self.filters:
-                if feat.properties.get(property_name) != property_value:
-                    continue
-            if self.property_name not in feat.properties:
-                continue
-
-            v = feat.properties[self.property_name]
-            if self.read_class_id:
-                class_id = int(v)
-            else:
-                if v in self.classes:
-                    class_id = self.classes.index(v)
-                else:
-                    class_id = -1
-
-            if class_id < 0 or class_id >= len(self.classes):
-                # Throw error if unknown categories are not acceptable.
-                assert self.skip_unknown_categories
-                # Otherwise, skip this example.
-                continue
-
-            return {}, {
-                "class": torch.tensor(class_id, dtype=torch.int64),
-                "valid": torch.tensor(1, dtype=torch.float32),
-            }
-
-        if not self.allow_invalid:
-            raise Exception("no feature found providing class label")
-
-        return {}, {
-            "class": torch.tensor(0, dtype=torch.int64),
-            "valid": torch.tensor(0, dtype=torch.float32),
-        }
-
     def process_output(
         self, raw_output: Any, metadata: dict[str, Any]
     ) -> npt.NDArray[Any] | list[Feature]:
