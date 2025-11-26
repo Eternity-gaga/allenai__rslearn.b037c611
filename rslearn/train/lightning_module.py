@@ -294,7 +294,7 @@ class RslearnLightningModule(L.LightningModule):
         Returns:
             Output predicted probabilities.
         """
-        inputs, _, _ = batch
+        inputs = batch[0]
         outputs, _ = self(inputs)
         return outputs
 

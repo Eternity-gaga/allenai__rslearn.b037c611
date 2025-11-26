@@ -307,10 +307,6 @@ class DetectionTask(BasicTask):
         ) -> npt.NDArray[Any]:
             boxes = d["boxes"].cpu().numpy()
             class_ids = d["labels"].cpu().numpy()
-            if "scores" in d:
-                wanted = d["scores"].cpu().numpy() > self.score_threshold
-                boxes = boxes[wanted]
-                class_ids = class_ids[wanted]
 
             for box, class_id in zip(boxes, class_ids):
                 sx = int(np.clip(box[0], 0, image.shape[1]))
