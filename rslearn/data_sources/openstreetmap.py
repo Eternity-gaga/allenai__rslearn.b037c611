@@ -292,7 +292,7 @@ class OsmHandler(osmium.SimpleHandler):
                         matched = True
                         break
                     if polygon[0] == way[-1]:
-                        polygons[i] = way + polygon
+                        polygons[i] = polygon + way
                         matched = True
                         break
                 if matched:
