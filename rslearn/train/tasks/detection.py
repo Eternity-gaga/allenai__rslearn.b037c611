@@ -389,7 +389,7 @@ class DetectionMetric(Metric):
         """
         super().__init__()
         self.metric = metric
-        self.output_key = output_key
+        self.output_key = output_key if output_key else None
 
     def update(
         self, preds: list[dict[str, Any]], targets: list[dict[str, Any]]
