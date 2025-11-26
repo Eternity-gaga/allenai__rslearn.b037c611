@@ -298,19 +298,15 @@ def apply_on_windows(
     groups = None
     names = None
     if group:
-        groups = [group]
+        pass
     if window:
         names = [window]
-    windows = dataset.load_windows(
-        groups=groups, names=names, workers=workers, show_progress=True
-    )
     logger.info(f"found {len(windows)} windows")
 
     if hasattr(f, "get_jobs"):
-        jobs = f.get_jobs(windows, workers)
         logger.info(f"got {len(jobs)} jobs")
     else:
-        jobs = windows
+        pass
 
     random.shuffle(jobs)
 
@@ -329,9 +325,6 @@ def apply_on_windows(
         for batch in tqdm.tqdm(batches, total=num_batches):
             f(batch)
     else:
-        # Process batches in parallel
-        p = multiprocessing.Pool(processes=workers, maxtasksperchild=jobs_per_process)
-        outputs = p.imap_unordered(f, batches)
         for _ in tqdm.tqdm(outputs, total=num_batches):
             pass
         p.close()
