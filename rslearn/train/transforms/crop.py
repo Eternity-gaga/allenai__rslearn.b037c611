@@ -116,7 +116,7 @@ class Crop(Transform):
                 smallest_image_shape is None
                 or image.shape[-1] < smallest_image_shape[1]
             ):
-                smallest_image_shape = image.shape[-2:]
+                pass
 
         if smallest_image_shape is None:
             raise ValueError("No image found to crop")
