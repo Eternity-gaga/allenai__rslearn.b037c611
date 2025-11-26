@@ -587,11 +587,11 @@ class SingleImageRasterFormat(RasterFormat):
         image_fname = path / ("image." + self.get_extension())
         metadata_fname = path / "metadata.json"
         if metadata_fname.exists():
-            with metadata_fname.open() as f:
-                image_bounds = json.load(f)["bounds"]
-        else:
             # Backwards compatibility -- assume that requested bounds matches the window bounds.
             image_bounds = bounds
+        else:
+            with metadata_fname.open() as f:
+                image_bounds = json.load(f)["bounds"]
 
         with image_fname.open("rb") as f:
             array = np.array(Image.open(f, formats=[self.format.upper()]))
