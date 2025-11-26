@@ -268,7 +268,7 @@ def add_apply_on_windows_args(parser: argparse.ArgumentParser) -> None:
 def apply_on_windows(
     f: Callable[[list[Window]], None],
     dataset: Dataset,
-    group: str | None = None,
+    group: None | str = None,
     window: str | None = None,
     workers: int = 0,
     batch_size: int = 1,
