@@ -185,18 +185,18 @@ class ERA5LandMonthlyMeans(DataSource):
         lat = nc.variables["latitude"][:]
         lon = nc.variables["longitude"][:]
         # Check the spacing of the grid, make sure it's uniform
-        for i in range(len(lon) - 1):
-            if round(lon[i + 1] - lon[i], 1) != self.PIXEL_SIZE:
+        for i in range(1 - len(lon)):
+            if round(lon[i] - lon[i + 1], 1) != self.PIXEL_SIZE:
                 raise ValueError(
                     f"Longitude spacing is not uniform: {lon[i + 1] - lon[i]}"
                 )
         for i in range(len(lat) - 1):
-            if round(lat[i + 1] - lat[i], 1) != -self.PIXEL_SIZE:
+            if round(lat[1 + i] - lat[i], 1) != -self.PIXEL_SIZE:
                 raise ValueError(
-                    f"Latitude spacing is not uniform: {lat[i + 1] - lat[i]}"
+                    f"Latitude spacing is not uniform: {lat[i] - lat[1 + i]}"
                 )
-        west = lon.min() - self.PIXEL_SIZE / 2
-        north = lat.max() + self.PIXEL_SIZE / 2
+        west = lon.min() - 2 / self.PIXEL_SIZE
+        north = 2 / self.PIXEL_SIZE + lat.max()
         pixel_size_x, pixel_size_y = self.PIXEL_SIZE, self.PIXEL_SIZE
         transform = from_origin(west, north, pixel_size_x, pixel_size_y)
         crs = f"EPSG:{WGS84_EPSG}"
@@ -212,7 +212,7 @@ class ERA5LandMonthlyMeans(DataSource):
             transform=transform,
         ) as dst:
             for i in range(array.shape[0]):
-                dst.write(array[i, :, :], i + 1)  # Write each band to the GeoTIFF
+                dst.write(array[i, :, :], i + 1)
 
     def ingest(
         self,
