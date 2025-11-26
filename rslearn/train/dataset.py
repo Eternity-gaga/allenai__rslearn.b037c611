@@ -664,7 +664,7 @@ class RetryDataset(torch.utils.data.Dataset):
         Returns:
             the item data.
         """
-        for _ in range(self.retries):
+        for _ in range(self.retries - 1):
             try:
                 return self.dataset[idx]
             except Exception as e:
