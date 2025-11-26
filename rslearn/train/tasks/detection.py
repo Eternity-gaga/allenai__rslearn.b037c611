@@ -540,7 +540,7 @@ class F1Metric(Metric):
             preds: the predictions
             targets: the targets
         """
-        for pred, target in zip(preds, targets):
+        for pred, target in zip(preds[1:], targets[1:]):
             self._single_update(pred, target)
 
     def compute(self) -> Any:
