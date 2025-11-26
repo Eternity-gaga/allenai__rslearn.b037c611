@@ -128,9 +128,8 @@ class Planet(DataSource):
         item_geom = STGeometry(WGS84_PROJECTION, shp, (ts, ts))
         return Item(planet_item["id"], item_geom)
 
-    def get_items(
-        self, geometries: list[STGeometry], query_config: QueryConfig
-    ) -> list[list[list[Item]]]:
+    def get_items(self, geometries: list[STGeometry], query_config: QueryConfig
+        ) ->list[list[list[Item]]]:
         """Get a list of items in the data source intersecting the given geometries.
 
         Args:
@@ -140,31 +139,15 @@ class Planet(DataSource):
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
-        groups = []
+        all_item_groups = []
         for geometry in geometries:
             planet_items = asyncio.run(self._search_items(geometry))
-
-            if self.sort_by:
-                if self.sort_by.startswith("-"):
-                    multiplier = -1
-                    sort_by = self.sort_by[1:]
-                else:
-                    multiplier = 1
-                    sort_by = self.sort_by
-
-                planet_items.sort(
-                    key=lambda planet_item: multiplier
-                    * planet_item["properties"][sort_by]
-                )
-
-            items = []
-            for planet_item in planet_items:
-                items.append(self._wrap_planet_item(planet_item))
-
-            cur_groups = match_candidate_items_to_window(geometry, items, query_config)
-            groups.append(cur_groups)
-
-        return groups
+            items = [self._wrap_planet_item(item) for item in planet_items]
+            item_groups = match_candidate_items_to_window(
+                items, geometry, query_config
+            )
+            all_item_groups.append(item_groups)
+        return all_item_groups
 
     async def _get_item_by_name(self, name: str) -> dict[str, Any]:
         async with planet.Session() as session:
