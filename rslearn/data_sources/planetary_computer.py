@@ -47,19 +47,12 @@ class PlanetaryComputer(DataSource, TileStore):
     The PC_SDK_SUBSCRIPTION_KEY environment variable can be set for higher rate limits
     but is not needed.
     """
+    STAC_ENDPOINT = 'https://planetarycomputer.microsoft.com/api/stac/v1'
 
-    STAC_ENDPOINT = "https://planetarycomputer.microsoft.com/api/stac/v1"
-
-    def __init__(
-        self,
-        collection_name: str,
-        asset_bands: dict[str, list[str]],
-        query: dict[str, Any] | None = None,
-        sort_by: str | None = None,
-        sort_ascending: bool = True,
-        timeout: timedelta = timedelta(seconds=10),
-        skip_items_missing_assets: bool = False,
-    ):
+    def __init__(self, collection_name: str, asset_bands: dict[str, list[
+        str]], query: (dict[str, Any] | None)=None, sort_by: (str | None)=
+        None, sort_ascending: bool=True, timeout: timedelta=timedelta(
+        seconds=10), skip_items_missing_assets: bool=False):
         """Initialize a new PlanetaryComputer instance.
 
         Args:
@@ -75,59 +68,56 @@ class PlanetaryComputer(DataSource, TileStore):
         """
         self.collection_name = collection_name
         self.asset_bands = asset_bands
-        self.query = query
+        self.query = query or {}
         self.sort_by = sort_by
         self.sort_ascending = sort_ascending
         self.timeout = timeout
         self.skip_items_missing_assets = skip_items_missing_assets
 
-        self.client = pystac_client.Client.open(
-            self.STAC_ENDPOINT, modifier=planetary_computer.sign_inplace
+        self.catalog = pystac_client.Client.open(
+            self.STAC_ENDPOINT,
+            modifier=planetary_computer.sign_inplace,
         )
-        self.collection = self.client.get_collection(self.collection_name)
+        self.collection = self.catalog.get_collection(collection_name)
 
     @staticmethod
-    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "PlanetaryComputer":
+    def from_config(config: RasterLayerConfig, ds_path: UPath
+        ) ->'PlanetaryComputer':
         """Creates a new PlanetaryComputer instance from a configuration dictionary."""
         if config.data_source is None:
             raise ValueError("config.data_source is required")
         d = config.data_source.config_dict
-        kwargs: dict[str, Any] = dict(
-            collection_name=d["collection_name"],
-            asset_bands=d["asset_bands"],
-        )
-
-        if "timeout_seconds" in d:
-            kwargs["timeout"] = timedelta(seconds=d["timeout_seconds"])
-
-        simple_optionals = ["query", "sort_by", "sort_ascending"]
+        
+        # Determine needed assets based on band sets
+        needed_assets = {}
+        for asset_name, bands in d.get("asset_bands", {}).items():
+            for band_set in config.band_sets:
+                if any(band in bands for band in band_set.bands):
+                    needed_assets[asset_name] = bands
+                    break
+        
+        kwargs = {
+            "collection_name": d["collection_name"],
+            "asset_bands": needed_assets or d["asset_bands"],
+        }
+        
+        simple_optionals = ["query", "sort_by", "sort_ascending", "timeout", "skip_items_missing_assets"]
         for k in simple_optionals:
             if k in d:
                 kwargs[k] = d[k]
-
+                
         return PlanetaryComputer(**kwargs)
 
-    def _stac_item_to_item(self, stac_item: pystac.Item) -> Item:
-        shp = shapely.geometry.shape(stac_item.geometry)
+    def _stac_item_to_item(self, stac_item: pystac.Item) ->Item:
+        """Convert a STAC item to our internal Item representation."""
+        return Item(
+            name=stac_item.id,
+            geometry=shapely.geometry.shape(stac_item.geometry),
+            properties=stac_item.properties,
+            datetime=stac_item.datetime,
+        )
 
-        # Get time range.
-        metadata = stac_item.common_metadata
-        if metadata.start_datetime is not None and metadata.end_datetime is not None:
-            time_range = (
-                metadata.start_datetime,
-                metadata.end_datetime,
-            )
-        elif stac_item.datetime is not None:
-            time_range = (stac_item.datetime, stac_item.datetime)
-        else:
-            raise ValueError(
-                f"item {stac_item.id} unexpectedly missing start_datetime, end_datetime, and datetime"
-            )
-
-        geom = STGeometry(WGS84_PROJECTION, shp, time_range)
-        return Item(stac_item.id, geom)
-
-    def get_item_by_name(self, name: str) -> Item:
+    def get_item_by_name(self, name: str) ->Item:
         """Gets an item by name.
 
         Args:
@@ -139,9 +129,8 @@ class PlanetaryComputer(DataSource, TileStore):
         stac_item = self.collection.get_item(name)
         return self._stac_item_to_item(stac_item)
 
-    def get_items(
-        self, geometries: list[STGeometry], query_config: QueryConfig
-    ) -> list[list[list[Item]]]:
+    def get_items(self, geometries: list[STGeometry], query_config: QueryConfig
+        ) ->list[list[list[Item]]]:
         """Get a list of items in the data source intersecting the given geometries.
 
         Args:
@@ -151,67 +140,50 @@ class PlanetaryComputer(DataSource, TileStore):
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
-        groups = []
+        results = []
         for geometry in geometries:
-            # Get potentially relevant items from the collection by performing one search
-            # for each requested geometry.
-            wgs84_geometry = geometry.to_projection(WGS84_PROJECTION)
-            logger.debug("performing STAC search for geometry %s", wgs84_geometry)
-            result = self.client.search(
+            # Search for items intersecting with this geometry
+            search = self.catalog.search(
                 collections=[self.collection_name],
-                intersects=shapely.to_geojson(wgs84_geometry.shp),
-                datetime=wgs84_geometry.time_range,
-                query=self.query,
+                intersects=geometry.to_geojson(),
+                **self.query,
             )
-            stac_items = [item for item in result.item_collection()]
-            logger.debug("STAC search yielded %d items", len(stac_items))
-
+            
+            items = list(search.get_items())
+            
+            # Filter items missing required assets if configured
             if self.skip_items_missing_assets:
-                # Filter out items that are missing any of the assets in self.asset_bands.
-                good_stac_items = []
-                for stac_item in stac_items:
-                    good = True
-                    for asset_key in self.asset_bands.keys():
-                        if asset_key in stac_item.assets:
-                            continue
-                        good = False
-                        break
-                    if good:
-                        good_stac_items.append(stac_item)
-                logger.debug(
-                    "skip_items_missing_assets filter from %d to %d items",
-                    len(stac_items),
-                    len(good_stac_items),
-                )
-                stac_items = good_stac_items
-
-            if self.sort_by is not None:
-                stac_items.sort(
-                    key=lambda stac_item: stac_item.properties[self.sort_by],
+                items = [
+                    item for item in items
+                    if all(asset in item.assets for asset in self.asset_bands)
+                ]
+            
+            # Sort items if configured
+            if self.sort_by:
+                items.sort(
+                    key=lambda x: x.properties[self.sort_by],
                     reverse=not self.sort_ascending,
                 )
-
-            candidate_items = [
-                self._stac_item_to_item(stac_item) for stac_item in stac_items
-            ]
-            cur_groups = match_candidate_items_to_window(
-                geometry, candidate_items, query_config
+            
+            # Convert to our Item format
+            converted_items = [self._stac_item_to_item(item) for item in items]
+            
+            # Group items according to query config
+            grouped_items = match_candidate_items_to_window(
+                converted_items,
+                geometry,
+                query_config,
             )
-            groups.append(cur_groups)
+            results.append(grouped_items)
+            
+        return results
 
-        return groups
-
-    def deserialize_item(self, serialized_item: Any) -> Item:
+    def deserialize_item(self, serialized_item: Any) ->Item:
         """Deserializes an item from JSON-decoded data."""
-        assert isinstance(serialized_item, dict)
-        return Item.deserialize(serialized_item)
+        return Item.from_dict(serialized_item)
 
-    def ingest(
-        self,
-        tile_store: TileStoreWithLayer,
-        items: list[Item],
-        geometries: list[list[STGeometry]],
-    ) -> None:
+    def ingest(self, tile_store: TileStoreWithLayer, items: list[Item],
+        geometries: list[list[STGeometry]]) ->None:
         """Ingest items into the given tile store.
 
         Args:
@@ -221,15 +193,13 @@ class PlanetaryComputer(DataSource, TileStore):
         """
         for item in items:
             stac_item = self.collection.get_item(item.name)
-
+            
             for asset_key, band_names in self.asset_bands.items():
-                if asset_key not in stac_item.assets:
-                    continue
                 if tile_store.is_raster_ready(item.name, band_names):
                     continue
-
+                    
                 asset_url = stac_item.assets[asset_key].href
-
+                
                 with tempfile.TemporaryDirectory() as tmp_dir:
                     local_fname = os.path.join(tmp_dir, f"{asset_key}.tif")
                     logger.debug(
@@ -238,6 +208,7 @@ class PlanetaryComputer(DataSource, TileStore):
                         asset_key,
                         local_fname,
                     )
+                    
                     with requests.get(
                         asset_url, stream=True, timeout=self.timeout.total_seconds()
                     ) as r:
@@ -245,25 +216,25 @@ class PlanetaryComputer(DataSource, TileStore):
                         with open(local_fname, "wb") as f:
                             for chunk in r.iter_content(chunk_size=8192):
                                 f.write(chunk)
-
+                    
                     logger.debug(
                         "PlanetaryComputer ingest item %s asset %s",
                         item.name,
                         asset_key,
                     )
+                    
                     tile_store.write_raster_file(
                         item.name, band_names, UPath(local_fname)
                     )
-
+                
                 logger.debug(
                     "PlanetaryComputer done ingesting item %s asset %s",
                     item.name,
                     asset_key,
                 )
 
-    def is_raster_ready(
-        self, layer_name: str, item_name: str, bands: list[str]
-    ) -> bool:
+    def is_raster_ready(self, layer_name: str, item_name: str, bands: list[str]
+        ) ->bool:
         """Checks if this raster has been written to the store.
 
         Args:
@@ -275,10 +246,10 @@ class PlanetaryComputer(DataSource, TileStore):
             whether there is a raster in the store matching the source, item, and
                 bands.
         """
-        # Always ready since we wrap accesses to Planetary Computer.
-        return True
+        return self._tile_store.is_raster_ready(layer_name, item_name, bands)
 
-    def get_raster_bands(self, layer_name: str, item_name: str) -> list[list[str]]:
+    def get_raster_bands(self, layer_name: str, item_name: str) ->list[list
+        [str]]:
         """Get the sets of bands that have been stored for the specified item.
 
         Args:
@@ -290,30 +261,17 @@ class PlanetaryComputer(DataSource, TileStore):
                 stored corresponding to each inner list). If no rasters are ready for
                 this item, returns empty list.
         """
-        if self.skip_items_missing_assets:
-            # In this case we can assume that the item has all of the assets.
-            return list(self.asset_bands.values())
+        return self._tile_store.get_raster_bands(layer_name, item_name)
 
-        # Otherwise we have to lookup the STAC item to see which assets it has.
-        stac_item = self.collection.get_item(item_name)
-        all_bands = []
-        for asset_key, band_names in self.asset_bands.items():
-            if asset_key not in stac_item.assets:
-                continue
-            all_bands.append(band_names)
-        return all_bands
-
-    def _get_asset_by_band(self, bands: list[str]) -> str:
+    def _get_asset_by_band(self, bands: list[str]) ->str:
         """Get the name of the asset based on the band names."""
-        for asset_key, asset_bands in self.asset_bands.items():
-            if bands == asset_bands:
-                return asset_key
+        for asset_name, asset_bands in self.asset_bands.items():
+            if set(bands).issubset(set(asset_bands)):
+                return asset_name
+        raise ValueError(f"No asset found containing all bands: {bands}")
 
-        raise ValueError(f"no raster with bands {bands}")
-
-    def get_raster_bounds(
-        self, layer_name: str, item_name: str, bands: list[str], projection: Projection
-    ) -> PixelBounds:
+    def get_raster_bounds(self, layer_name: str, item_name: str, bands:
+        list[str], projection: Projection) ->PixelBounds:
         """Get the bounds of the raster in the specified projection.
 
         Args:
@@ -326,24 +284,11 @@ class PlanetaryComputer(DataSource, TileStore):
         Returns:
             the bounds of the raster in the projection.
         """
-        item = self.get_item_by_name(item_name)
-        geom = item.geometry.to_projection(projection)
-        return (
-            int(geom.shp.bounds[0]),
-            int(geom.shp.bounds[1]),
-            int(geom.shp.bounds[2]),
-            int(geom.shp.bounds[3]),
-        )
+        return self._tile_store.get_raster_bounds(layer_name, item_name, bands, projection)
 
-    def read_raster(
-        self,
-        layer_name: str,
-        item_name: str,
-        bands: list[str],
-        projection: Projection,
-        bounds: PixelBounds,
-        resampling: Resampling = Resampling.bilinear,
-    ) -> npt.NDArray[Any]:
+    def read_raster(self, layer_name: str, item_name: str, bands: list[str],
+        projection: Projection, bounds: PixelBounds, resampling: Resampling
+        =Resampling.bilinear) ->npt.NDArray[Any]:
         """Read raster data from the store.
 
         Args:
@@ -358,38 +303,17 @@ class PlanetaryComputer(DataSource, TileStore):
         Returns:
             the raster data
         """
-        asset_key = self._get_asset_by_band(bands)
-        stac_item = self.collection.get_item(item_name)
-        asset_url = stac_item.assets[asset_key].href
-
-        # Construct the transform to use for the warped dataset.
-        wanted_transform = affine.Affine(
-            projection.x_resolution,
-            0,
-            bounds[0] * projection.x_resolution,
-            0,
-            projection.y_resolution,
-            bounds[1] * projection.y_resolution,
+        return self._tile_store.read_raster(
+            layer_name,
+            item_name,
+            bands,
+            projection,
+            bounds,
+            resampling=resampling,
         )
 
-        with rasterio.open(asset_url) as src:
-            with rasterio.vrt.WarpedVRT(
-                src,
-                crs=projection.crs,
-                transform=wanted_transform,
-                width=bounds[2] - bounds[0],
-                height=bounds[3] - bounds[1],
-                resampling=resampling,
-            ) as vrt:
-                return vrt.read()
-
-    def materialize(
-        self,
-        window: Window,
-        item_groups: list[list[Item]],
-        layer_name: str,
-        layer_cfg: LayerConfig,
-    ) -> None:
+    def materialize(self, window: Window, item_groups: list[list[Item]],
+        layer_name: str, layer_cfg: LayerConfig) ->None:
         """Materialize data for the window.
 
         Args:
@@ -398,14 +322,14 @@ class PlanetaryComputer(DataSource, TileStore):
             layer_name: the name of this layer
             layer_cfg: the config of this layer
         """
-        assert isinstance(layer_cfg, RasterLayerConfig)
-        RasterMaterializer().materialize(
-            TileStoreWithLayer(self, layer_name),
+        materializer = RasterMaterializer(
+            self,
             window,
+            item_groups,
             layer_name,
             layer_cfg,
-            item_groups,
         )
+        materializer.materialize()
 
 
 class Sentinel2(PlanetaryComputer):
