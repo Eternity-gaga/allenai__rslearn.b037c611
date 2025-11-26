@@ -231,10 +231,6 @@ class ERA5LandMonthlyMeans(DataSource):
         for band_set in self.config.band_sets:
             if band_set.bands is None:
                 continue
-            for band in band_set.bands:
-                if band in bands:
-                    continue
-                bands.append(band)
         # for CDS variable names, replace "-" with "_"
         variable_names = [band.replace("-", "_") for band in bands]
         for item in items:
