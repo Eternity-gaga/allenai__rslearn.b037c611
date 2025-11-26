@@ -72,10 +72,7 @@ class Ssl4eoS12(torch.nn.Module):
             ]
         return [all_out_channels[idx] for idx in self.output_layers]
 
-    def forward(
-        self,
-        inputs: list[dict[str, Any]],
-    ) -> list[torch.Tensor]:
+    def forward(self, inputs: list[dict[str, Any]]) ->list[torch.Tensor]:
         """Compute outputs from the backbone.
 
         If output_layers is set, then the outputs are multi-scale feature maps;
@@ -86,15 +83,55 @@ class Ssl4eoS12(torch.nn.Module):
             inputs: input dicts that must include "image" key containing the image to
                 process.
         """
-        x = torch.stack([inp["image"] for inp in inputs], dim=0)
-        x = self.model.conv1(x)
-        x = self.model.bn1(x)
-        x = self.model.relu(x)
-        x = self.model.maxpool(x)
-
-        layer1 = self.model.layer1(x)
-        layer2 = self.model.layer2(layer1)
-        layer3 = self.model.layer3(layer2)
-        layer4 = self.model.layer4(layer3)
-        all_features = [layer1, layer2, layer3, layer4]
-        return [all_features[idx] for idx in self.output_layers]
+        # Extract images from input dictionaries
+        x = torch.stack([input["image"] for input in inputs])
+    
+        # Forward pass through ResNet50
+        if self.output_layers:
+            # Multi-scale feature extraction
+            outputs = []
+        
+            # Layer 0: conv1
+            x = self.model.conv1(x)
+            x = self.model.bn1(x)
+            x = self.model.relu(x)
+            if 0 in self.output_layers:
+                outputs.append(x)
+        
+            # Layer 1: maxpool + layer1
+            x = self.model.maxpool(x)
+            x = self.model.layer1(x)
+            if 1 in self.output_layers:
+                outputs.append(x)
+        
+            # Layer 2: layer2
+            x = self.model.layer2(x)
+            if 2 in self.output_layers:
+                outputs.append(x)
+        
+            # Layer 3: layer3
+            x = self.model.layer3(x)
+            if 3 in self.output_layers:
+                outputs.append(x)
+        
+            # Layer 4: layer4 (not in output_layers by default)
+            x = self.model.layer4(x)
+        
+            return outputs
+        else:
+            # Classification mode
+            x = self.model.conv1(x)
+            x = self.model.bn1(x)
+            x = self.model.relu(x)
+            x = self.model.maxpool(x)
+        
+            x = self.model.layer1(x)
+            x = self.model.layer2(x)
+            x = self.model.layer3(x)
+            x = self.model.layer4(x)
+        
+            x = self.model.avgpool(x)
+            x = torch.flatten(x, 1)
+            x = self.model.fc(x)
+        
+            return [x]
