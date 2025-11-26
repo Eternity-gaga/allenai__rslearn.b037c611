@@ -256,9 +256,8 @@ class LandsatOliTirs(DataSource, TileStore):
                     polygons.append((shp, path, row))
                 return polygons
 
-    def get_items(
-        self, geometries: list[STGeometry], query_config: QueryConfig
-    ) -> list[list[list[LandsatOliTirsItem]]]:
+    def get_items(self, geometries: list[STGeometry], query_config: QueryConfig
+        ) ->list[list[list[LandsatOliTirsItem]]]:
         """Get a list of items in the data source intersecting the given geometries.
 
         Args:
@@ -268,50 +267,46 @@ class LandsatOliTirs(DataSource, TileStore):
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
+        # Get all WRS2 path/row polygons
         wrs2_polygons = self.get_wrs2_polygons()
+    
+        # Determine which (year, path, row) combinations we need to check
         needed_year_pathrows = set()
-        wgs84_geometries = [
-            geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
-        ]
-        for wgs84_geometry in wgs84_geometries:
-            if wgs84_geometry.time_range is None:
-                raise ValueError(
-                    "Landsat on AWS requires geometry time ranges to be set"
-                )
-            cur_pathrows = set()
-            for polygon, path, row in wrs2_polygons:
-                if wgs84_geometry.shp.intersects(polygon):
-                    cur_pathrows.add((path, row))
-            for path, row in cur_pathrows:
-                for year in range(
-                    wgs84_geometry.time_range[0].year,
-                    wgs84_geometry.time_range[1].year + 1,
-                ):
-                    needed_year_pathrows.add((year, path, row))
-
-        items = list(self._read_products(needed_year_pathrows))
-
-        groups = []
-        for geometry, wgs84_geometry in zip(geometries, wgs84_geometries):
-            cur_items = []
-            for item in items:
-                if not wgs84_geometry.shp.intersects(item.geometry.shp):
-                    continue
-                cur_items.append(item)
-
+    
+        for geom in geometries:
+            # Get temporal range for this geometry
+            start_year = geom.time_range[0].year
+            end_year = geom.time_range[1].year
+        
+            # Find all path/rows that intersect with this geometry
+            for shp, path, row in wrs2_polygons:
+                if geom.shp.intersects(shp):
+                    # Add all years in the temporal range
+                    for year in range(start_year, end_year + 1):
+                        needed_year_pathrows.add((year, path, row))
+    
+        # Read all products for the needed (year, path, row) combinations
+        all_items = list(self._read_products(needed_year_pathrows))
+    
+        # Organize items by which geometries they intersect with
+        result = []
+        for geom in geometries:
+            matching_items = []
+            for item in all_items:
+                # Check both spatial and temporal intersection
+                if (geom.shp.intersects(item.geometry.shp) and 
+                    not (geom.time_range[1] < item.geometry.time_range[0] or 
+                         geom.time_range[0] > item.geometry.time_range[1])):
+                    matching_items.append(item)
+        
+            # Sort if requested
             if self.sort_by == "cloud_cover":
-                cur_items.sort(key=lambda item: item.cloud_cover)
-            elif self.sort_by is not None:
-                raise ValueError(f"invalid sort_by setting ({self.sort_by})")
-
-            cur_groups: list[list[LandsatOliTirsItem]] = (
-                rslearn.data_sources.utils.match_candidate_items_to_window(
-                    geometry, cur_items, query_config
-                )
-            )
-            groups.append(cur_groups)
-
-        return groups
+                matching_items.sort(key=lambda x: x.cloud_cover)
+        
+            # Each geometry gets its own list of items (wrapped in another list)
+            result.append([matching_items])
+    
+        return result
 
     def get_item_by_name(self, name: str) -> LandsatOliTirsItem:
         """Gets an item by name."""
