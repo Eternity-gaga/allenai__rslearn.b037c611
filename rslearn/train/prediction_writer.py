@@ -111,7 +111,6 @@ class RslearnWriter(BasePredictionWriter):
             dataloader_idx: the index in the dataloader.
         """
         assert isinstance(pl_module, RslearnLightningModule)
-        metadatas = batch[2]
         outputs = [
             pl_module.task.process_output(output, metadata)
             for output, metadata in zip(prediction, metadatas)
