@@ -456,28 +456,6 @@ class IngestHandler:
             jobs_by_layer[layer_name].append((item, geometries))
             configs_by_layer[layer_name] = layer_cfg
 
-        for layer_name, items_and_geometries in jobs_by_layer.items():
-            layer_tile_store = get_tile_store_with_layer(
-                tile_store, layer_name, layer_cfg
-            )
-            layer_cfg = self.dataset.layers[layer_name]
-            data_source = data_source_from_config(layer_cfg, self.dataset.path)
-
-            try:
-                data_source.ingest(
-                    tile_store=layer_tile_store,
-                    items=[item for item, _ in items_and_geometries],
-                    geometries=[geometries for _, geometries in items_and_geometries],
-                )
-            except Exception as e:
-                if not self.ignore_errors:
-                    raise
-
-                logger.error(
-                    "warning: got error while ingesting "
-                    + f"{len(items_and_geometries)} items: {e}"
-                )
-
         gc.collect()
 
     def _load_layer_data_for_windows(
