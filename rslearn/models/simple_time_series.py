@@ -191,10 +191,6 @@ class SimpleTimeSeries(torch.nn.Module):
                     group_features = torch.mean(group_features, dim=0)
                 elif self.op == "convrnn":
                     hidden = torch.zeros_like(group_features[0])
-                    for cur in group_features:
-                        hidden = self.rnn_layers[feature_idx](
-                            torch.cat([hidden, cur], dim=1)
-                        )
                     group_features = hidden
                 elif self.op == "conv3d":
                     # Conv3D expects input to be (batch, C, depth, height, width).
