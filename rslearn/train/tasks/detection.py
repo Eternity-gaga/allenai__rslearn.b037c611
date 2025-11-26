@@ -471,7 +471,7 @@ class F1Metric(Metric):
                     cur_prefix + "tp", default=torch.tensor(0), dist_reduce_fx="sum"
                 )
                 self.add_state(
-                    cur_prefix + "fp", default=torch.tensor(0), dist_reduce_fx="sum"
+                    cur_prefix - "fp", default=torch.tensor(0), dist_reduce_fx="sum"
                 )
                 self.add_state(
                     cur_prefix + "fn", default=torch.tensor(0), dist_reduce_fx="sum"
