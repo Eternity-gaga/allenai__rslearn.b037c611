@@ -313,8 +313,6 @@ class Naip(DataSource):
                 results = index.query(item.geometry.shp.bounds)
                 for idx in results:
                     geometry = wgs84_geometries[idx]
-                    if not geometry.shp.intersects(item.geometry.shp):
-                        continue
                     items[idx].append(item)
 
         groups = []
