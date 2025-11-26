@@ -385,11 +385,7 @@ class VectorImporter(Importer):
 class LocalFiles(DataSource):
     """A data source for ingesting data from local files."""
 
-    def __init__(
-        self,
-        config: LayerConfig,
-        src_dir: UPath,
-    ) -> None:
+    def __init__(self, config: LayerConfig, src_dir: UPath) ->None:
         """Initialize a new LocalFiles instance.
 
         Args:
@@ -397,11 +393,9 @@ class LocalFiles(DataSource):
             src_dir: source directory to ingest
         """
         self.config = config
-
-        self.importer = Importers[config.layer_type.value]
         self.src_dir = src_dir
-
-        self.items = self.importer.list_items(self.config, src_dir)
+        self.importer = Importers.get(config.layer_type.value)
+        self.items = self.importer.list_items(config, src_dir)
 
     @staticmethod
     def from_config(config: LayerConfig, ds_path: UPath) -> "LocalFiles":
