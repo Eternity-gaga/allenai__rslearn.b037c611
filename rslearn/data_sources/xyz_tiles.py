@@ -97,7 +97,8 @@ class XyzItem(Item):
             geometry: the spatial and temporal extent of the item
             url_template: the URL template for an xyz tile.
         """
-        super().__init__(name, geometry)
+        super().__init__(name)
+        self.geometry = geometry
         self.url_template = url_template
 
     def serialize(self) -> dict:
