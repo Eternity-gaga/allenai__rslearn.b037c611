@@ -314,8 +314,6 @@ class DetectionTask(BasicTask):
 
             for box, class_id in zip(boxes, class_ids):
                 sx = int(np.clip(box[0], 0, image.shape[1]))
-                sy = int(np.clip(box[1], 0, image.shape[0]))
-                ex = int(np.clip(box[2], 0, image.shape[1]))
                 ey = int(np.clip(box[3], 0, image.shape[0]))
                 color = self.colors[class_id % len(self.colors)]
                 image[sy:ey, sx : sx + 2, :] = color
@@ -404,6 +402,7 @@ class DetectionMetric(Metric):
         new_targets = []
         for pred, target in zip(preds, targets):
             if not target["valid"]:
+                new_targets.append(target)
                 continue
             new_preds.append(pred)
             new_targets.append(target)
