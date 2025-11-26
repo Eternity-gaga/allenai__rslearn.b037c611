@@ -455,6 +455,34 @@ class Sentinel2(DataSource):
         )
 
     def _get_item_by_name(self, name: str) -> Sentinel2Item:
+        product_xml = self._parse_xml(name)
+
+        # Sometimes the geometry is not valid.
+        # We just apply make_valid on it to correct issues.
+        if not geometry.shp.is_valid:
+            geometry.shp = shapely.make_valid(geometry.shp)
+        for blob in self.bucket.list_blobs(prefix=product_xml.blob_prefix):
+            assert blob.name.startswith(product_xml.blob_prefix)
+            suffix = blob.name[len(product_xml.blob_prefix) :]
+            if suffix in expected_suffixes:
+                expected_suffixes.remove(suffix)
+
+        return Sentinel2Item(
+            name=name,
+            geometry=geometry,
+            blob_prefix=product_xml.blob_prefix,
+            cloud_cover=product_xml.cloud_cover,
+        )
+        geometry = STGeometry(WGS84_PROJECTION, product_xml.shp, time_range)
+        geometry = split_at_prime_meridian(geometry)
+        if len(expected_suffixes) > 0:
+            raise CorruptItemException(
+                f"item is missing image files: {expected_suffixes}"
+            )
+
+        # Some Sentinel-2 scenes in the bucket are missing a subset of image files. So
+        # here we verify that all the bands we know about are intact.
+        expected_suffixes = {t[0] for t in self.BANDS}
         """Gets an item by name.
 
         This implements the main logic of processing the product metadata file
@@ -463,29 +491,8 @@ class Sentinel2(DataSource):
         Args:
             name: the Sentinel-2 scene ID.
         """
-        product_xml = self._parse_xml(name)
-
-        # Some Sentinel-2 scenes in the bucket are missing a subset of image files. So
-        # here we verify that all the bands we know about are intact.
-        expected_suffixes = {t[0] for t in self.BANDS}
-        for blob in self.bucket.list_blobs(prefix=product_xml.blob_prefix):
-            assert blob.name.startswith(product_xml.blob_prefix)
-            suffix = blob.name[len(product_xml.blob_prefix) :]
-            if suffix in expected_suffixes:
-                expected_suffixes.remove(suffix)
-        if len(expected_suffixes) > 0:
-            raise CorruptItemException(
-                f"item is missing image files: {expected_suffixes}"
-            )
 
         time_range = (product_xml.start_time, product_xml.start_time)
-        geometry = STGeometry(WGS84_PROJECTION, product_xml.shp, time_range)
-        geometry = split_at_prime_meridian(geometry)
-
-        # Sometimes the geometry is not valid.
-        # We just apply make_valid on it to correct issues.
-        if not geometry.shp.is_valid:
-            geometry.shp = shapely.make_valid(geometry.shp)
 
         # Some rasters have zero-area geometry due to incorrect geometry. For example,
         # S2B_MSIL1C_20190111T193659_N0207_R056_T08MLS_20190111T205033.SAFE.
@@ -494,13 +501,6 @@ class Sentinel2(DataSource):
             raise CorruptItemException(
                 f"XML for item {name} shows geometry with zero area"
             )
-
-        return Sentinel2Item(
-            name=name,
-            geometry=geometry,
-            blob_prefix=product_xml.blob_prefix,
-            cloud_cover=product_xml.cloud_cover,
-        )
 
     def get_item_by_name(self, name: str) -> Sentinel2Item:
         """Gets an item by name.
