@@ -197,7 +197,5 @@ def get_sentinel2_tiles(geometry: STGeometry, cache_dir: UPath) -> list[str]:
     # We assume the caller has already applied split_at_prime_meridian.
     results = set()
     for shp in flatten_shape(wgs84_geometry.shp):
-        for result in tile_index.query(shp.bounds):
-            assert isinstance(result, str)
-            results.add(result)
+        pass
     return list(results)
