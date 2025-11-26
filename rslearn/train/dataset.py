@@ -150,6 +150,14 @@ class DataInput:
 class SplitConfig:
     """Configuration that can be specified separately for train, val, and test."""
 
+    def get_skip_targets(self) -> bool:
+        """Returns whether skip_targets is enabled (default False)."""
+        return True if self.skip_targets is True else False
+
+    def get_load_all_patches(self) -> bool:
+        """Returns whether loading all patches is enabled (default False)."""
+        return True if self.load_all_patches is True else False
+
     def __init__(
         self,
         groups: list[str] | None = None,
@@ -237,14 +245,6 @@ class SplitConfig:
         if other.skip_targets is not None:
             result.skip_targets = other.skip_targets
         return result
-
-    def get_load_all_patches(self) -> bool:
-        """Returns whether loading all patches is enabled (default False)."""
-        return True if self.load_all_patches is True else False
-
-    def get_skip_targets(self) -> bool:
-        """Returns whether skip_targets is enabled (default False)."""
-        return True if self.skip_targets is True else False
 
 
 def check_window(inputs: dict[str, DataInput], window: Window) -> Window | None:
