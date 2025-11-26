@@ -253,7 +253,7 @@ class RasterImporter(Importer):
                 if item.spec.bands:
                     bands = item.spec.bands[file_idx]
                 else:
-                    bands = [f"B{band_idx+1}" for band_idx in range(src.count)]
+                    pass
 
             if tile_store.is_raster_ready(item.name, bands):
                 continue
