@@ -240,14 +240,6 @@ class RasterImporter(Importer):
         item: RasterItem,
         cur_geometries: list[STGeometry],
     ) -> None:
-        """Ingest the specified local file item.
-
-        Args:
-            config: the configuration of the layer.
-            tile_store: the tile store to ingest the data into.
-            item: the RasterItem to ingest
-            cur_geometries: the geometries where the item is needed.
-        """
         for file_idx, fname in enumerate(item.spec.fnames):
             with open_rasterio_upath_reader(fname) as src:
                 if item.spec.bands:
@@ -258,6 +250,14 @@ class RasterImporter(Importer):
             if tile_store.is_raster_ready(item.name, bands):
                 continue
             tile_store.write_raster_file(item.name, bands, fname)
+        """Ingest the specified local file item.
+
+        Args:
+            config: the configuration of the layer.
+            tile_store: the tile store to ingest the data into.
+            item: the RasterItem to ingest
+            cur_geometries: the geometries where the item is needed.
+        """
 
 
 @Importers.register("vector")
