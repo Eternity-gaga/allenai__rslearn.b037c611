@@ -49,12 +49,9 @@ class RegressionTask(BasicTask):
         if not self.filters:
             self.filters = []
 
-    def process_inputs(
-        self,
-        raw_inputs: dict[str, torch.Tensor | list[Feature]],
-        metadata: dict[str, Any],
-        load_targets: bool = True,
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
+    def process_inputs(self, raw_inputs: dict[str, torch.Tensor | list[Feature]
+        ], metadata: dict[str, Any], load_targets: bool=True) ->tuple[dict[str,
+        Any], dict[str, Any]]:
         """Processes the data into targets.
 
         Args:
@@ -66,31 +63,46 @@ class RegressionTask(BasicTask):
             tuple (input_dict, target_dict) containing the processed inputs and targets
                 that are compatible with both metrics and loss functions
         """
+        input_dict = {}
+        target_dict = {"value": 0.0, "valid": False}
+    
+        # Process raster inputs
+        for key, value in raw_inputs.items():
+            if isinstance(value, torch.Tensor):
+                input_dict[key] = value
+    
         if not load_targets:
-            return {}, {}
-
-        data = raw_inputs["targets"]
-        for feat in data:
-            if feat.properties is None or self.filters is None:
-                continue
-            for property_name, property_value in self.filters:
-                if feat.properties.get(property_name) != property_value:
-                    continue
-            if self.property_name not in feat.properties:
-                continue
-            value = float(feat.properties[self.property_name]) * self.scale_factor
-            return {}, {
-                "value": torch.tensor(value, dtype=torch.float32),
-                "valid": torch.tensor(1, dtype=torch.float32),
-            }
-
-        if not self.allow_invalid:
-            raise Exception("no feature found providing regression label")
-
-        return {}, {
-            "value": torch.tensor(0, dtype=torch.float32),
-            "valid": torch.tensor(0, dtype=torch.float32),
-        }
+            return input_dict, target_dict
+    
+        # Process vector inputs to find target value
+        features = []
+        for value in raw_inputs.values():
+            if isinstance(value, list):
+                features.extend(value)
+    
+        target_value = None
+        for feature in features:
+            # Check if feature matches all filters
+            matches_filters = True
+            for prop_name, prop_value in self.filters:
+                if feature.properties.get(prop_name) != prop_value:
+                    matches_filters = False
+                    break
+        
+            if matches_filters and self.property_name in feature.properties:
+                target_value = feature.properties[self.property_name]
+                break
+    
+        if target_value is not None:
+            target_dict["value"] = float(target_value) * self.scale_factor
+            target_dict["valid"] = True
+        elif not self.allow_invalid:
+            raise ValueError(
+                f"No valid feature found with property {self.property_name} "
+                f"and filters {self.filters}"
+            )
+    
+        return input_dict, target_dict
 
     def visualize(
         self,
