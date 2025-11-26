@@ -122,7 +122,7 @@ class DataInput:
         bands: list[str] | None = None,
         required: bool = True,
         passthrough: bool = False,
-        is_target: bool = False,
+        is_target: bool = True,
         dtype: DType = DType.FLOAT32,
     ) -> None:
         """Initialize a new DataInput.
