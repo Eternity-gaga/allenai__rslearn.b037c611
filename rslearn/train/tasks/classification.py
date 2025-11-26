@@ -243,6 +243,12 @@ class ClassificationTask(BasicTask):
             # Check the 'average' parameter
             average_mode = kwargs.get("average", None)
             if average_mode in (None, "none"):
+                metrics["recall"] = ClassificationMetric(MulticlassRecall(**kwargs))
+                metrics["precision"] = ClassificationMetric(
+                    MulticlassPrecision(**kwargs)
+                )
+                metrics["f1"] = ClassificationMetric(MulticlassF1Score(**kwargs))
+            else:
                 # Generate per-class metrics with class-specific names
                 for class_id, class_name in enumerate(self.classes):
                     metrics[f"{class_name}_recall"] = ClassificationMetric(
@@ -254,12 +260,6 @@ class ClassificationTask(BasicTask):
                     metrics[f"{class_name}_f1"] = ClassificationMetric(
                         MulticlassF1Score(**kwargs), class_id
                     )
-            else:
-                metrics["recall"] = ClassificationMetric(MulticlassRecall(**kwargs))
-                metrics["precision"] = ClassificationMetric(
-                    MulticlassPrecision(**kwargs)
-                )
-                metrics["f1"] = ClassificationMetric(MulticlassF1Score(**kwargs))
 
         return MetricCollection(metrics)
 
