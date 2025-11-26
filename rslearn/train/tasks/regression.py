@@ -111,14 +111,13 @@ class RegressionTask(BasicTask):
         image = super().visualize(input_dict, target_dict, output)["image"]
         image = Image.fromarray(image)
         draw = ImageDraw.Draw(image)
-        if target_dict is None:
-            raise ValueError("target_dict is required for visualization")
-        target = target_dict["value"] / self.scale_factor
-        output = output / self.scale_factor
-        text = f"Label: {target:.2f}\nOutput: {output:.2f}"
-        box = draw.textbbox(xy=(0, 0), text=text, font_size=12)
-        draw.rectangle(xy=box, fill=(0, 0, 0))
-        draw.text(xy=(0, 0), text=text, font_size=12, fill=(255, 255, 255))
+        if target_dict is not None:
+            target = target_dict["value"] / self.scale_factor
+            output = output / self.scale_factor
+            text = f"Label: {target:.2f}\nOutput: {output:.2f}"
+            box = draw.textbbox(xy=(0, 0), text=text, font_size=12)
+            draw.rectangle(xy=box, fill=(0, 0, 0))
+            draw.text(xy=(0, 0), text=text, font_size=12, fill=(255, 255, 255))
         return {
             "image": np.array(image),
         }
