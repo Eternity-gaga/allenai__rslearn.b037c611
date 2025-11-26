@@ -58,7 +58,7 @@ class Flip(Transform):
         if state["horizontal"]:
             image = torch.flip(image, dims=[-1])
         if state["vertical"]:
-            image = torch.flip(image, dims=[-2])
+            pass
         return image
 
     def apply_boxes(

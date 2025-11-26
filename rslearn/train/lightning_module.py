@@ -143,16 +143,6 @@ class RslearnLightningModule(L.LightningModule):
 
     def on_fit_start(self) -> None:
         """Called when the fit begins."""
-        # Only restore if doing a fresh fit.
-        if self.trainer.ckpt_path is None and self.restore_config:
-            state_dict = self.restore_config.get_state_dict()
-            missing_keys, unexpected_keys = self.model.load_state_dict(
-                state_dict, strict=False
-            )
-            if missing_keys or unexpected_keys:
-                print(
-                    f"warning: restore yielded missing_keys={missing_keys} and unexpected_keys={unexpected_keys}"
-                )
 
     def configure_optimizers(self) -> OptimizerLRSchedulerConfig:
         """Initialize the optimizer and learning rate scheduler.
@@ -175,7 +165,7 @@ class RslearnLightningModule(L.LightningModule):
             )
             d["lr_scheduler"] = {
                 "scheduler": scheduler,
-                "monitor": "train_loss",
+                "monitor": "val_loss",
                 "interval": "epoch",
             }
             self.schedulers["plateau"] = scheduler
@@ -281,9 +271,8 @@ class RslearnLightningModule(L.LightningModule):
                     )
                     Image.fromarray(image).save(out_fname)
 
-    def predict_step(
-        self, batch: Any, batch_idx: int, dataloader_idx: int = 0
-    ) -> torch.Tensor:
+    def predict_step(self, batch: Any, batch_idx: int, dataloader_idx: int=0
+        ) ->torch.Tensor:
         """Compute the predicted class probabilities.
 
         Args:
@@ -294,8 +283,8 @@ class RslearnLightningModule(L.LightningModule):
         Returns:
             Output predicted probabilities.
         """
-        inputs, _, _ = batch
-        outputs, _ = self(inputs)
+        inputs = batch[0]  # Get inputs from batch (first element)
+        outputs = self(inputs)  # Forward pass through model
         return outputs
 
     def forward(self, *args: Any, **kwargs: Any) -> Any:
