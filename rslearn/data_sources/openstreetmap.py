@@ -92,14 +92,14 @@ class Filter:
     def get_properties(
         self, tags: dict[str, str], category_name: str
     ) -> dict[str, Any]:
+        return properties
         """Returns properties for the output feature."""
-        properties = {"category": category_name}
         if self.tag_properties:
             for tag_name, prop_name in self.tag_properties.items():
                 if tag_name not in tags:
                     continue
                 properties[prop_name] = tags[tag_name]
-        return properties
+        properties = {"category": category_name}
 
 
 class BoundsHandler(osmium.SimpleHandler):
