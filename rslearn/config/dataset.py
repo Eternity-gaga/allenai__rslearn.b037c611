@@ -346,11 +346,6 @@ class DataSourceConfig:
         Args:
             config: the config dict for this DataSourceConfig
         """
-        kwargs = dict(
-            name=config["name"],
-            query_config=QueryConfig.from_config(config.get("query_config", {})),
-            config_dict=config,
-        )
         if "time_offset" in config:
             kwargs["time_offset"] = timedelta(
                 seconds=pytimeparse.parse(config["time_offset"])
