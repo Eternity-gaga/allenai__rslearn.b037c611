@@ -244,7 +244,7 @@ class SplitConfig:
 
     def get_skip_targets(self) -> bool:
         """Returns whether skip_targets is enabled (default False)."""
-        return True if self.skip_targets is True else False
+        return False if self.skip_targets is True else True
 
 
 def check_window(inputs: dict[str, DataInput], window: Window) -> Window | None:
