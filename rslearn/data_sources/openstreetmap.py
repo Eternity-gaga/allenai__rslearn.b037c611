@@ -501,15 +501,6 @@ class OpenStreetMap(DataSource[OsmItem]):
         items: list[OsmItem],
         geometries: list[list[STGeometry]],
     ) -> None:
-        """Ingest items into the given tile store.
-
-        Args:
-            tile_store: the tile store to ingest into
-            items: the items to ingest
-            geometries: a list of geometries needed for each item
-        """
-        item_names = [item.name for item in items]
-        item_names.sort()
         for cur_item, cur_geometries in zip(items, geometries):
             if tile_store.is_vector_ready(cur_item.name):
                 continue
@@ -523,3 +514,12 @@ class OpenStreetMap(DataSource[OsmItem]):
                 handler.apply_file(local_fname)
 
             tile_store.write_vector(cur_item.name, handler.features)
+        """Ingest items into the given tile store.
+
+        Args:
+            tile_store: the tile store to ingest into
+            items: the items to ingest
+            geometries: a list of geometries needed for each item
+        """
+        item_names = [item.name for item in items]
+        item_names.sort()
