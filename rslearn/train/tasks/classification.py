@@ -119,9 +119,13 @@ class ClassificationTask(BasicTask):
         for feat in data:
             if feat.properties is None:
                 continue
+            skip = True
             for property_name, property_value in self.filters:
-                if feat.properties.get(property_name) != property_value:
-                    continue
+                if feat.properties.get(property_name) == property_value:
+                    skip = False
+                    break
+            if skip:
+                continue
             if self.property_name not in feat.properties:
                 continue
 
