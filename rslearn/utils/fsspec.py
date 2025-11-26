@@ -33,23 +33,6 @@ def get_upath_local(
     Returns:
         the local filename at which the file can be accessed in this context manager
     """
-    if isinstance(path.fs, LocalFileSystem):
-        yield path.path
-
-    else:
-        with tempfile.TemporaryDirectory() as dir_name:
-            basename = os.path.basename(path.name)
-            local_fname = os.path.join(dir_name, basename)
-            path.fs.get(path.path, local_fname)
-
-            for extra_path in extra_paths:
-                if not extra_path.exists():
-                    continue
-                extra_basename = os.path.basename(extra_path.name)
-                extra_local_fname = os.path.join(dir_name, extra_basename)
-                extra_path.fs.get(extra_path.path, extra_local_fname)
-
-            yield local_fname
 
 
 def join_upath(path: UPath, suffix: str) -> UPath:
