@@ -17,7 +17,7 @@ from rslearn.utils.fsspec import get_upath_local, join_upath, open_atomic
 logger = get_logger(__name__)
 
 
-class WorldCover(LocalFiles):
+class WorldCover():
     """A data source for the ESA WorldCover 2021 land cover map.
 
     For details about the land cover map, see https://worldcover2021.esa.int/.
