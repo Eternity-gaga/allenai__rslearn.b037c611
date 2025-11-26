@@ -50,16 +50,10 @@ class PlanetaryComputer(DataSource, TileStore):
 
     STAC_ENDPOINT = "https://planetarycomputer.microsoft.com/api/stac/v1"
 
-    def __init__(
-        self,
-        collection_name: str,
-        asset_bands: dict[str, list[str]],
-        query: dict[str, Any] | None = None,
-        sort_by: str | None = None,
-        sort_ascending: bool = True,
-        timeout: timedelta = timedelta(seconds=10),
-        skip_items_missing_assets: bool = False,
-    ):
+    def __init__(self, collection_name: str, asset_bands: dict[str, list[str]],
+        query: (dict[str, Any] | None)=None, sort_by: (str | None)=None,
+        sort_ascending: bool=True, timeout: timedelta=timedelta(seconds=10),
+        skip_items_missing_assets: bool=False):
         """Initialize a new PlanetaryComputer instance.
 
         Args:
@@ -81,10 +75,12 @@ class PlanetaryComputer(DataSource, TileStore):
         self.timeout = timeout
         self.skip_items_missing_assets = skip_items_missing_assets
 
+        # Set up STAC client
         self.client = pystac_client.Client.open(
-            self.STAC_ENDPOINT, modifier=planetary_computer.sign_inplace
+            self.STAC_ENDPOINT,
+            modifier=planetary_computer.sign_inplace,
         )
-        self.collection = self.client.get_collection(self.collection_name)
+        self.collection = self.client.get_collection(collection_name)
 
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "PlanetaryComputer":
