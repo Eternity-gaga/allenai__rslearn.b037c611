@@ -166,25 +166,6 @@ class PlanetaryComputer(DataSource, TileStore):
             stac_items = [item for item in result.item_collection()]
             logger.debug("STAC search yielded %d items", len(stac_items))
 
-            if self.skip_items_missing_assets:
-                # Filter out items that are missing any of the assets in self.asset_bands.
-                good_stac_items = []
-                for stac_item in stac_items:
-                    good = True
-                    for asset_key in self.asset_bands.keys():
-                        if asset_key in stac_item.assets:
-                            continue
-                        good = False
-                        break
-                    if good:
-                        good_stac_items.append(stac_item)
-                logger.debug(
-                    "skip_items_missing_assets filter from %d to %d items",
-                    len(stac_items),
-                    len(good_stac_items),
-                )
-                stac_items = good_stac_items
-
             if self.sort_by is not None:
                 stac_items.sort(
                     key=lambda stac_item: stac_item.properties[self.sort_by],
