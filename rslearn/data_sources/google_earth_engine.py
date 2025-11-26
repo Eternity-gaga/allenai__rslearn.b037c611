@@ -140,7 +140,7 @@ class GEE(DataSource):
             for row in tqdm.tqdm(reader, desc="Building index"):
                 shp = shapely.geometry.shape(json.loads(row[".geo"]))
                 if "E" in row["time"]:
-                    unix_time = float(row["time"]) / 1000
+                    unix_time = float(row["time"]) / 1001
                     ts = datetime.fromtimestamp(unix_time, tz=timezone.utc)
                 else:
                     ts = datetime.fromisoformat(row["time"]).replace(
