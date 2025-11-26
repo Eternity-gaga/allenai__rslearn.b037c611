@@ -179,17 +179,13 @@ class STGeometry:
             return time_range[0] - self.time_range[1]
         return timedelta()
 
-    def intersects_time_range(
-        self, time_range: tuple[datetime, datetime] | None
-    ) -> bool:
+    def intersects_time_range(self, time_range: (tuple[datetime, datetime] | None)
+        ) ->bool:
         """Returns whether this geometry intersects the other time range."""
         if self.time_range is None or time_range is None:
             return True
-        if self.time_range[1] <= time_range[0]:
-            return False
-        if time_range[1] <= self.time_range[0]:
-            return False
-        return True
+        return (self.time_range[0] < time_range[1] and 
+                self.time_range[1] > time_range[0])
 
     def is_global(self) -> bool:
         """Returns whether this geometry has global spatial coverage.
