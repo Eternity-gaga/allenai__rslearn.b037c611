@@ -385,31 +385,30 @@ class VectorImporter(Importer):
 class LocalFiles(DataSource):
     """A data source for ingesting data from local files."""
 
-    def __init__(
+    def deserialize_item(self, serialized_item: Any) -> RasterItem | VectorItem:
+        """Deserializes an item from JSON-decoded data."""
+        if self.config.layer_type == LayerType.RASTER:
+            return RasterItem.deserialize(serialized_item)
+        elif self.config.layer_type == LayerType.VECTOR:
+            return VectorItem.deserialize(serialized_item)
+        else:
+            raise ValueError(f"Unknown layer type: {self.config.layer_type}")
+
+    def ingest(
         self,
-        config: LayerConfig,
-        src_dir: UPath,
+        tile_store: TileStoreWithLayer,
+        items: list[Item],
+        geometries: list[list[STGeometry]],
     ) -> None:
-        """Initialize a new LocalFiles instance.
+        """Ingest items into the given tile store.
 
         Args:
-            config: configuration for this layer.
-            src_dir: source directory to ingest
+            tile_store: the tile store to ingest into
+            items: the items to ingest
+            geometries: a list of geometries needed for each item
         """
-        self.config = config
-
-        self.importer = Importers[config.layer_type.value]
-        self.src_dir = src_dir
-
-        self.items = self.importer.list_items(self.config, src_dir)
-
-    @staticmethod
-    def from_config(config: LayerConfig, ds_path: UPath) -> "LocalFiles":
-        """Creates a new LocalFiles instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("LocalFiles data source requires a data source config")
-        d = config.data_source.config_dict
-        return LocalFiles(config=config, src_dir=join_upath(ds_path, d["src_dir"]))
+        for item, cur_geometries in zip(items, geometries):
+            self.importer.ingest_item(self.config, tile_store, item, cur_geometries)
 
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
@@ -437,27 +436,28 @@ class LocalFiles(DataSource):
             groups.append(cur_groups)
         return groups
 
-    def deserialize_item(self, serialized_item: Any) -> RasterItem | VectorItem:
-        """Deserializes an item from JSON-decoded data."""
-        if self.config.layer_type == LayerType.RASTER:
-            return RasterItem.deserialize(serialized_item)
-        elif self.config.layer_type == LayerType.VECTOR:
-            return VectorItem.deserialize(serialized_item)
-        else:
-            raise ValueError(f"Unknown layer type: {self.config.layer_type}")
+    @staticmethod
+    def from_config(config: LayerConfig, ds_path: UPath) -> "LocalFiles":
+        """Creates a new LocalFiles instance from a configuration dictionary."""
+        if config.data_source is None:
+            raise ValueError("LocalFiles data source requires a data source config")
+        d = config.data_source.config_dict
+        return LocalFiles(config=config, src_dir=join_upath(ds_path, d["src_dir"]))
 
-    def ingest(
+    def __init__(
         self,
-        tile_store: TileStoreWithLayer,
-        items: list[Item],
-        geometries: list[list[STGeometry]],
+        config: LayerConfig,
+        src_dir: UPath,
     ) -> None:
-        """Ingest items into the given tile store.
+        """Initialize a new LocalFiles instance.
 
         Args:
-            tile_store: the tile store to ingest into
-            items: the items to ingest
-            geometries: a list of geometries needed for each item
+            config: configuration for this layer.
+            src_dir: source directory to ingest
         """
-        for item, cur_geometries in zip(items, geometries):
-            self.importer.ingest_item(self.config, tile_store, item, cur_geometries)
+        self.config = config
+
+        self.importer = Importers[config.layer_type.value]
+        self.src_dir = src_dir
+
+        self.items = self.importer.list_items(self.config, src_dir)
