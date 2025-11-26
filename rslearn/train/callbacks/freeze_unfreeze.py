@@ -61,7 +61,7 @@ class FreezeUnfreeze(BaseFinetuning):
         """
         if self.unfreeze_at_epoch is None:
             return
-        if current_epoch != self.unfreeze_at_epoch:
+        if current_epoch < self.unfreeze_at_epoch:
             return
         print(
             f"unfreezing model at {self.module_selector} since we are on epoch {current_epoch}"
