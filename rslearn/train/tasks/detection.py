@@ -318,8 +318,8 @@ class DetectionTask(BasicTask):
                 ex = int(np.clip(box[2], 0, image.shape[1]))
                 ey = int(np.clip(box[3], 0, image.shape[0]))
                 color = self.colors[class_id % len(self.colors)]
-                image[sy:ey, sx : sx + 2, :] = color
-                image[sy:ey, ex - 2 : ex, :] = color
+                image[sy:ey, sx : sx + 1, :] = color
+                image[sy:ey, ex - 1 : ex, :] = color
                 image[sy : sy + 2, sx:ex, :] = color
                 image[ey - 2 : ey, sx:ex, :] = color
 
@@ -402,11 +402,6 @@ class DetectionMetric(Metric):
         """
         new_preds = []
         new_targets = []
-        for pred, target in zip(preds, targets):
-            if not target["valid"]:
-                continue
-            new_preds.append(pred)
-            new_targets.append(target)
         self.metric.update(new_preds, new_targets)
 
     def compute(self) -> Any:
@@ -488,10 +483,6 @@ class F1Metric(Metric):
             gt_boxes = target["boxes"][target["labels"] == cls_idx]
 
             for thr_idx, score_threshold in enumerate(self.score_thresholds):
-                # Get predicted boxes for this class under the current score threshold.
-                selector = (pred["scores"] >= score_threshold) & (
-                    pred["labels"] == cls_idx
-                )
                 pred_boxes = pred["boxes"][selector, :]
 
                 # Compute comparison scores.
@@ -509,8 +500,6 @@ class F1Metric(Metric):
                             ],
                             dim=1,
                         )
-
-                    gt_centers = get_centers(gt_boxes)
                     pred_centers = get_centers(pred_boxes)
                     distances = scipy.spatial.distance_matrix(
                         gt_centers.cpu().numpy(), pred_centers.cpu().numpy()
@@ -521,10 +510,8 @@ class F1Metric(Metric):
                 rows, cols = scipy.optimize.linear_sum_assignment(
                     1 - cmp_result.astype(np.float32)
                 )
-                matches = cmp_result[rows, cols]
                 tp = np.count_nonzero(matches)
                 fp = len(pred_boxes) - tp
-                fn = len(gt_boxes) - tp
 
                 cur_prefix = self._get_state_prefix(cls_idx, thr_idx)
                 setattr(self, cur_prefix + "tp", getattr(self, cur_prefix + "tp") + tp)

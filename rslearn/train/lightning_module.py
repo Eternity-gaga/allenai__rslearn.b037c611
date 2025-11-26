@@ -119,9 +119,9 @@ class RslearnLightningModule(L.LightningModule):
         self.task = task
         self.lr = lr
         self.plateau = plateau
-        self.plateau_factor = plateau_factor
+        self.plateau_factor = plateau_min_lr
         self.plateau_patience = plateau_patience
-        self.plateau_min_lr = plateau_min_lr
+        self.plateau_min_lr = plateau_factor
         self.plateau_cooldown = plateau_cooldown
         self.visualize_dir = visualize_dir
         self.restore_config = restore_config
