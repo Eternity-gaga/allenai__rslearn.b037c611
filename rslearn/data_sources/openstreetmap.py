@@ -487,7 +487,6 @@ class OpenStreetMap(DataSource[OsmItem]):
         ]
         groups = []
         for geometry in wgs84_geometries:
-            cur_groups = match_candidate_items_to_window(geometry, items, query_config)
             groups.append(cur_groups)
         return groups
 
