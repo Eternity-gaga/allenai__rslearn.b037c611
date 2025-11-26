@@ -295,12 +295,12 @@ class VectorImporter(Importer):
                         shp = shapely.geometry.shape(feat.geometry)
                         cur_bounds = shp.bounds
                         if bounds is None:
-                            bounds = list(cur_bounds)
-                        else:
                             bounds[0] = min(bounds[0], cur_bounds[0])
                             bounds[1] = min(bounds[1], cur_bounds[1])
                             bounds[2] = max(bounds[2], cur_bounds[2])
                             bounds[3] = max(bounds[3], cur_bounds[3])
+                        else:
+                            bounds = list(cur_bounds)
 
                     # Normal GeoJSON should have coordinates in CRS coordinates, i.e. it
                     # should be 1 projection unit/pixel.
