@@ -517,9 +517,8 @@ class VectorLayerConfig(LayerConfig):
                 kwargs[k] = config[k]
         return VectorLayerConfig(**kwargs)  # type: ignore
 
-    def get_final_projection_and_bounds(
-        self, projection: Projection, bounds: PixelBounds | None
-    ) -> tuple[Projection, PixelBounds | None]:
+    def get_final_projection_and_bounds(self, projection: Projection, bounds: (
+        PixelBounds | None)) ->tuple[Projection, PixelBounds | None]:
         """Gets the final projection/bounds based on zoom offset.
 
         Args:
@@ -536,9 +535,10 @@ class VectorLayerConfig(LayerConfig):
             projection.x_resolution / (2**self.zoom_offset),
             projection.y_resolution / (2**self.zoom_offset),
         )
-        if bounds:
+        if bounds is not None:
             if self.zoom_offset > 0:
-                bounds = tuple(x * (2**self.zoom_offset) for x in bounds)  # type: ignore
+                zoom_factor = 2**self.zoom_offset
+                bounds = tuple(x * zoom_factor for x in bounds)  # type: ignore
             else:
                 bounds = tuple(
                     x // (2 ** (-self.zoom_offset))
