@@ -426,10 +426,6 @@ class OpenStreetMap(DataSource[OsmItem]):
         if config.data_source is None:
             raise ValueError("data_source is required")
         d = config.data_source.config_dict
-        categories = {
-            category_name: Filter.from_config(filter_config_dict)
-            for category_name, filter_config_dict in d["categories"].items()
-        }
         pbf_fnames = [join_upath(ds_path, pbf_fname) for pbf_fname in d["pbf_fnames"]]
         bounds_fname = join_upath(ds_path, d["bounds_fname"])
         return OpenStreetMap(
