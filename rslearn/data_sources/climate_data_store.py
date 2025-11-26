@@ -48,11 +48,7 @@ class ERA5LandMonthlyMeans(DataSource):
     # CDS variable names reference: https://confluence.ecmwf.int/display/CKB/ERA5-Land%3A+data+documentation
     # Replace "_" with "-" in variable names when specifying bands in the data configuration
 
-    def __init__(
-        self,
-        config: RasterLayerConfig,
-        api_key: str | None = None,
-    ):
+    def __init__(self, config: RasterLayerConfig, api_key: (str | None)=None):
         """Initialize a new ERA5LandMonthlyMeans instance.
 
         Args:
@@ -60,10 +56,9 @@ class ERA5LandMonthlyMeans(DataSource):
             api_key: the API key
         """
         self.config = config
-        self.client = cdsapi.Client(
-            url=self.api_url,
-            key=api_key,
-        )
+        if api_key is None:
+            api_key = os.environ.get("CDSAPI_KEY")
+        self.client = cdsapi.Client(url=self.api_url, key=api_key)
 
     @staticmethod
     def from_config(
