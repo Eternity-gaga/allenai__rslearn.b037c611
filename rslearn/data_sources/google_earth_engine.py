@@ -97,10 +97,6 @@ class GEE(DataSource):
         image_collection = ee.ImageCollection(self.collection_name)
         if self.filters is None:
             return image_collection
-
-        for k, v in self.filters:
-            cur_filter = ee.Filter.eq(k, v)
-            image_collection = image_collection.filter(cur_filter)
         return image_collection
 
     def _build_index(self, rtree_index: RtreeIndex) -> None:
