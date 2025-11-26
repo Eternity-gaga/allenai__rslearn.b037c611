@@ -61,36 +61,30 @@ class Flip(Transform):
             image = torch.flip(image, dims=[-2])
         return image
 
-    def apply_boxes(
-        self, boxes: dict[str, torch.Tensor], state: dict[str, bool]
-    ) -> dict[str, torch.Tensor]:
+    def apply_boxes(self, boxes: dict[str, torch.Tensor], state: dict[str, bool]
+        ) ->dict[str, torch.Tensor]:
         """Apply the sampled state on the specified image.
 
         Args:
             boxes: the boxes to transform.
             state: the sampled state.
         """
-        if state["horizontal"]:
-            boxes["boxes"] = torch.stack(
-                [
-                    boxes["width"] - boxes["boxes"][:, 2],
-                    boxes["boxes"][:, 1],
-                    boxes["width"] - boxes["boxes"][:, 0],
-                    boxes["boxes"][:, 3],
-                ],
-                dim=1,
-            )
-        if state["vertical"]:
-            boxes["boxes"] = torch.stack(
-                [
-                    boxes["boxes"][:, 0],
-                    boxes["height"] - boxes["boxes"][:, 3],
-                    boxes["boxes"][:, 2],
-                    boxes["height"] - boxes["boxes"][:, 1],
-                ],
-                dim=1,
-            )
-        return boxes
+        transformed_boxes = {}
+        for key, box_tensor in boxes.items():
+            # Make a copy to avoid modifying the original
+            boxes_flipped = box_tensor.clone()
+        
+            if state["horizontal"]:
+                # Flip x coordinates (assuming coordinates are normalized [0,1])
+                boxes_flipped[:, [0, 2]] = 1.0 - boxes_flipped[:, [2, 0]]
+        
+            if state["vertical"]:
+                # Flip y coordinates (assuming coordinates are normalized [0,1])
+                boxes_flipped[:, [1, 3]] = 1.0 - boxes_flipped[:, [3, 1]]
+            
+            transformed_boxes[key] = boxes_flipped
+    
+        return transformed_boxes
 
     def forward(
         self, input_dict: dict[str, Any], target_dict: dict[str, Any]
