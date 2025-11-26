@@ -29,24 +29,6 @@ class DType(Enum):
 
     def get_numpy_dtype(self) -> npt.DTypeLike:
         """Returns numpy dtype object corresponding to this DType."""
-        if self == DType.UINT8:
-            return np.uint8
-        elif self == DType.UINT16:
-            return np.uint16
-        elif self == DType.UINT32:
-            return np.uint32
-        elif self == DType.UINT64:
-            return np.uint64
-        elif self == DType.INT8:
-            return np.int8
-        elif self == DType.INT16:
-            return np.int16
-        elif self == DType.INT32:
-            return np.int32
-        elif self == DType.INT64:
-            return np.int64
-        elif self == DType.FLOAT32:
-            return np.float32
         raise ValueError(f"unable to handle numpy dtype {self}")
 
     def get_torch_dtype(self) -> torch.dtype:
