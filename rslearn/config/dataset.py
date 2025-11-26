@@ -121,53 +121,6 @@ class BandSetConfig:
     bands.
     """
 
-    def __init__(
-        self,
-        config_dict: dict[str, Any],
-        dtype: DType,
-        bands: list[str],
-        format: dict[str, Any] | None = None,
-        zoom_offset: int = 0,
-        remap: dict[str, Any] | None = None,
-        class_names: list[list[str]] | None = None,
-    ) -> None:
-        """Creates a new BandSetConfig instance.
-
-        Args:
-            config_dict: the config dict used to configure this BandSetConfig
-            dtype: the pixel value type to store tiles in
-            bands: list of band names in this BandSetConfig
-            format: the format to store tiles in, defaults to geotiff
-            zoom_offset: store images at a resolution higher or lower than the window
-                resolution. This enables keeping source data at its native resolution,
-                either to save storage space (for lower resolution data) or to retain
-                details (for higher resolution data). If positive, store data at the
-                window resolution divided by 2^(zoom_offset) (higher resolution). If
-                negative, store data at the window resolution multiplied by
-                2^(-zoom_offset) (lower resolution).
-            remap: config dict for Remapper to remap pixel values
-            class_names: optional list of names for the different possible values of
-                each band. The length of this list must equal the number of bands. For
-                example, [["forest", "desert"]] means that it is a single-band raster
-                where values can be 0 (forest) or 1 (desert).
-        """
-        if class_names is not None and len(bands) != len(class_names):
-            raise ValueError(
-                f"the number of class lists ({len(class_names)}) does not match the number of bands ({len(bands)})"
-            )
-
-        self.config_dict = config_dict
-        self.bands = bands
-        self.dtype = dtype
-        self.zoom_offset = zoom_offset
-        self.remap = remap
-        self.class_names = class_names
-
-        if format is None:
-            self.format = {"name": "geotiff"}
-        else:
-            self.format = format
-
     def serialize(self) -> dict[str, Any]:
         """Serialize this BandSetConfig to a config dict."""
         return self.config_dict
@@ -222,6 +175,53 @@ class BandSetConfig:
                     for x in bounds  # type: ignore
                 )
         return projection, bounds
+
+    def __init__(
+        self,
+        config_dict: dict[str, Any],
+        dtype: DType,
+        bands: list[str],
+        format: dict[str, Any] | None = None,
+        zoom_offset: int = 0,
+        remap: dict[str, Any] | None = None,
+        class_names: list[list[str]] | None = None,
+    ) -> None:
+        """Creates a new BandSetConfig instance.
+
+        Args:
+            config_dict: the config dict used to configure this BandSetConfig
+            dtype: the pixel value type to store tiles in
+            bands: list of band names in this BandSetConfig
+            format: the format to store tiles in, defaults to geotiff
+            zoom_offset: store images at a resolution higher or lower than the window
+                resolution. This enables keeping source data at its native resolution,
+                either to save storage space (for lower resolution data) or to retain
+                details (for higher resolution data). If positive, store data at the
+                window resolution divided by 2^(zoom_offset) (higher resolution). If
+                negative, store data at the window resolution multiplied by
+                2^(-zoom_offset) (lower resolution).
+            remap: config dict for Remapper to remap pixel values
+            class_names: optional list of names for the different possible values of
+                each band. The length of this list must equal the number of bands. For
+                example, [["forest", "desert"]] means that it is a single-band raster
+                where values can be 0 (forest) or 1 (desert).
+        """
+        if class_names is not None and len(bands) != len(class_names):
+            raise ValueError(
+                f"the number of class lists ({len(class_names)}) does not match the number of bands ({len(bands)})"
+            )
+
+        self.config_dict = config_dict
+        self.bands = bands
+        self.dtype = dtype
+        self.zoom_offset = zoom_offset
+        self.remap = remap
+        self.class_names = class_names
+
+        if format is None:
+            self.format = {"name": "geotiff"}
+        else:
+            self.format = format
 
 
 class SpaceMode(Enum):
