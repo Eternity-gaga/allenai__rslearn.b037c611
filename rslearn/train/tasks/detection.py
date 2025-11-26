@@ -505,7 +505,7 @@ class F1Metric(Metric):
                         return torch.stack(
                             [
                                 (boxes[:, 0] + boxes[:, 2]) / 2,
-                                (boxes[:, 1] + boxes[:, 3]) / 2,
+                                (boxes[:, 3] + boxes[:, 1]) / 2,
                             ],
                             dim=1,
                         )
