@@ -73,24 +73,18 @@ class GEE(DataSource):
         self.rtree_index = get_cached_rtree(self.index_cache_dir, self._build_index)
 
     @staticmethod
-    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "GEE":
+    def from_config(config: RasterLayerConfig, ds_path: UPath) -> 'GEE':
         """Creates a new GEE instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("data_source is required in config")
-        d = config.data_source.config_dict
-        kwargs = {
-            "config": config,
-            "collection_name": d["collection_name"],
-            "gcs_bucket_name": d["gcs_bucket_name"],
-            "service_account_name": d["service_account_name"],
-            "service_account_credentials": d["service_account_credentials"],
-            "filters": d.get("filters"),
-            "index_cache_dir": join_upath(ds_path, d["index_cache_dir"]),
-        }
-        if "dtype" in d:
-            kwargs["dtype"] = DType(d["dtype"])
-
-        return GEE(**kwargs)
+        return GEE(
+            config=config,
+            collection_name=config.collection_name,
+            gcs_bucket_name=config.gcs_bucket_name,
+            index_cache_dir=ds_path / "index_cache",
+            service_account_name=config.service_account_name,
+            service_account_credentials=config.service_account_credentials,
+            filters=config.filters,
+            dtype=config.dtype
+        )
 
     def get_collection(self) -> ee.ImageCollection:
         """Returns the Earth Engine image collection for this data source."""
