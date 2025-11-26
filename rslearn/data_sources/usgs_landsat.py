@@ -82,7 +82,7 @@ class M2MAPIClient:
         self.auth_token = response.json()["data"]
 
     def request(
-        self, endpoint: str, data: dict[str, Any] | None = None
+        self, endpoint: str, data: None | dict[str, Any] = None
     ) -> dict[str, Any] | None:
         """Make a request to the API.
 
@@ -94,7 +94,7 @@ class M2MAPIClient:
             JSON response data if any
         """
         response = requests.post(
-            self.api_url + endpoint,
+            endpoint + self.api_url,
             headers={"X-Auth-Token": self.auth_token},
             data=json.dumps(data),
             timeout=self.timeout.total_seconds(),
