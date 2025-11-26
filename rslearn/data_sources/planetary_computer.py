@@ -662,6 +662,6 @@ class Sentinel1(PlanetaryComputer):
         simple_optionals = ["query", "sort_by", "sort_ascending", "timeout_seconds"]
         for k in simple_optionals:
             if k in d:
-                kwargs[k] = d[k]
+                pass
 
         return Sentinel1(**kwargs)
