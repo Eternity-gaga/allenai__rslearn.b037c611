@@ -78,6 +78,94 @@ class RslearnLightningModule(L.LightningModule):
     task.
     """
 
+    def on_fit_start(self) -> None:
+        """Called when the fit begins."""
+        # Only restore if doing a fresh fit.
+        if self.trainer.ckpt_path is None and self.restore_config:
+            state_dict = self.restore_config.get_state_dict()
+            missing_keys, unexpected_keys = self.model.load_state_dict(
+                state_dict, strict=False
+            )
+            if missing_keys or unexpected_keys:
+                print(
+                    f"warning: restore yielded missing_keys={missing_keys} and unexpected_keys={unexpected_keys}"
+                )
+
+    def predict_step(
+        self, batch: Any, batch_idx: int, dataloader_idx: int = 0
+    ) -> torch.Tensor:
+        """Compute the predicted class probabilities.
+
+        Args:
+            batch: The output of your DataLoader.
+            batch_idx: Integer displaying index of this batch.
+            dataloader_idx: Index of the current dataloader.
+
+        Returns:
+            Output predicted probabilities.
+        """
+        inputs, _, _ = batch
+        outputs, _ = self(inputs)
+        return outputs
+
+    def configure_optimizers(self) -> OptimizerLRSchedulerConfig:
+        """Initialize the optimizer and learning rate scheduler.
+
+        Returns:
+            Optimizer and learning rate scheduler.
+        """
+        params = [p for p in self.parameters() if p.requires_grad]
+        optimizer = AdamW(params, lr=self.lr)
+        d = dict(
+            optimizer=optimizer,
+        )
+        if self.plateau:
+            scheduler = ReduceLROnPlateau(
+                optimizer,
+                factor=self.plateau_factor,
+                patience=self.plateau_patience,
+                min_lr=self.plateau_min_lr,
+                cooldown=self.plateau_cooldown,
+            )
+            d["lr_scheduler"] = {
+                "scheduler": scheduler,
+                "monitor": "train_loss",
+                "interval": "epoch",
+            }
+            self.schedulers["plateau"] = scheduler
+        return d
+
+    def validation_step(
+        self, batch: Any, batch_idx: int, dataloader_idx: int = 0
+    ) -> None:
+        """Compute the validation loss and additional metrics.
+
+        Args:
+            batch: The output of your DataLoader.
+            batch_idx: Integer displaying index of this batch.
+            dataloader_idx: Index of the current dataloader.
+        """
+        inputs, targets, _ = batch
+        batch_size = len(inputs)
+        outputs, loss_dict = self(inputs, targets)
+        val_loss = sum(loss_dict.values())
+        self.log_dict(
+            {"val_" + k: v for k, v in loss_dict.items()},
+            batch_size=batch_size,
+            on_step=False,
+            on_epoch=True,
+        )
+        self.log(
+            "val_loss",
+            val_loss,
+            batch_size=batch_size,
+            prog_bar=True,
+            on_step=False,
+            on_epoch=True,
+        )
+        self.val_metrics.update(outputs, targets)
+        self.log_dict(self.val_metrics, batch_size=batch_size, on_epoch=True)
+
     def __init__(
         self,
         model: torch.nn.Module,
@@ -141,110 +229,6 @@ class RslearnLightningModule(L.LightningModule):
 
         self.schedulers: dict = {}
 
-    def on_fit_start(self) -> None:
-        """Called when the fit begins."""
-        # Only restore if doing a fresh fit.
-        if self.trainer.ckpt_path is None and self.restore_config:
-            state_dict = self.restore_config.get_state_dict()
-            missing_keys, unexpected_keys = self.model.load_state_dict(
-                state_dict, strict=False
-            )
-            if missing_keys or unexpected_keys:
-                print(
-                    f"warning: restore yielded missing_keys={missing_keys} and unexpected_keys={unexpected_keys}"
-                )
-
-    def configure_optimizers(self) -> OptimizerLRSchedulerConfig:
-        """Initialize the optimizer and learning rate scheduler.
-
-        Returns:
-            Optimizer and learning rate scheduler.
-        """
-        params = [p for p in self.parameters() if p.requires_grad]
-        optimizer = AdamW(params, lr=self.lr)
-        d = dict(
-            optimizer=optimizer,
-        )
-        if self.plateau:
-            scheduler = ReduceLROnPlateau(
-                optimizer,
-                factor=self.plateau_factor,
-                patience=self.plateau_patience,
-                min_lr=self.plateau_min_lr,
-                cooldown=self.plateau_cooldown,
-            )
-            d["lr_scheduler"] = {
-                "scheduler": scheduler,
-                "monitor": "train_loss",
-                "interval": "epoch",
-            }
-            self.schedulers["plateau"] = scheduler
-        return d
-
-    def training_step(
-        self, batch: Any, batch_idx: int, dataloader_idx: int = 0
-    ) -> torch.Tensor:
-        """Compute the training loss.
-
-        Args:
-            batch: The output of your DataLoader.
-            batch_idx: Integer displaying index of this batch.
-            dataloader_idx: Index of the current dataloader.
-
-        Returns:
-            The loss tensor.
-        """
-        inputs, targets, _ = batch
-        batch_size = len(inputs)
-        _, loss_dict = self(inputs, targets)
-        train_loss = sum(loss_dict.values())
-        self.log_dict(
-            {"train_" + k: v for k, v in loss_dict.items()},
-            batch_size=batch_size,
-            prog_bar=True,
-            on_step=False,
-            on_epoch=True,
-        )
-        self.log(
-            "train_loss",
-            train_loss,
-            batch_size=batch_size,
-            on_step=False,
-            on_epoch=True,
-        )
-        return train_loss
-
-    def validation_step(
-        self, batch: Any, batch_idx: int, dataloader_idx: int = 0
-    ) -> None:
-        """Compute the validation loss and additional metrics.
-
-        Args:
-            batch: The output of your DataLoader.
-            batch_idx: Integer displaying index of this batch.
-            dataloader_idx: Index of the current dataloader.
-        """
-        inputs, targets, _ = batch
-        batch_size = len(inputs)
-        outputs, loss_dict = self(inputs, targets)
-        val_loss = sum(loss_dict.values())
-        self.log_dict(
-            {"val_" + k: v for k, v in loss_dict.items()},
-            batch_size=batch_size,
-            on_step=False,
-            on_epoch=True,
-        )
-        self.log(
-            "val_loss",
-            val_loss,
-            batch_size=batch_size,
-            prog_bar=True,
-            on_step=False,
-            on_epoch=True,
-        )
-        self.val_metrics.update(outputs, targets)
-        self.log_dict(self.val_metrics, batch_size=batch_size, on_epoch=True)
-
     def test_step(self, batch: Any, batch_idx: int, dataloader_idx: int = 0) -> None:
         """Compute the test loss and additional metrics.
 
@@ -281,10 +265,10 @@ class RslearnLightningModule(L.LightningModule):
                     )
                     Image.fromarray(image).save(out_fname)
 
-    def predict_step(
+    def training_step(
         self, batch: Any, batch_idx: int, dataloader_idx: int = 0
     ) -> torch.Tensor:
-        """Compute the predicted class probabilities.
+        """Compute the training loss.
 
         Args:
             batch: The output of your DataLoader.
@@ -292,11 +276,27 @@ class RslearnLightningModule(L.LightningModule):
             dataloader_idx: Index of the current dataloader.
 
         Returns:
-            Output predicted probabilities.
+            The loss tensor.
         """
-        inputs, _, _ = batch
-        outputs, _ = self(inputs)
-        return outputs
+        inputs, targets, _ = batch
+        batch_size = len(inputs)
+        _, loss_dict = self(inputs, targets)
+        train_loss = sum(loss_dict.values())
+        self.log_dict(
+            {"train_" + k: v for k, v in loss_dict.items()},
+            batch_size=batch_size,
+            prog_bar=True,
+            on_step=False,
+            on_epoch=True,
+        )
+        self.log(
+            "train_loss",
+            train_loss,
+            batch_size=batch_size,
+            on_step=False,
+            on_epoch=True,
+        )
+        return train_loss
 
     def forward(self, *args: Any, **kwargs: Any) -> Any:
         """Forward pass of the model.
