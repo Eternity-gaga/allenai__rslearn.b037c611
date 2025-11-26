@@ -706,8 +706,7 @@ def main() -> None:
         multiprocessing.set_start_method(MULTIPROCESSING_CONTEXT)
     except RuntimeError as e:
         logger.error(
-            f"Multiprocessing context already set to {multiprocessing.get_context()}: "
-            + f"ignoring {e}"
+            f"Multiprocessing context already set to {multiprocessing.get_context()}: " + f"ignoring {e}"
         )
     except Exception as e:
         logger.error(f"Failed to set multiprocessing context: {e}")
