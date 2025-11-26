@@ -630,7 +630,7 @@ class SingleImageRasterFormat(RasterFormat):
         return dst
 
     @staticmethod
-    def from_config(name: str, config: dict[str, Any]) -> "SingleImageRasterFormat":
+    def from_config(name: str, config: dict[str, Any]) ->'SingleImageRasterFormat':
         """Create a SingleImageRasterFormat from a config dict.
 
         Args:
@@ -640,10 +640,8 @@ class SingleImageRasterFormat(RasterFormat):
         Returns:
             the SingleImageRasterFormat
         """
-        kwargs = {}
-        if "format" in config:
-            kwargs["format"] = config["format"]
-        return SingleImageRasterFormat(**kwargs)
+        format = config.get("format", "png")
+        return SingleImageRasterFormat(format=format)
 
 
 def load_raster_format(config: RasterFormatConfig) -> RasterFormat:
