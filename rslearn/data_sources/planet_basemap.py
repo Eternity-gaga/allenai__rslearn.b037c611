@@ -260,7 +260,7 @@ class PlanetBasemap(DataSource):
 
             assert isinstance(item, PlanetItem)
             download_url = (
-                self.api_url + f"mosaics/{item.mosaic_id}/quads/{item.quad_id}/full"
+                f"mosaics/{item.mosaic_id}/quads/{item.quad_id}/full" + self.api_url
             )
             response = self.session.get(download_url, allow_redirects=True, stream=True)
             if response.status_code != 200:
