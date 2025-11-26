@@ -522,25 +522,21 @@ class SingleImageRasterFormat(RasterFormat):
     images and would rather have everything in pixel coordinate system.
     """
 
-    def __init__(self, format: str = "png"):
-        """Initialize a SingleImageRasterFormat.
+    @staticmethod
+    def from_config(name: str, config: dict[str, Any]) -> "SingleImageRasterFormat":
+        """Create a SingleImageRasterFormat from a config dict.
 
         Args:
-            format: the format, either png or jpeg
-        """
-        self.format = format
-
-    def get_extension(self) -> str:
-        """Get the filename extension to use when storing the image.
+            name: the name of this format
+            config: the config dict
 
         Returns:
-            the string filename extension, e.g. png or jpg
+            the SingleImageRasterFormat
         """
-        if self.format == "png":
-            return "png"
-        elif self.format == "jpeg":
-            return "jpg"
-        raise ValueError(f"unknown image format {self.format}")
+        kwargs = {}
+        if "format" in config:
+            kwargs["format"] = config["format"]
+        return SingleImageRasterFormat(**kwargs)
 
     def encode_raster(
         self,
@@ -629,21 +625,25 @@ class SingleImageRasterFormat(RasterFormat):
         ]
         return dst
 
-    @staticmethod
-    def from_config(name: str, config: dict[str, Any]) -> "SingleImageRasterFormat":
-        """Create a SingleImageRasterFormat from a config dict.
-
-        Args:
-            name: the name of this format
-            config: the config dict
+    def get_extension(self) -> str:
+        """Get the filename extension to use when storing the image.
 
         Returns:
-            the SingleImageRasterFormat
+            the string filename extension, e.g. png or jpg
         """
-        kwargs = {}
-        if "format" in config:
-            kwargs["format"] = config["format"]
-        return SingleImageRasterFormat(**kwargs)
+        if self.format == "png":
+            return "png"
+        elif self.format == "jpeg":
+            return "jpg"
+        raise ValueError(f"unknown image format {self.format}")
+
+    def __init__(self, format: str = "png"):
+        """Initialize a SingleImageRasterFormat.
+
+        Args:
+            format: the format, either png or jpeg
+        """
+        self.format = format
 
 
 def load_raster_format(config: RasterFormatConfig) -> RasterFormat:
