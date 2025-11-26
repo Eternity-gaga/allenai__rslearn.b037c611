@@ -510,16 +510,3 @@ class OpenStreetMap(DataSource[OsmItem]):
         """
         item_names = [item.name for item in items]
         item_names.sort()
-        for cur_item, cur_geometries in zip(items, geometries):
-            if tile_store.is_vector_ready(cur_item.name):
-                continue
-
-            print(
-                f"ingesting osm item {cur_item.name} "
-                + f"with {len(cur_geometries)} geometries"
-            )
-            handler = OsmHandler(self.categories, cur_geometries)
-            with get_upath_local(UPath(cur_item.path_uri)) as local_fname:
-                handler.apply_file(local_fname)
-
-            tile_store.write_vector(cur_item.name, handler.features)
