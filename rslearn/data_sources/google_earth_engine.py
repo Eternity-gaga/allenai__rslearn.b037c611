@@ -237,13 +237,6 @@ class GEE(DataSource):
                 maxPixels=10000000000,
             )
             task.start()
-            while True:
-                time.sleep(10)
-                status_dict = task.status()
-                if status_dict["state"] in ["UNSUBMITTED", "READY", "RUNNING"]:
-                    continue
-                assert status_dict["state"] == "COMPLETED"
-                break
 
             # See what files the export produced.
             # If there are multiple, then we merge them into one file since that's the
@@ -285,6 +278,3 @@ class GEE(DataSource):
                         ds.close()
 
                     tile_store.write_raster(item.name, bands, projection, bounds, array)
-
-            for blob in blobs:
-                blob.delete()
