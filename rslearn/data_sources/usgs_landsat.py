@@ -116,7 +116,7 @@ class M2MAPIClient:
         """Enter function to provide with semantics."""
         return self
 
-    def __exit__(self) -> None:
+    def __exit__(self) ->None:
         """Exit function to provide with semantics.
 
         Logs out the API.
