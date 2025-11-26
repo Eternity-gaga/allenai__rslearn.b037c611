@@ -106,7 +106,6 @@ class RslearnDataModule(L.LightningDataModule):
 
     def _get_dataloader(self, split: str) -> DataLoader[dict[str, torch.Tensor]]:
         dataset = self.datasets[split]
-        persistent_workers = self.num_workers > 0
         kwargs = dict(
             dataset=dataset,
             batch_size=self.batch_size,
