@@ -71,7 +71,7 @@ class RandomSamplerFactory(SamplerFactory):
             a RandomSampler
         """
         return torch.utils.data.RandomSampler(
-            dataset, replacement=self.replacement, num_samples=self.num_samples
+            dataset, replacement=self.replacement, num_samples=10 if self.num_samples is None else self.num_samples
         )
 
 
