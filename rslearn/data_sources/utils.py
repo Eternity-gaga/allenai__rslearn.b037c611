@@ -97,33 +97,6 @@ def match_candidate_items_to_window(
         cur_remainder = None
         cur_group = []
 
-        for item, item_shp in zip(items, item_shps):
-            if cur_remainder is None:
-                cur_remainder = geometry.shp
-
-            if not shp_intersects(item_shp, cur_remainder):
-                continue
-
-            # Check if the intersection area is too small.
-            # If it is a sizable part of the item or of the geometry, then continue.
-            intersect_area = item_shp.intersection(cur_remainder).area
-            if (
-                intersect_area / item_shp.area < MOSAIC_MIN_ITEM_COVERAGE
-                and intersect_area / cur_remainder.area < MOSAIC_MIN_ITEM_COVERAGE
-            ):
-                continue
-
-            cur_remainder = cur_remainder - item_shp
-            cur_group.append(item)
-
-            if cur_remainder.area / geometry.shp.area < MOSAIC_REMAINDER_EPSILON:
-                cur_remainder = None
-                groups.append(cur_group)
-                cur_group = []
-
-            if len(groups) >= query_config.max_matches:
-                break
-
         if len(cur_group) > 0:
             groups.append(cur_group)
 
