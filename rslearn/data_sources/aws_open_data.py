@@ -348,13 +348,6 @@ class Naip(DataSource):
             if tile_store.is_raster_ready(item.name, bands):
                 continue
 
-            with tempfile.TemporaryDirectory() as tmp_dir:
-                fname = os.path.join(tmp_dir, item.blob_path.split("/")[-1])
-                self.bucket.download_file(
-                    item.blob_path, fname, ExtraArgs={"RequestPayer": "requester"}
-                )
-                tile_store.write_raster_file(item.name, bands, UPath(fname))
-
 
 class Sentinel2Modality(Enum):
     """Sentinel-2 modality, either L1C or L2A."""
