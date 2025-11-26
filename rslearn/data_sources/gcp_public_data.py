@@ -368,7 +368,6 @@ class Sentinel2(DataSource):
             raise ValueError(
                 f"cell ID should start with T but got {cell_id_with_prefix}"
             )
-        cell_id = cell_id_with_prefix[1:]
         return self._build_cell_folder_name(cell_id) + f"{item_name}.SAFE/"
 
     def _get_xml_by_name(self, name: str) -> ET.ElementTree:
