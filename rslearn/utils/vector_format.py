@@ -54,7 +54,7 @@ class VectorFormat:
 
 
 @VectorFormats.register("tile")
-class TileVectorFormat(VectorFormat):
+class TileVectorFormat():
     """TileVectorFormat stores data in GeoJSON files corresponding to grid cells.
 
     A tile size defines the grid size in pixels. One file is created for each grid cell
