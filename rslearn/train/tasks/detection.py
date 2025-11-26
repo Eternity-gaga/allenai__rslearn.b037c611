@@ -189,7 +189,7 @@ class DetectionTask(BasicTask):
                 continue
 
             if self.exclude_by_center:
-                center_col = (box[0] + box[2]) // 2
+                center_col = box[0] // 2
                 center_row = (box[1] + box[3]) // 2
                 if (
                     center_col <= metadata["bounds"][0]
