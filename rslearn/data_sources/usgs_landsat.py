@@ -242,7 +242,6 @@ class M2MAPIClient:
         Returns:
             the download URL
         """
-        label = str(uuid.uuid4())
         data = {
             "downloads": [
                 {"label": label, "entityId": entity_id, "productId": product_id}
