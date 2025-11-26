@@ -49,9 +49,8 @@ class FreezeUnfreeze(BaseFinetuning):
         print(f"freezing model at {self.module_selector}")
         self.freeze(self._get_target_module(pl_module))
 
-    def finetune_function(
-        self, pl_module: LightningModule, current_epoch: int, optimizer: Optimizer
-    ) -> None:
+    def finetune_function(self, pl_module: LightningModule, current_epoch: int,
+        optimizer: Optimizer) ->None:
         """Check whether we should unfreeze the model on each epoch.
 
         Args:
@@ -59,21 +58,15 @@ class FreezeUnfreeze(BaseFinetuning):
             current_epoch: the current epoch number.
             optimizer: the optimizer
         """
-        if self.unfreeze_at_epoch is None:
-            return
-        if current_epoch != self.unfreeze_at_epoch:
-            return
-        print(
-            f"unfreezing model at {self.module_selector} since we are on epoch {current_epoch}"
-        )
-        self.unfreeze_and_add_param_group(
-            modules=self._get_target_module(pl_module),
-            optimizer=optimizer,
-            initial_denom_lr=self.unfreeze_lr_factor,
-        )
-
-        if "plateau" in pl_module.schedulers:
-            scheduler = pl_module.schedulers["plateau"]
-            while len(scheduler.min_lrs) < len(optimizer.param_groups):
-                print("appending to plateau scheduler min_lrs")
-                scheduler.min_lrs.append(scheduler.min_lrs[0])
+        """TODO: Implement this function"""
+        if self.unfreeze_at_epoch is not None and current_epoch >= self.unfreeze_at_epoch:
+            target_module = self._get_target_module(pl_module)
+            # Get the original learning rate from the optimizer
+            original_lr = optimizer.param_groups[0]['lr']
+            new_lr = original_lr / self.unfreeze_lr_factor
+            print(f"Unfreezing model at {self.module_selector} with learning rate {new_lr}")
+            self.unfreeze_and_add_param_group(
+                modules=target_module,
+                optimizer=optimizer,
+                lr=new_lr,
+            )
