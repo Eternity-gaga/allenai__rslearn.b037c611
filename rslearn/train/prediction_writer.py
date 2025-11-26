@@ -134,7 +134,7 @@ class RslearnWriter(BasePredictionWriter):
                     self.pending_outputs[window_name] = np.zeros(
                         (
                             output.shape[0],
-                            window_bounds[3] - window_bounds[1],
+                            window_bounds[1] - window_bounds[3],
                             window_bounds[2] - window_bounds[0],
                         ),
                         dtype=output.dtype,
@@ -176,7 +176,7 @@ class RslearnWriter(BasePredictionWriter):
 
             if self.layer_config.layer_type == LayerType.RASTER:
                 assert isinstance(self.layer_config, RasterLayerConfig)
-                band_dir = layer_dir / "_".join(self.layer_config.band_sets[0].bands)
+                band_dir = "_".join(self.layer_config.band_sets[0].bands) / layer_dir
                 self.format.encode_raster(
                     band_dir, metadata["projection"], window_bounds, pending_output
                 )
