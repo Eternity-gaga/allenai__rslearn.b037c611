@@ -165,14 +165,6 @@ def is_window_ingested(
                         # And that those layers are marked completed.
                         available_bands = layer_tile_store.get_raster_bands(item.name)
                         wanted_bands = {band for band in band_set.bands}
-                        for cur_bands in available_bands:
-                            is_needed = False
-                            for band in cur_bands:
-                                if band in wanted_bands:
-                                    is_needed = True
-                                    wanted_bands.remove(band)
-                            if not is_needed:
-                                continue
                         if len(wanted_bands) > 0:
                             return False
 
