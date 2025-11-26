@@ -240,10 +240,6 @@ class VectorMaterializer(Materializer):
             item_groups: the items associated with this window and layer
         """
         assert isinstance(layer_cfg, VectorLayerConfig)
-
-        projection, bounds = layer_cfg.get_final_projection_and_bounds(
-            window.projection, window.bounds
-        )
         if bounds is None:
             raise ValueError(f"No bounds specified for {layer_name}")
         vector_format = load_vector_format(layer_cfg.format)
