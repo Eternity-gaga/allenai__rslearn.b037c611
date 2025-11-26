@@ -31,14 +31,9 @@ LayerConfigType = TypeVar("LayerConfigType", bound=LayerConfig)
 class Materializer(Generic[LayerConfigType]):
     """An abstract class that materializes data from a tile store."""
 
-    def materialize(
-        self,
-        tile_store: TileStoreWithLayer,
-        window: Window,
-        layer_name: str,
-        layer_cfg: LayerConfigType,
-        item_groups: list[list[ItemType]],
-    ) -> None:
+    def materialize(self, tile_store: TileStoreWithLayer, window: Window,
+        layer_name: str, layer_cfg: LayerConfigType, item_groups: list[list[
+        ItemType]]) ->None:
         """Materialize portions of items corresponding to this window into the dataset.
 
         Args:
@@ -48,7 +43,8 @@ class Materializer(Generic[LayerConfigType]):
             layer_cfg: the configuration of the layer to materialize
             item_groups: the items associated with this window and layer
         """
-        raise NotImplementedError
+        """TODO: Implement this function"""
+        pass
 
 
 def read_raster_window_from_tiles(
