@@ -50,15 +50,27 @@ class SatlasPretrain(torch.nn.Module):
                 [32, 2048],
             ]
 
-    def forward(self, inputs: list[dict[str, Any]]) -> list[torch.Tensor]:
+    def forward(self, inputs: list[dict[str, Any]]) ->list[torch.Tensor]:
         """Compute feature maps from the SatlasPretrain backbone.
 
         Inputs:
             inputs: input dicts that must include "image" key containing the image to
                 process.
         """
-        images = torch.stack([inp["image"] for inp in inputs], dim=0)
-        return self.model(images)
+        # Extract images from input dictionaries
+        images = [input_dict["image"] for input_dict in inputs]
+    
+        # Stack images into a batch tensor if there are multiple images
+        if len(images) > 1:
+            images = torch.stack(images)
+        else:
+            images = images[0].unsqueeze(0)  # Add batch dimension for single image
+    
+        # Pass through the model
+        features = self.model(images)
+    
+        # Return features as a list
+        return list(features)
 
     def get_backbone_channels(self) -> list:
         """Returns the output channels of this model when used as a backbone.
