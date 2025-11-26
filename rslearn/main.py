@@ -417,18 +417,53 @@ def _load_window_layer_datas(
 class IngestHandler:
     """apply_on_windows handler for the rslearn dataset ingest command."""
 
-    def __init__(self, ignore_errors: bool = False) -> None:
-        """Initialize a new IngestHandler."""
-        self.dataset: Dataset | None = None
-        self.ignore_errors = ignore_errors
+    def get_jobs(
+        self, windows: list[Window], workers: int
+    ) -> list[tuple[str, LayerConfig, Item, list[STGeometry]]]:
+        """Computes ingest jobs from window list.
 
-    def set_dataset(self, dataset: Dataset) -> None:
-        """Captures the dataset from apply_on_windows_args.
+        Each ingest job is a tuple of the layer name, the item to ingest, and the
+        geometries of windows that require that item.
 
-        Args:
-        dataset: the dataset to ingest.
+        This makes sure that jobs are grouped by item rather than by window, which
+        makes sense because there's no reason to ingest the same item twice.
         """
-        self.dataset = dataset
+        if self.dataset is None:
+            raise ValueError("dataset not set")
+        # TODO: avoid duplicating ingest_dataset_windows...
+
+        # Load layer datas of each window.
+        windows_and_layer_datas = self._load_layer_data_for_windows(windows, workers)
+
+        jobs: list[tuple[str, LayerConfig, Item, list[STGeometry]]] = []
+        for layer_name, layer_cfg in self.dataset.layers.items():
+            if not layer_cfg.data_source:
+                continue
+            if not layer_cfg.data_source.ingest:
+                continue
+
+            data_source = data_source_from_config(layer_cfg, self.dataset.path)
+
+            geometries_by_item: dict = {}
+            for window, layer_datas in windows_and_layer_datas:
+                if layer_name not in layer_datas:
+                    continue
+                geometry = window.get_geometry()
+                layer_data = layer_datas[layer_name]
+                for group in layer_data.serialized_item_groups:
+                    for serialized_item in group:
+                        item = data_source.deserialize_item(  # type: ignore
+                            serialized_item
+                        )
+                        if item not in geometries_by_item:
+                            geometries_by_item[item] = []
+                        geometries_by_item[item].append(geometry)
+
+            for item, geometries in geometries_by_item.items():
+                jobs.append((layer_name, layer_cfg, item, geometries))
+
+        logger.info(f"computed {len(jobs)} ingest jobs from {len(windows)} windows")
+        return jobs
 
     def __call__(
         self, jobs: list[tuple[str, LayerConfig, Item, list[STGeometry]]]
@@ -480,6 +515,19 @@ class IngestHandler:
 
         gc.collect()
 
+    def __init__(self, ignore_errors: bool = False) -> None:
+        """Initialize a new IngestHandler."""
+        self.dataset: Dataset | None = None
+        self.ignore_errors = ignore_errors
+
+    def set_dataset(self, dataset: Dataset) -> None:
+        """Captures the dataset from apply_on_windows_args.
+
+        Args:
+        dataset: the dataset to ingest.
+        """
+        self.dataset = dataset
+
     def _load_layer_data_for_windows(
         self, windows: list[Window], workers: int
     ) -> list[tuple[Window, dict[str, WindowLayerData]]]:
@@ -494,54 +542,6 @@ class IngestHandler:
             windows_and_layer_datas.append((window, layer_datas))
         p.close()
         return windows_and_layer_datas
-
-    def get_jobs(
-        self, windows: list[Window], workers: int
-    ) -> list[tuple[str, LayerConfig, Item, list[STGeometry]]]:
-        """Computes ingest jobs from window list.
-
-        Each ingest job is a tuple of the layer name, the item to ingest, and the
-        geometries of windows that require that item.
-
-        This makes sure that jobs are grouped by item rather than by window, which
-        makes sense because there's no reason to ingest the same item twice.
-        """
-        if self.dataset is None:
-            raise ValueError("dataset not set")
-        # TODO: avoid duplicating ingest_dataset_windows...
-
-        # Load layer datas of each window.
-        windows_and_layer_datas = self._load_layer_data_for_windows(windows, workers)
-
-        jobs: list[tuple[str, LayerConfig, Item, list[STGeometry]]] = []
-        for layer_name, layer_cfg in self.dataset.layers.items():
-            if not layer_cfg.data_source:
-                continue
-            if not layer_cfg.data_source.ingest:
-                continue
-
-            data_source = data_source_from_config(layer_cfg, self.dataset.path)
-
-            geometries_by_item: dict = {}
-            for window, layer_datas in windows_and_layer_datas:
-                if layer_name not in layer_datas:
-                    continue
-                geometry = window.get_geometry()
-                layer_data = layer_datas[layer_name]
-                for group in layer_data.serialized_item_groups:
-                    for serialized_item in group:
-                        item = data_source.deserialize_item(  # type: ignore
-                            serialized_item
-                        )
-                        if item not in geometries_by_item:
-                            geometries_by_item[item] = []
-                        geometries_by_item[item].append(geometry)
-
-            for item, geometries in geometries_by_item.items():
-                jobs.append((layer_name, layer_cfg, item, geometries))
-
-        logger.info(f"computed {len(jobs)} ingest jobs from {len(windows)} windows")
-        return jobs
 
 
 @register_handler("dataset", "ingest")
