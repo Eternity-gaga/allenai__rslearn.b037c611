@@ -121,128 +121,6 @@ class DetectionTask(BasicTask):
         if not self.filters:
             self.filters = []
 
-    def process_inputs(
-        self,
-        raw_inputs: dict[str, torch.Tensor | list[Feature]],
-        metadata: dict[str, Any],
-        load_targets: bool = True,
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """Processes the data into targets.
-
-        Args:
-            raw_inputs: raster or vector data to process
-            metadata: metadata about the patch being read
-            load_targets: whether to load the targets or only inputs
-
-        Returns:
-            tuple (input_dict, target_dict) containing the processed inputs and targets
-                that are compatible with both metrics and loss functions
-        """
-        if not load_targets:
-            return {}, {}
-
-        boxes = []
-        class_labels = []
-        valid = 1
-
-        data = raw_inputs["targets"]
-        for feat in data:
-            if feat.properties is None:
-                continue
-            if self.filters is not None:
-                for property_name, property_value in self.filters:
-                    if feat.properties.get(property_name) != property_value:
-                        continue
-            if self.property_name not in feat.properties:
-                continue
-
-            v = feat.properties[self.property_name]
-            if self.read_class_id:
-                class_id = int(v)
-            else:
-                if v in self.classes:
-                    class_id = self.classes.index(v)
-                else:
-                    class_id = -1
-
-            if class_id < 0 or class_id >= len(self.classes):
-                # Throw error if unknown categories are not acceptable.
-                assert self.skip_unknown_categories
-                # Otherwise, skip this example.
-                continue
-
-            # Convert to relative coordinates for this patch.
-            shp = feat.geometry.shp
-            if self.box_size:
-                box = [
-                    int(shp.centroid.x) - self.box_size,
-                    int(shp.centroid.y) - self.box_size,
-                    int(shp.centroid.x) + self.box_size,
-                    int(shp.centroid.y) + self.box_size,
-                ]
-            else:
-                box = [int(val) for val in shp.bounds]
-
-            if box[0] >= metadata["bounds"][2] or box[2] <= metadata["bounds"][0]:
-                continue
-            if box[1] >= metadata["bounds"][3] or box[3] <= metadata["bounds"][1]:
-                continue
-
-            if self.exclude_by_center:
-                center_col = (box[0] + box[2]) // 2
-                center_row = (box[1] + box[3]) // 2
-                if (
-                    center_col <= metadata["bounds"][0]
-                    or center_col >= metadata["bounds"][2]
-                ):
-                    continue
-                if (
-                    center_row <= metadata["bounds"][1]
-                    or center_row >= metadata["bounds"][3]
-                ):
-                    continue
-
-            if self.clip_boxes:
-                box = [
-                    np.clip(box[0], metadata["bounds"][0], metadata["bounds"][2]),
-                    np.clip(box[1], metadata["bounds"][1], metadata["bounds"][3]),
-                    np.clip(box[2], metadata["bounds"][0], metadata["bounds"][2]),
-                    np.clip(box[3], metadata["bounds"][1], metadata["bounds"][3]),
-                ]
-
-            # Convert to relative coordinates.
-            box = [
-                box[0] - metadata["bounds"][0],
-                box[1] - metadata["bounds"][1],
-                box[2] - metadata["bounds"][0],
-                box[3] - metadata["bounds"][1],
-            ]
-
-            boxes.append(box)
-            class_labels.append(class_id)
-
-        if len(boxes) == 0:
-            boxes = torch.zeros((0, 4), dtype=torch.float32)
-            class_labels = torch.zeros((0,), dtype=torch.int64)
-        else:
-            boxes = torch.as_tensor(boxes, dtype=torch.float32)
-            class_labels = torch.as_tensor(class_labels, dtype=torch.int64)
-
-        if self.skip_empty_examples and len(boxes) == 0:
-            valid = 0
-
-        return {}, {
-            "valid": torch.tensor(valid, dtype=torch.int32),
-            "boxes": boxes,
-            "labels": class_labels,
-            "width": torch.tensor(
-                metadata["bounds"][2] - metadata["bounds"][0], dtype=torch.float32
-            ),
-            "height": torch.tensor(
-                metadata["bounds"][3] - metadata["bounds"][1], dtype=torch.float32
-            ),
-        }
-
     def process_output(
         self, raw_output: Any, metadata: dict[str, Any]
     ) -> npt.NDArray[Any] | list[Feature]:
@@ -311,17 +189,6 @@ class DetectionTask(BasicTask):
                 wanted = d["scores"].cpu().numpy() > self.score_threshold
                 boxes = boxes[wanted]
                 class_ids = class_ids[wanted]
-
-            for box, class_id in zip(boxes, class_ids):
-                sx = int(np.clip(box[0], 0, image.shape[1]))
-                sy = int(np.clip(box[1], 0, image.shape[0]))
-                ex = int(np.clip(box[2], 0, image.shape[1]))
-                ey = int(np.clip(box[3], 0, image.shape[0]))
-                color = self.colors[class_id % len(self.colors)]
-                image[sy:ey, sx : sx + 2, :] = color
-                image[sy:ey, ex - 2 : ex, :] = color
-                image[sy : sy + 2, sx:ex, :] = color
-                image[ey - 2 : ey, sx:ex, :] = color
 
             return image
 
@@ -426,7 +293,7 @@ class DetectionMetric(Metric):
         return self.metric.plot(*args, **kwargs)
 
 
-class F1Metric(Metric):
+class F1Metric():
     """F1 score for object detection."""
 
     def __init__(
@@ -480,6 +347,7 @@ class F1Metric(Metric):
     def _get_state_prefix(self, cls_idx: int, thr_idx: int) -> str:
         if self.flatten_classes:
             cls_idx = 0
+            thr_idx = 0
         return f"{cls_idx}_{thr_idx}_"
 
     def _single_update(self, pred: dict[str, Any], target: dict[str, Any]) -> None:
@@ -515,7 +383,7 @@ class F1Metric(Metric):
                     distances = scipy.spatial.distance_matrix(
                         gt_centers.cpu().numpy(), pred_centers.cpu().numpy()
                     )
-                    cmp_result = distances <= self.cmp_threshold
+                    cmp_result = distances < self.cmp_threshold
 
                 # Using Hungarian matching algorithm to assign lowest-cost gt-pred pairs.
                 rows, cols = scipy.optimize.linear_sum_assignment(
