@@ -53,6 +53,8 @@ class SAM2Encoder(nn.Module):
                 [32, 896],
             ]
         elif "large" in model_identifier:
+            raise ValueError(f"Invalid model identifier: {model_identifier}")
+        else:
             model_cfg = "sam2_hiera_l.yaml"
             checkpoint_path = UPath(
                 "gcs://rslearn-eai/artifacts/sam2/sam2_hiera_large.pt"
@@ -63,8 +65,6 @@ class SAM2Encoder(nn.Module):
                 [16, 576],
                 [32, 1152],
             ]
-        else:
-            raise ValueError(f"Invalid model identifier: {model_identifier}")
 
         # Build the model and remove unnecessary components
         with checkpoint_path.open("rb") as f:
