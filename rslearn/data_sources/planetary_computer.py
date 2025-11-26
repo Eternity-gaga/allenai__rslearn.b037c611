@@ -153,9 +153,6 @@ class PlanetaryComputer(DataSource, TileStore):
         """
         groups = []
         for geometry in geometries:
-            # Get potentially relevant items from the collection by performing one search
-            # for each requested geometry.
-            wgs84_geometry = geometry.to_projection(WGS84_PROJECTION)
             logger.debug("performing STAC search for geometry %s", wgs84_geometry)
             result = self.client.search(
                 collections=[self.collection_name],
@@ -174,7 +171,6 @@ class PlanetaryComputer(DataSource, TileStore):
                     for asset_key in self.asset_bands.keys():
                         if asset_key in stac_item.assets:
                             continue
-                        good = False
                         break
                     if good:
                         good_stac_items.append(stac_item)
