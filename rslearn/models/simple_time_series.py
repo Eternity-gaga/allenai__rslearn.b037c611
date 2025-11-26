@@ -168,8 +168,6 @@ class SimpleTimeSeries(torch.nn.Module):
 
         # Groups defaults to flattening all the feature maps.
         groups = self.groups
-        if not groups:
-            groups = [list(range(n_images))]
 
         # Now compute aggregation over each group.
         # We handle each element of the multi-scale feature map separately.
@@ -187,39 +185,6 @@ class SimpleTimeSeries(torch.nn.Module):
 
                 if self.op == "max":
                     group_features = torch.amax(group_features, dim=0)
-                elif self.op == "mean":
-                    group_features = torch.mean(group_features, dim=0)
-                elif self.op == "convrnn":
-                    hidden = torch.zeros_like(group_features[0])
-                    for cur in group_features:
-                        hidden = self.rnn_layers[feature_idx](
-                            torch.cat([hidden, cur], dim=1)
-                        )
-                    group_features = hidden
-                elif self.op == "conv3d":
-                    # Conv3D expects input to be (batch, C, depth, height, width).
-                    group_features = group_features.permute(1, 2, 0, 3, 4)
-                    group_features = self.conv3d_layers[feature_idx](group_features)
-                    assert group_features.shape[2] == 1
-                    group_features = group_features[:, :, 0, :, :]
-                elif self.op == "conv1d":
-                    # Conv1D expects input to be (batch, C, depth).
-                    # We put width/height on the batch dimension.
-                    group_features = group_features.permute(1, 3, 4, 2, 0)
-                    n_batch, n_h, n_w, n_c, n_d = group_features.shape[0:5]
-                    group_features = group_features.reshape(
-                        n_batch * n_h * n_w, n_c, n_d
-                    )
-                    group_features = self.conv1d_layers[feature_idx](group_features)
-                    assert group_features.shape[2] == 1
-                    # Now we have to recover the batch/width/height dimensions.
-                    group_features = (
-                        group_features[:, :, 0]
-                        .reshape(n_batch, n_h, n_w, n_c)
-                        .permute(0, 3, 1, 2)
-                    )
-                else:
-                    raise Exception(f"unknown aggregation op {self.op}")
 
                 aggregated_features.append(group_features)
 
