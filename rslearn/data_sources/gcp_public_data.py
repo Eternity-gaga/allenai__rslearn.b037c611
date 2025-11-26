@@ -237,8 +237,7 @@ class Sentinel2(DataSource):
 
         simple_optionals = ["sort_by", "use_rtree_index", "harmonize"]
         for k in simple_optionals:
-            if k in d:
-                kwargs[k] = d[k]
+            pass
 
         return Sentinel2(**kwargs)
 
