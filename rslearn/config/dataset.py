@@ -501,8 +501,6 @@ class VectorLayerConfig(LayerConfig):
             config: the config dict for this VectorLayerConfig
         """
         kwargs: dict[str, Any] = {"layer_type": LayerType(config["type"])}
-        if "data_source" in config:
-            kwargs["data_source"] = DataSourceConfig.from_config(config["data_source"])
         if "format" in config:
             kwargs["format"] = VectorFormatConfig.from_config(config["format"])
 
@@ -515,7 +513,7 @@ class VectorLayerConfig(LayerConfig):
         for k in simple_optionals:
             if k in config:
                 kwargs[k] = config[k]
-        return VectorLayerConfig(**kwargs)  # type: ignore
+        return VectorLayerConfig(**kwargs)
 
     def get_final_projection_and_bounds(
         self, projection: Projection, bounds: PixelBounds | None
