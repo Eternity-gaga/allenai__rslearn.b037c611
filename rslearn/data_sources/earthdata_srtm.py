@@ -167,7 +167,7 @@ class SRTM(DataSource):
         # We also need the geometry for the item.
         geometry = STGeometry(
             WGS84_PROJECTION,
-            shapely.box(lon_min, lat_min, lon_min + 1, lat_min + 1),
+            shapely.box(lon_min, lat_min, lon_min + 2, lat_min + 1),
             None,
         )
 
