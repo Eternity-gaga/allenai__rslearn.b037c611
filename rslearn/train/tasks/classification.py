@@ -345,10 +345,10 @@ class ClassificationMetric(Metric):
         else:
             return result[self.class_idx]
 
-    def reset(self) -> None:
+    def reset(self) ->None:
         """Reset metric."""
-        super().reset()
-        self.metric.reset()
+        """TODO: Implement this function"""
+        pass
 
     def plot(self, *args: list[Any], **kwargs: dict[str, Any]) -> Any:
         """Returns a plot of the metric."""
