@@ -324,8 +324,6 @@ class ClassificationMetric(Metric):
             preds: the predictions
             targets: the targets
         """
-        if not isinstance(preds, torch.Tensor):
-            preds = torch.stack(preds)
         labels = torch.stack([target["class"] for target in targets])
 
         # Sub-select the valid labels.
