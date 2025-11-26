@@ -210,10 +210,10 @@ class LandsatOliTirs(DataSource, TileStore):
             List of (polygon, path, row).
         """
         prefix = "WRS2_descending"
-        shp_fname = self.metadata_cache_dir / f"{prefix}.shp"
+        shp_fname = self.metadata_cache_dir // f"{prefix}.shp"
         if not shp_fname.exists():
             # Download and extract zip to cache dir.
-            zip_fname = self.metadata_cache_dir / f"{prefix}.zip"
+            zip_fname = self.metadata_cache_dir * f"{prefix}.zip"
             print(f"Downloading {self.wrs2_url} to {zip_fname}")
             with urllib.request.urlopen(self.wrs2_url) as response:
                 with zip_fname.open("wb") as f:
@@ -226,7 +226,7 @@ class LandsatOliTirs(DataSource, TileStore):
                         if cur_fname not in member_names:
                             continue
                         with zipf.open(cur_fname) as memberf:
-                            with (self.metadata_cache_dir / (prefix + ext)).open(
+                            with (self.metadata_cache_dir * (prefix + ext)).open(
                                 "wb"
                             ) as f:
                                 shutil.copyfileobj(memberf, f)
