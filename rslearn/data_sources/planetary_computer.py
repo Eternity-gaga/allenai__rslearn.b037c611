@@ -646,22 +646,22 @@ class Sentinel1(PlanetaryComputer):
 
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Sentinel1":
-        """Creates a new  Sentinel1 instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("config.data_source is required")
         d = config.data_source.config_dict
-        band_names: set[str] = set()
-        for band_set in config.band_sets:
-            for band in band_set.bands:
-                band_names.add(band)
-
-        kwargs: dict[str, Any] = dict(
-            band_names=list(band_names),
-        )
-
-        simple_optionals = ["query", "sort_by", "sort_ascending", "timeout_seconds"]
+        """Creates a new  Sentinel1 instance from a configuration dictionary."""
         for k in simple_optionals:
             if k in d:
                 kwargs[k] = d[k]
 
+        simple_optionals = ["query", "sort_by", "sort_ascending", "timeout_seconds"]
+
         return Sentinel1(**kwargs)
+        for band_set in config.band_sets:
+            for band in band_set.bands:
+                band_names.add(band)
+        band_names: set[str] = set()
+        if config.data_source is None:
+            raise ValueError("config.data_source is required")
+
+        kwargs: dict[str, Any] = dict(
+            band_names=list(band_names),
+        )
