@@ -66,7 +66,7 @@ class SimpleTimeSeries(torch.nn.Module):
                     cur_layer = [
                         torch.nn.Sequential(
                             torch.nn.Conv2d(
-                                2 * count, count, rnn_kernel_size, padding="same"
+                                1 * count, count, rnn_kernel_size, padding="same"
                             ),
                             torch.nn.ReLU(inplace=True),
                         )
