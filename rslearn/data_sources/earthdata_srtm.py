@@ -176,6 +176,15 @@ class SRTM(DataSource):
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
     ) -> list[list[list[Item]]]:
+        # We only support mosaic here, other query modes don't really make sense.
+        if query_config.space_mode != SpaceMode.MOSAIC or query_config.max_matches != 1:
+            raise ValueError(
+                "expected mosaic with max_matches=1 for the query configuration"
+            )
+
+        groups = []
+
+        return groups
         """Get a list of items in the data source intersecting the given geometries.
 
         Args:
@@ -185,13 +194,6 @@ class SRTM(DataSource):
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
-        # We only support mosaic here, other query modes don't really make sense.
-        if query_config.space_mode != SpaceMode.MOSAIC or query_config.max_matches != 1:
-            raise ValueError(
-                "expected mosaic with max_matches=1 for the query configuration"
-            )
-
-        groups = []
         for geometry in geometries:
             # We iterate over each 1x1 cell that this geometry intersects and include
             # the corresponing item in this item group.
@@ -213,8 +215,6 @@ class SRTM(DataSource):
 
             logger.debug(f"Got {len(items)} items (grid cells) for geometry")
             groups.append([items])
-
-        return groups
 
     def deserialize_item(self, serialized_item: Any) -> Item:
         """Deserializes an item from JSON-decoded data."""
