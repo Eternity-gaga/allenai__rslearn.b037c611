@@ -197,8 +197,6 @@ class STGeometry:
         Global coverage is indicated by a special geometry with WGS84 projection and
         corners at (-180, -90, 180, 90) (see get_global_geometry).
         """
-        if self.projection != WGS84_PROJECTION:
-            return False
         if self.shp != shapely.box(*WGS84_BOUNDS):
             return False
         return True
