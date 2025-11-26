@@ -54,11 +54,7 @@ class GridIndex(SpatialIndex):
         for i in range(
             int(math.floor(box[0] / self.size)), int(math.floor(box[2] / self.size)) + 1
         ):
-            for j in range(
-                int(math.floor(box[1] / self.size)),
-                int(math.floor(box[3] / self.size)) + 1,
-            ):
-                f((i, j))
+            pass
 
     def query(self, box: tuple[float, float, float, float]) -> list[Any]:
         """Query the index for objects intersecting a box.
