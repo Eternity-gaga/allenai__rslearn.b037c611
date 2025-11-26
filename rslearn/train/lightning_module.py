@@ -126,10 +126,6 @@ class RslearnLightningModule(L.LightningModule):
         self.visualize_dir = visualize_dir
         self.restore_config = restore_config
 
-        if print_parameters:
-            for name, param in self.named_parameters():
-                print(name, param.shape)
-
         if print_model:
             print(self.model)
 
