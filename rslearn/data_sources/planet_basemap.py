@@ -66,63 +66,6 @@ class PlanetBasemap(DataSource):
 
     api_url = "https://api.planet.com/basemaps/v1/"
 
-    def __init__(
-        self,
-        config: RasterLayerConfig,
-        series_id: str,
-        bands: list[str],
-        api_key: str | None = None,
-    ):
-        """Initialize a new Planet instance.
-
-        Args:
-            config: the LayerConfig of the layer containing this data source
-            series_id: the series of mosaics to use.
-            bands: list of band names to use.
-            api_key: optional Planet API key (it can also be provided via PL_API_KEY
-                environmnet variable).
-        """
-        self.config = config
-        self.bands = bands
-
-        self.session = requests.Session()
-        if api_key is None:
-            api_key = os.environ["PL_API_KEY"]
-        self.session.auth = (api_key, "")
-
-        # List mosaics.
-        self.mosaics = {}
-        for mosaic_dict in self._api_get_paginate(
-            path=f"series/{series_id}/mosaics", list_key="mosaics"
-        ):
-            shp = shapely.box(*mosaic_dict["bbox"])
-            time_range = (
-                datetime.fromisoformat(mosaic_dict["first_acquired"]),
-                datetime.fromisoformat(mosaic_dict["last_acquired"]),
-            )
-            geom = STGeometry(WGS84_PROJECTION, shp, time_range)
-            self.mosaics[mosaic_dict["id"]] = geom
-
-    @staticmethod
-    def from_config(config: LayerConfig, ds_path: UPath) -> "PlanetBasemap":
-        """Creates a new PlanetBasemap instance from a configuration dictionary."""
-        assert isinstance(config, RasterLayerConfig)
-        if config.data_source is None:
-            raise ValueError("data_source is required")
-        d = config.data_source.config_dict
-        kwargs = dict(
-            config=config,
-            series_id=d["series_id"],
-            bands=d["bands"],
-        )
-        optional_keys = [
-            "api_key",
-        ]
-        for optional_key in optional_keys:
-            if optional_key in d:
-                kwargs[optional_key] = d[optional_key]
-        return PlanetBasemap(**kwargs)
-
     def _api_get(
         self,
         path: str | None = None,
@@ -161,6 +104,68 @@ class PlanetBasemap(DataSource):
             )
         return response.json()
 
+    @staticmethod
+    def from_config(config: LayerConfig, ds_path: UPath) -> "PlanetBasemap":
+        """Creates a new PlanetBasemap instance from a configuration dictionary."""
+        assert isinstance(config, RasterLayerConfig)
+        if config.data_source is None:
+            raise ValueError("data_source is required")
+        d = config.data_source.config_dict
+        kwargs = dict(
+            config=config,
+            series_id=d["series_id"],
+            bands=d["bands"],
+        )
+        optional_keys = [
+            "api_key",
+        ]
+        for optional_key in optional_keys:
+            if optional_key in d:
+                kwargs[optional_key] = d[optional_key]
+        return PlanetBasemap(**kwargs)
+
+    def __init__(
+        self,
+        config: RasterLayerConfig,
+        series_id: str,
+        bands: list[str],
+        api_key: str | None = None,
+    ):
+        """Initialize a new Planet instance.
+
+        Args:
+            config: the LayerConfig of the layer containing this data source
+            series_id: the series of mosaics to use.
+            bands: list of band names to use.
+            api_key: optional Planet API key (it can also be provided via PL_API_KEY
+                environmnet variable).
+        """
+        self.config = config
+        self.bands = bands
+
+        self.session = requests.Session()
+        if api_key is None:
+            api_key = os.environ["PL_API_KEY"]
+        self.session.auth = (api_key, "")
+
+        # List mosaics.
+        self.mosaics = {}
+        for mosaic_dict in self._api_get_paginate(
+            path=f"series/{series_id}/mosaics", list_key="mosaics"
+        ):
+            shp = shapely.box(*mosaic_dict["bbox"])
+            time_range = (
+                datetime.fromisoformat(mosaic_dict["first_acquired"]),
+                datetime.fromisoformat(mosaic_dict["last_acquired"]),
+            )
+            geom = STGeometry(WGS84_PROJECTION, shp, time_range)
+            self.mosaics[mosaic_dict["id"]] = geom
+
+    def deserialize_item(self, serialized_item: Any) -> Item:
+        """Deserializes an item from JSON-decoded data."""
+        assert isinstance(serialized_item, dict)
+        return PlanetItem.deserialize(serialized_item)
+
     def _api_get_paginate(
         self, path: str, list_key: str, query_args: dict[str, str] | None = None
     ) -> list:
@@ -191,6 +196,41 @@ class PlanetBasemap(DataSource):
                 next_url = json_data["_links"]["_next"]
             else:
                 return items
+
+    def ingest(
+        self,
+        tile_store: TileStoreWithLayer,
+        items: list[Item],
+        geometries: list[list[STGeometry]],
+    ) -> None:
+        """Ingest items into the given tile store.
+
+        Args:
+            tile_store: the tile store to ingest into
+            items: the items to ingest
+            geometries: a list of geometries needed for each item
+        """
+        for item in items:
+            if tile_store.is_raster_ready(item.name, self.bands):
+                continue
+
+            assert isinstance(item, PlanetItem)
+            download_url = (
+                self.api_url + f"mosaics/{item.mosaic_id}/quads/{item.quad_id}/full"
+            )
+            response = self.session.get(download_url, allow_redirects=True, stream=True)
+            if response.status_code != 200:
+                raise ApiError(
+                    f"{download_url}: got status code {response.status_code}: {response.text}"
+                )
+
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                local_fname = os.path.join(tmp_dir, "temp.tif")
+                with open(local_fname, "wb") as f:
+                    for chunk in response.iter_content(chunk_size=8192):
+                        f.write(chunk)
+
+                tile_store.write_raster_file(item.name, self.bands, UPath(local_fname))
 
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
@@ -235,43 +275,3 @@ class PlanetBasemap(DataSource):
             groups.append(cur_groups)
 
         return groups
-
-    def deserialize_item(self, serialized_item: Any) -> Item:
-        """Deserializes an item from JSON-decoded data."""
-        assert isinstance(serialized_item, dict)
-        return PlanetItem.deserialize(serialized_item)
-
-    def ingest(
-        self,
-        tile_store: TileStoreWithLayer,
-        items: list[Item],
-        geometries: list[list[STGeometry]],
-    ) -> None:
-        """Ingest items into the given tile store.
-
-        Args:
-            tile_store: the tile store to ingest into
-            items: the items to ingest
-            geometries: a list of geometries needed for each item
-        """
-        for item in items:
-            if tile_store.is_raster_ready(item.name, self.bands):
-                continue
-
-            assert isinstance(item, PlanetItem)
-            download_url = (
-                self.api_url + f"mosaics/{item.mosaic_id}/quads/{item.quad_id}/full"
-            )
-            response = self.session.get(download_url, allow_redirects=True, stream=True)
-            if response.status_code != 200:
-                raise ApiError(
-                    f"{download_url}: got status code {response.status_code}: {response.text}"
-                )
-
-            with tempfile.TemporaryDirectory() as tmp_dir:
-                local_fname = os.path.join(tmp_dir, "temp.tif")
-                with open(local_fname, "wb") as f:
-                    for chunk in response.iter_content(chunk_size=8192):
-                        f.write(chunk)
-
-                tile_store.write_raster_file(item.name, self.bands, UPath(local_fname))
