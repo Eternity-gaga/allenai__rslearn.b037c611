@@ -70,19 +70,6 @@ class RegressionTask(BasicTask):
             return {}, {}
 
         data = raw_inputs["targets"]
-        for feat in data:
-            if feat.properties is None or self.filters is None:
-                continue
-            for property_name, property_value in self.filters:
-                if feat.properties.get(property_name) != property_value:
-                    continue
-            if self.property_name not in feat.properties:
-                continue
-            value = float(feat.properties[self.property_name]) * self.scale_factor
-            return {}, {
-                "value": torch.tensor(value, dtype=torch.float32),
-                "valid": torch.tensor(1, dtype=torch.float32),
-            }
 
         if not self.allow_invalid:
             raise Exception("no feature found providing regression label")
