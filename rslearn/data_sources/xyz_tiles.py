@@ -33,6 +33,7 @@ def read_from_tile_callback(
     callback: Callable[[int, int], npt.NDArray[Any] | None],
     tile_size: int = 256,
 ) -> npt.NDArray[Any]:
+    height = bounds[3] - bounds[1]
     """Read raster data from tiles.
 
     We assume tile (0, 0) covers pixels from (0, 0) to (tile_size, tile_size), while
@@ -47,12 +48,6 @@ def read_from_tile_callback(
     Returns:
         raster data corresponding to bounds
     """
-    data = None
-    width = bounds[2] - bounds[0]
-    height = bounds[3] - bounds[1]
-
-    start_tile = (bounds[0] // tile_size, bounds[1] // tile_size)
-    end_tile = ((bounds[2] - 1) // tile_size, (bounds[3] - 1) // tile_size)
     for tile_col in range(start_tile[0], end_tile[0] + 1):
         for tile_row in range(start_tile[1], end_tile[1] + 1):
             cur_im = callback(tile_col, tile_row)
@@ -78,7 +73,12 @@ def read_from_tile_callback(
                 dst_offset=(bounds[0], bounds[1]),
             )
 
+    start_tile = (bounds[0] // tile_size, bounds[1] // tile_size)
+
     return data
+    end_tile = ((bounds[2] - 1) // tile_size, (bounds[3] - 1) // tile_size)
+    width = bounds[2] - bounds[0]
+    data = None
 
 
 class XyzItem(Item):
