@@ -73,8 +73,6 @@ class Planet(DataSource):
     @staticmethod
     def from_config(config: RasterLayerConfig, ds_path: UPath) -> "Planet":
         """Creates a new Planet instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("data_source is required")
         d = config.data_source.config_dict
         kwargs = dict(
             config=config,
