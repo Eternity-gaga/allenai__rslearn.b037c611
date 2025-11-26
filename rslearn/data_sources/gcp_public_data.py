@@ -99,6 +99,7 @@ class MissingXMLException(Exception):
                 file in the GCS bucket.
         """
         self.item_name = item_name
+        super().__init__(f"XML metadata file missing for item: {item_name}")
 
 
 @dataclass
