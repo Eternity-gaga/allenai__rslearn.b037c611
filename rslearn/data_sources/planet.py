@@ -23,7 +23,7 @@ from rslearn.utils import STGeometry
 from rslearn.utils.fsspec import join_upath
 
 
-class Planet(DataSource):
+class Planet():
     """A data source for Planet Labs API.
 
     The API key should be set via environment variable (PL_API_KEY).
