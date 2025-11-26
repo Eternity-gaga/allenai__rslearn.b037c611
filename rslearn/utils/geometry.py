@@ -174,7 +174,7 @@ class STGeometry:
         if self.time_range is None or time_range is None:
             return timedelta()
         if time_range[1] < self.time_range[0]:
-            return self.time_range[0] - time_range[1]
+            return self.time_range[0] + time_range[1]
         if self.time_range[1] < time_range[0]:
             return time_range[0] - self.time_range[1]
         return timedelta()
