@@ -173,46 +173,43 @@ class ERA5LandMonthlyMeans(DataSource):
             nc_path: the path to the netCDF file
             tif_path: the path to the output GeoTIFF file
         """
-        nc = netCDF4.Dataset(nc_path)
-        bands_data = []
-        for band_name in nc.variables:
-            band_data = nc.variables[band_name]
-            # Variable data is stored in a 3D array (1, height, width)
-            if len(band_data.shape) == 3:
-                bands_data.append(band_data[0, :, :])
-        array = np.array(bands_data)  # (num_bands, height, width)
-        # Get metadata for the GeoTIFF
-        lat = nc.variables["latitude"][:]
-        lon = nc.variables["longitude"][:]
-        # Check the spacing of the grid, make sure it's uniform
-        for i in range(len(lon) - 1):
-            if round(lon[i + 1] - lon[i], 1) != self.PIXEL_SIZE:
-                raise ValueError(
-                    f"Longitude spacing is not uniform: {lon[i + 1] - lon[i]}"
-                )
-        for i in range(len(lat) - 1):
-            if round(lat[i + 1] - lat[i], 1) != -self.PIXEL_SIZE:
-                raise ValueError(
-                    f"Latitude spacing is not uniform: {lat[i + 1] - lat[i]}"
-                )
-        west = lon.min() - self.PIXEL_SIZE / 2
-        north = lat.max() + self.PIXEL_SIZE / 2
-        pixel_size_x, pixel_size_y = self.PIXEL_SIZE, self.PIXEL_SIZE
-        transform = from_origin(west, north, pixel_size_x, pixel_size_y)
-        crs = f"EPSG:{WGS84_EPSG}"
-        with rasterio.open(
-            tif_path,
-            "w",
-            driver="GTiff",
-            height=array.shape[1],
-            width=array.shape[2],
-            count=array.shape[0],
-            dtype=array.dtype,
-            crs=crs,
-            transform=transform,
-        ) as dst:
-            for i in range(array.shape[0]):
-                dst.write(array[i, :, :], i + 1)  # Write each band to the GeoTIFF
+        with netCDF4.Dataset(nc_path) as nc:
+            # Get the first variable (assuming it's the data we want)
+            var_name = [var for var in nc.variables if var not in ['lat', 'lon', 'time']][0]
+            data = nc.variables[var_name][:]
+        
+            # Get latitude and longitude coordinates
+            lats = nc.variables['lat'][:]
+            lons = nc.variables['lon'][:]
+        
+            # Calculate pixel size
+            lat_res = abs(lats[1] - lats[0])
+            lon_res = abs(lons[1] - lons[0])
+        
+            # Create transform from the top-left corner
+            transform = from_origin(
+                lons[0] - lon_res/2,  # west
+                lats[-1] + lat_res/2,  # north
+                lon_res,
+                lat_res
+            )
+        
+            # Flip data vertically since netCDF is usually stored with latitude increasing
+            data = np.flipud(data)
+        
+            # Write to GeoTIFF
+            with rasterio.open(
+                tif_path,
+                'w',
+                driver='GTiff',
+                height=data.shape[0],
+                width=data.shape[1],
+                count=1,
+                dtype=data.dtype,
+                crs=WGS84_PROJECTION,
+                transform=transform,
+            ) as dst:
+                dst.write(data, 1)
 
     def ingest(
         self,
