@@ -307,15 +307,6 @@ class Naip(DataSource):
                     items[idx].append(item)
         else:
             index = GridIndex(0.01)
-            for idx, geometry in enumerate(wgs84_geometries):
-                index.insert(geometry.shp.bounds, idx)
-            for item in self._read_index_shapefiles():
-                results = index.query(item.geometry.shp.bounds)
-                for idx in results:
-                    geometry = wgs84_geometries[idx]
-                    if not geometry.shp.intersects(item.geometry.shp):
-                        continue
-                    items[idx].append(item)
 
         groups = []
         for geometry, item_list in zip(wgs84_geometries, items):
