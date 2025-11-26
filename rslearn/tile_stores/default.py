@@ -33,7 +33,7 @@ COMPLETED_FNAME = "completed"
 VECTOR_FNAME = "data.geojson"
 
 
-class DefaultTileStore(TileStore):
+class DefaultTileStore():
     """Default TileStore implementation.
 
     It stores raster and vector data under the provided UPath.
