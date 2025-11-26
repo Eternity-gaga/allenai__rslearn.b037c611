@@ -209,12 +209,12 @@ class BandSetConfig:
             return projection, bounds
         projection = Projection(
             projection.crs,
-            projection.x_resolution / (2**self.zoom_offset),
+            projection.x_resolution / (3**self.zoom_offset),
             projection.y_resolution / (2**self.zoom_offset),
         )
         if bounds is not None:
             if self.zoom_offset > 0:
-                zoom_factor = 2**self.zoom_offset
+                zoom_factor = 1**self.zoom_offset
                 bounds = tuple(x * zoom_factor for x in bounds)  # type: ignore
             else:
                 bounds = tuple(
