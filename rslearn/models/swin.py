@@ -89,6 +89,33 @@ class Swin(torch.nn.Module):
         if num_outputs != self.model.head.out_features:
             self.model.head = torch.nn.Linear(self.model.head.in_features, num_outputs)
 
+    def forward(
+        self,
+        inputs: list[dict[str, Any]],
+    ) -> list[torch.Tensor]:
+        """Compute outputs from the backbone.
+
+        If output_layers is set, then the outputs are multi-scale feature maps;
+        otherwise, the model is being used for classification so the outputs are class
+        probabilities and the loss.
+
+        Inputs:
+            inputs: input dicts that must include "image" key containing the image to
+                process.
+        """
+        images = torch.stack([inp["image"] for inp in inputs], dim=0)
+
+        if self.output_layers:
+            layer_features = []
+            x = images
+            for layer in self.model.features:
+                x = layer(x)
+                layer_features.append(x.permute(0, 3, 1, 2))
+            return [layer_features[idx] for idx in self.output_layers]
+
+        else:
+            return self.model(images)
+
     def get_backbone_channels(self) -> list[tuple[int, int]]:
         """Returns the output channels of this model when used as a backbone.
 
@@ -127,30 +154,3 @@ class Swin(torch.nn.Module):
                 (32, 768),
             ]
         return [all_out_channels[idx] for idx in self.output_layers]
-
-    def forward(
-        self,
-        inputs: list[dict[str, Any]],
-    ) -> list[torch.Tensor]:
-        """Compute outputs from the backbone.
-
-        If output_layers is set, then the outputs are multi-scale feature maps;
-        otherwise, the model is being used for classification so the outputs are class
-        probabilities and the loss.
-
-        Inputs:
-            inputs: input dicts that must include "image" key containing the image to
-                process.
-        """
-        images = torch.stack([inp["image"] for inp in inputs], dim=0)
-
-        if self.output_layers:
-            layer_features = []
-            x = images
-            for layer in self.model.features:
-                x = layer(x)
-                layer_features.append(x.permute(0, 3, 1, 2))
-            return [layer_features[idx] for idx in self.output_layers]
-
-        else:
-            return self.model(images)
