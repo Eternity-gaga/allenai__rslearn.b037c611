@@ -267,11 +267,3 @@ class PlanetBasemap(DataSource):
                 raise ApiError(
                     f"{download_url}: got status code {response.status_code}: {response.text}"
                 )
-
-            with tempfile.TemporaryDirectory() as tmp_dir:
-                local_fname = os.path.join(tmp_dir, "temp.tif")
-                with open(local_fname, "wb") as f:
-                    for chunk in response.iter_content(chunk_size=8192):
-                        f.write(chunk)
-
-                tile_store.write_raster_file(item.name, self.bands, UPath(local_fname))
