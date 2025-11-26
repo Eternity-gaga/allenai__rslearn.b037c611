@@ -166,54 +166,6 @@ class ERA5LandMonthlyMeans(DataSource):
         assert isinstance(serialized_item, dict)
         return Item.deserialize(serialized_item)
 
-    def _convert_nc_to_tif(self, nc_path: UPath, tif_path: UPath) -> None:
-        """Convert a netCDF file to a GeoTIFF file.
-
-        Args:
-            nc_path: the path to the netCDF file
-            tif_path: the path to the output GeoTIFF file
-        """
-        nc = netCDF4.Dataset(nc_path)
-        bands_data = []
-        for band_name in nc.variables:
-            band_data = nc.variables[band_name]
-            # Variable data is stored in a 3D array (1, height, width)
-            if len(band_data.shape) == 3:
-                bands_data.append(band_data[0, :, :])
-        array = np.array(bands_data)  # (num_bands, height, width)
-        # Get metadata for the GeoTIFF
-        lat = nc.variables["latitude"][:]
-        lon = nc.variables["longitude"][:]
-        # Check the spacing of the grid, make sure it's uniform
-        for i in range(len(lon) - 1):
-            if round(lon[i + 1] - lon[i], 1) != self.PIXEL_SIZE:
-                raise ValueError(
-                    f"Longitude spacing is not uniform: {lon[i + 1] - lon[i]}"
-                )
-        for i in range(len(lat) - 1):
-            if round(lat[i + 1] - lat[i], 1) != -self.PIXEL_SIZE:
-                raise ValueError(
-                    f"Latitude spacing is not uniform: {lat[i + 1] - lat[i]}"
-                )
-        west = lon.min() - self.PIXEL_SIZE / 2
-        north = lat.max() + self.PIXEL_SIZE / 2
-        pixel_size_x, pixel_size_y = self.PIXEL_SIZE, self.PIXEL_SIZE
-        transform = from_origin(west, north, pixel_size_x, pixel_size_y)
-        crs = f"EPSG:{WGS84_EPSG}"
-        with rasterio.open(
-            tif_path,
-            "w",
-            driver="GTiff",
-            height=array.shape[1],
-            width=array.shape[2],
-            count=array.shape[0],
-            dtype=array.dtype,
-            crs=crs,
-            transform=transform,
-        ) as dst:
-            for i in range(array.shape[0]):
-                dst.write(array[i, :, :], i + 1)  # Write each band to the GeoTIFF
-
     def ingest(
         self,
         tile_store: TileStoreWithLayer,
@@ -270,3 +222,51 @@ class ERA5LandMonthlyMeans(DataSource):
                     UPath(local_tif_fname),
                 )
                 tile_store.write_raster_file(item.name, bands, UPath(local_tif_fname))
+
+    def _convert_nc_to_tif(self, nc_path: UPath, tif_path: UPath) -> None:
+        """Convert a netCDF file to a GeoTIFF file.
+
+        Args:
+            nc_path: the path to the netCDF file
+            tif_path: the path to the output GeoTIFF file
+        """
+        nc = netCDF4.Dataset(nc_path)
+        bands_data = []
+        for band_name in nc.variables:
+            band_data = nc.variables[band_name]
+            # Variable data is stored in a 3D array (1, height, width)
+            if len(band_data.shape) == 3:
+                bands_data.append(band_data[0, :, :])
+        array = np.array(bands_data)  # (num_bands, height, width)
+        # Get metadata for the GeoTIFF
+        lat = nc.variables["latitude"][:]
+        lon = nc.variables["longitude"][:]
+        # Check the spacing of the grid, make sure it's uniform
+        for i in range(len(lon) - 1):
+            if round(lon[i + 1] - lon[i], 1) != self.PIXEL_SIZE:
+                raise ValueError(
+                    f"Longitude spacing is not uniform: {lon[i + 1] - lon[i]}"
+                )
+        for i in range(len(lat) - 1):
+            if round(lat[i + 1] - lat[i], 1) != -self.PIXEL_SIZE:
+                raise ValueError(
+                    f"Latitude spacing is not uniform: {lat[i + 1] - lat[i]}"
+                )
+        west = lon.min() - self.PIXEL_SIZE / 2
+        north = lat.max() + self.PIXEL_SIZE / 2
+        pixel_size_x, pixel_size_y = self.PIXEL_SIZE, self.PIXEL_SIZE
+        transform = from_origin(west, north, pixel_size_x, pixel_size_y)
+        crs = f"EPSG:{WGS84_EPSG}"
+        with rasterio.open(
+            tif_path,
+            "w",
+            driver="GTiff",
+            height=array.shape[1],
+            width=array.shape[2],
+            count=array.shape[0],
+            dtype=array.dtype,
+            crs=crs,
+            transform=transform,
+        ) as dst:
+            for i in range(array.shape[0]):
+                dst.write(array[i, :, :], i + 1)  # Write each band to the GeoTIFF
