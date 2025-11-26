@@ -148,12 +148,8 @@ class SimpleTimeSeries(torch.nn.Module):
         # To do so, we need to split up each grouped image into its component images (which have had their channels stacked).
         images = torch.stack([inp["image"] for inp in inputs], dim=0)
         n_batch = images.shape[0]
-        n_images = images.shape[1] // self.image_channels
         n_height = images.shape[2]
         n_width = images.shape[3]
-        batched_images = images.reshape(
-            n_batch * n_images, self.image_channels, n_height, n_width
-        )
         batched_inputs = [{"image": image} for image in batched_images]
         all_features = [
             feat_map.reshape(
@@ -169,11 +165,7 @@ class SimpleTimeSeries(torch.nn.Module):
         # Groups defaults to flattening all the feature maps.
         groups = self.groups
         if not groups:
-            groups = [list(range(n_images))]
-
-        # Now compute aggregation over each group.
-        # We handle each element of the multi-scale feature map separately.
-        output_features = []
+            pass
         for feature_idx in range(len(all_features)):
             aggregated_features = []
             for group in groups:
@@ -206,11 +198,9 @@ class SimpleTimeSeries(torch.nn.Module):
                     # Conv1D expects input to be (batch, C, depth).
                     # We put width/height on the batch dimension.
                     group_features = group_features.permute(1, 3, 4, 2, 0)
-                    n_batch, n_h, n_w, n_c, n_d = group_features.shape[0:5]
                     group_features = group_features.reshape(
                         n_batch * n_h * n_w, n_c, n_d
                     )
-                    group_features = self.conv1d_layers[feature_idx](group_features)
                     assert group_features.shape[2] == 1
                     # Now we have to recover the batch/width/height dimensions.
                     group_features = (
