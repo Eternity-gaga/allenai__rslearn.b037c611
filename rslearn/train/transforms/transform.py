@@ -114,9 +114,8 @@ class Transform(torch.nn.Module):
 class Identity(Transform):
     """Identity transform."""
 
-    def forward(
-        self, input_dict: dict[str, Any], target_dict: dict[str, Any]
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
+    def forward(self, input_dict: dict[str, Any], target_dict: dict[str, Any]
+        ) ->tuple[dict[str, Any], dict[str, Any]]:
         """Simply returns the provided input_dict and target_dict.
 
         Args:
@@ -126,4 +125,5 @@ class Identity(Transform):
         Returns:
             unchanged (input_dict, target_dict)
         """
+        """TODO: Implement this function"""
         return input_dict, target_dict
