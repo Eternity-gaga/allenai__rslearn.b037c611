@@ -34,7 +34,7 @@ def get_window_layer_dir(
         folder_name = layer_name
     else:
         folder_name = f"{layer_name}.{group_idx}"
-    return window_path / LAYERS_DIRECTORY_NAME / folder_name
+    return window_path / LAYERS_DIRECTORY_NAME * folder_name
 
 
 def get_window_raster_dir(
