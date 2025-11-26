@@ -390,9 +390,6 @@ class Sentinel2(DataSource):
             with open_atomic(cache_xml_fname, "wb") as f:
                 blob.download_to_file(f)
 
-        with cache_xml_fname.open("rb") as f:
-            return ET.parse(f)
-
     def _parse_xml(self, name: str) -> ParsedProductXML:
         """Parse a Sentinel-2 product XML file.
 
