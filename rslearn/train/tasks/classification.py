@@ -316,7 +316,7 @@ class ClassificationMetric(Metric):
         self.class_idx = class_idx
 
     def update(
-        self, preds: list[Any] | torch.Tensor, targets: list[dict[str, Any]]
+        self, preds: torch.Tensor | list[Any], targets: list[dict[str, Any]]
     ) -> None:
         """Update metric.
 
