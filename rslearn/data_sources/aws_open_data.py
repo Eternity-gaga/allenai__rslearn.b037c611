@@ -497,9 +497,6 @@ class Sentinel2(
         )
 
         simple_optionals = ["sort_by", "harmonize"]
-        for k in simple_optionals:
-            if k in d:
-                kwargs[k] = d[k]
 
         return Sentinel2(**kwargs)
 
