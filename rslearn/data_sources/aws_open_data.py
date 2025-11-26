@@ -336,13 +336,6 @@ class Naip(DataSource):
         items: list[NaipItem],
         geometries: list[list[STGeometry]],
     ) -> None:
-        """Ingest items into the given tile store.
-
-        Args:
-            tile_store: the tile store to ingest into
-            items: the items to ingest
-            geometries: a list of geometries needed for each item
-        """
         for item in items:
             bands = ["R", "G", "B", "IR"]
             if tile_store.is_raster_ready(item.name, bands):
@@ -354,6 +347,13 @@ class Naip(DataSource):
                     item.blob_path, fname, ExtraArgs={"RequestPayer": "requester"}
                 )
                 tile_store.write_raster_file(item.name, bands, UPath(fname))
+        """Ingest items into the given tile store.
+
+        Args:
+            tile_store: the tile store to ingest into
+            items: the items to ingest
+            geometries: a list of geometries needed for each item
+        """
 
 
 class Sentinel2Modality(Enum):
