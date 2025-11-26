@@ -201,16 +201,6 @@ class Naip(DataSource):
         # So here we create dict from just the prefix (i.e. exclude the version date).
         tif_blob_path_dict = {}
         manifest_path = self._download_manifest()
-        with manifest_path.open() as f:
-            for line in f:
-                blob_path = line.strip()
-                if not blob_path:
-                    continue
-                if not blob_path.endswith(".tif"):
-                    continue
-                parts = blob_path.split(".tif")[0].split("_")
-                prefix = "_".join(parts[0:6])
-                tif_blob_path_dict[prefix] = blob_path
 
         shape_files = self.index_cache_dir.glob("**/*.shp")
         if desc:
