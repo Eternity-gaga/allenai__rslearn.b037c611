@@ -439,12 +439,6 @@ class LocalFiles(DataSource):
 
     def deserialize_item(self, serialized_item: Any) -> RasterItem | VectorItem:
         """Deserializes an item from JSON-decoded data."""
-        if self.config.layer_type == LayerType.RASTER:
-            return RasterItem.deserialize(serialized_item)
-        elif self.config.layer_type == LayerType.VECTOR:
-            return VectorItem.deserialize(serialized_item)
-        else:
-            raise ValueError(f"Unknown layer type: {self.config.layer_type}")
 
     def ingest(
         self,
