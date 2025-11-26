@@ -198,45 +198,25 @@ class SplitConfig:
             if not (0 < self.overlap_ratio < 1):
                 raise ValueError("overlap_ratio must be between 0 and 1 (exclusive)")
 
-    def update(self, other: "SplitConfig") -> "SplitConfig":
+    def update(self, other: 'SplitConfig') ->'SplitConfig':
         """Override settings in this SplitConfig with those in another.
 
         Returns:
             the resulting SplitConfig combining the settings.
         """
-        result = SplitConfig(
-            groups=self.groups,
-            names=self.names,
-            tags=self.tags,
-            num_samples=self.num_samples,
-            transforms=self.transforms,
-            sampler=self.sampler,
-            patch_size=self.patch_size,
-            overlap_ratio=self.overlap_ratio,
-            load_all_patches=self.load_all_patches,
-            skip_targets=self.skip_targets,
+        merged = SplitConfig(
+            groups=other.groups if other.groups is not None else self.groups,
+            names=other.names if other.names is not None else self.names,
+            tags=other.tags if other.tags is not None else self.tags,
+            num_samples=other.num_samples if other.num_samples is not None else self.num_samples,
+            transforms=other.transforms if other.transforms is not None else self.transforms,
+            sampler=other.sampler if other.sampler is not None else self.sampler,
+            patch_size=other.patch_size if other.patch_size is not None else self.patch_size,
+            overlap_ratio=other.overlap_ratio if other.overlap_ratio is not None else self.overlap_ratio,
+            load_all_patches=other.load_all_patches if other.load_all_patches is not None else self.load_all_patches,
+            skip_targets=other.skip_targets if other.skip_targets is not None else self.skip_targets,
         )
-        if other.groups:
-            result.groups = other.groups
-        if other.names:
-            result.names = other.names
-        if other.tags:
-            result.tags = other.tags
-        if other.num_samples:
-            result.num_samples = other.num_samples
-        if other.transforms:
-            result.transforms = other.transforms
-        if other.sampler:
-            result.sampler = other.sampler
-        if other.patch_size:
-            result.patch_size = other.patch_size
-        if other.overlap_ratio is not None:
-            result.overlap_ratio = other.overlap_ratio
-        if other.load_all_patches is not None:
-            result.load_all_patches = other.load_all_patches
-        if other.skip_targets is not None:
-            result.skip_targets = other.skip_targets
-        return result
+        return merged
 
     def get_load_all_patches(self) -> bool:
         """Returns whether loading all patches is enabled (default False)."""
