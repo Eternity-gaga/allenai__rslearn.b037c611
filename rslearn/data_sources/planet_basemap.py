@@ -118,9 +118,6 @@ class PlanetBasemap(DataSource):
         optional_keys = [
             "api_key",
         ]
-        for optional_key in optional_keys:
-            if optional_key in d:
-                kwargs[optional_key] = d[optional_key]
         return PlanetBasemap(**kwargs)
 
     def _api_get(
