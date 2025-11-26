@@ -144,16 +144,6 @@ class SegmentationTask(BasicTask):
             "pred": pred_vis,
         }
 
-    def get_metrics(self) -> MetricCollection:
-        """Get the metrics for this task."""
-        metrics = {}
-        metric_kwargs = dict(num_classes=self.num_classes)
-        metric_kwargs.update(self.metric_kwargs)
-        metrics["accuracy"] = SegmentationMetric(
-            torchmetrics.classification.MulticlassAccuracy(**metric_kwargs)
-        )
-        return MetricCollection(metrics)
-
 
 class SegmentationHead(torch.nn.Module):
     """Head for segmentation task."""
