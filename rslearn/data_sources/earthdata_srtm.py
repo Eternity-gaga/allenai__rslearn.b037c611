@@ -43,136 +43,6 @@ class SRTM(DataSource):
     BASE_URL = "https://e4ftl01.cr.usgs.gov/MEASURES/SRTMGL1.003/2000.02.11/"
     FILENAME_SUFFIX = ".SRTMGL1.hgt.zip"
 
-    def __init__(
-        self,
-        username: str | None = None,
-        password: str | None = None,
-        band_name: str = "srtm",
-        timeout: timedelta = timedelta(seconds=10),
-    ):
-        """Initialize a new SRTM instance.
-
-        Args:
-            username: NASA Earthdata account username. If not set, it is read from the
-                NASA_EARTHDATA_USERNAME environment variable.
-            password: NASA Earthdata account password. If not set, it is read from the
-                NASA_EARTHDATA_PASSWORD environment variable.
-            band_name: what to call the band.
-            timeout: timeout for requests.
-        """
-        self.band_name = band_name
-        self.timeout = timeout
-
-        if username is None:
-            username = os.environ["NASA_EARTHDATA_USERNAME"]
-        self.username = username
-
-        if password is None:
-            password = os.environ["NASA_EARTHDATA_PASSWORD"]
-        self.password = password
-
-        self.session = requests.session()
-
-    @staticmethod
-    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "SRTM":
-        """Creates a new SRTM instance from a configuration dictionary."""
-        if config.data_source is None:
-            raise ValueError("config.data_source is required")
-        d = config.data_source.config_dict
-
-        # Get the band name chosen by the user.
-        # There should be a single band set with a single band.
-        if len(config.band_sets) != 1:
-            raise ValueError("expected a single band set")
-        if len(config.band_sets[0].bands) != 1:
-            raise ValueError("expected band set to have a single band")
-        kwargs: dict[str, Any] = {
-            "band_name": config.band_sets[0].bands[0],
-        }
-
-        if "timeout_seconds" in d:
-            kwargs["timeout"] = timedelta(seconds=d["timeout_seconds"])
-
-        simple_optionals = ["username", "password"]
-        for k in simple_optionals:
-            if k in d:
-                kwargs[k] = d[k]
-
-        return SRTM(**kwargs)
-
-    def get_item_by_name(self, name: str) -> Item:
-        """Gets an item by name.
-
-        Args:
-            name: the name of the item to get. For SRTM, the item name is the filename
-                of the zip file containing the hgt file.
-
-        Returns:
-            the Item object
-        """
-        if not name.endswith(self.FILENAME_SUFFIX):
-            raise ValueError(
-                f"expected item name to end with {self.FILENAME_SUFFIX}, but got {name}"
-            )
-        # Parse the first seven characters, e.g. S28W055.
-        # We do this to reconstruct the geometry of the item.
-        lat_sign = name[0]
-        lat_degrees = int(name[1:3])
-        lon_sign = name[4]
-        lon_degrees = int(name[5:8])
-
-        if lat_sign == "N":
-            lat_min = lat_degrees
-        elif lat_sign == "S":
-            lat_min = -lat_degrees
-        else:
-            raise ValueError(f"invalid item name {name}")
-
-        if lon_sign == "E":
-            lon_min = lon_degrees
-        elif lon_sign == "W":
-            lon_min = -lon_degrees
-        else:
-            raise ValueError(f"invalid item name {name}")
-
-        geometry = STGeometry(
-            WGS84_PROJECTION,
-            shapely.box(lon_min, lat_min, lon_min + 1, lat_min + 1),
-            None,
-        )
-        return Item(name, geometry)
-
-    def _lon_lat_to_item(self, lon_min: int, lat_min: int) -> Item:
-        """Get an item based on the 1x1 longitude/latitude grid.
-
-        Args:
-            lon_min: the starting longitude integer of the grid cell.
-            lat_min: the starting latitude integer of the grid cell.
-
-        Returns:
-            the Item object.
-        """
-        # Construct the filename for this grid cell.
-        # The item name is just the filename.
-        if lon_min < 0:
-            lon_part = f"W{-lon_min:03d}"
-        else:
-            lon_part = f"E{lon_min:03d}"
-        if lat_min < 0:
-            lat_part = f"S{-lat_min:02d}"
-        else:
-            lat_part = f"N{lat_min:02d}"
-        fname = lat_part + lon_part + self.FILENAME_SUFFIX
-
-        # We also need the geometry for the item.
-        geometry = STGeometry(
-            WGS84_PROJECTION,
-            shapely.box(lon_min, lat_min, lon_min + 1, lat_min + 1),
-            None,
-        )
-
-        return Item(fname, geometry)
-
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
     ) -> list[list[list[Item]]]:
@@ -215,6 +85,94 @@ class SRTM(DataSource):
             groups.append([items])
 
         return groups
+
+    def __init__(
+        self,
+        username: str | None = None,
+        password: str | None = None,
+        band_name: str = "srtm",
+        timeout: timedelta = timedelta(seconds=10),
+    ):
+        """Initialize a new SRTM instance.
+
+        Args:
+            username: NASA Earthdata account username. If not set, it is read from the
+                NASA_EARTHDATA_USERNAME environment variable.
+            password: NASA Earthdata account password. If not set, it is read from the
+                NASA_EARTHDATA_PASSWORD environment variable.
+            band_name: what to call the band.
+            timeout: timeout for requests.
+        """
+        self.band_name = band_name
+        self.timeout = timeout
+
+        if username is None:
+            username = os.environ["NASA_EARTHDATA_USERNAME"]
+        self.username = username
+
+        if password is None:
+            password = os.environ["NASA_EARTHDATA_PASSWORD"]
+        self.password = password
+
+        self.session = requests.session()
+
+    def _lon_lat_to_item(self, lon_min: int, lat_min: int) -> Item:
+        """Get an item based on the 1x1 longitude/latitude grid.
+
+        Args:
+            lon_min: the starting longitude integer of the grid cell.
+            lat_min: the starting latitude integer of the grid cell.
+
+        Returns:
+            the Item object.
+        """
+        # Construct the filename for this grid cell.
+        # The item name is just the filename.
+        if lon_min < 0:
+            lon_part = f"W{-lon_min:03d}"
+        else:
+            lon_part = f"E{lon_min:03d}"
+        if lat_min < 0:
+            lat_part = f"S{-lat_min:02d}"
+        else:
+            lat_part = f"N{lat_min:02d}"
+        fname = lat_part + lon_part + self.FILENAME_SUFFIX
+
+        # We also need the geometry for the item.
+        geometry = STGeometry(
+            WGS84_PROJECTION,
+            shapely.box(lon_min, lat_min, lon_min + 1, lat_min + 1),
+            None,
+        )
+
+        return Item(fname, geometry)
+
+    @staticmethod
+    def from_config(config: RasterLayerConfig, ds_path: UPath) -> "SRTM":
+        """Creates a new SRTM instance from a configuration dictionary."""
+        if config.data_source is None:
+            raise ValueError("config.data_source is required")
+        d = config.data_source.config_dict
+
+        # Get the band name chosen by the user.
+        # There should be a single band set with a single band.
+        if len(config.band_sets) != 1:
+            raise ValueError("expected a single band set")
+        if len(config.band_sets[0].bands) != 1:
+            raise ValueError("expected band set to have a single band")
+        kwargs: dict[str, Any] = {
+            "band_name": config.band_sets[0].bands[0],
+        }
+
+        if "timeout_seconds" in d:
+            kwargs["timeout"] = timedelta(seconds=d["timeout_seconds"])
+
+        simple_optionals = ["username", "password"]
+        for k in simple_optionals:
+            if k in d:
+                kwargs[k] = d[k]
+
+        return SRTM(**kwargs)
 
     def deserialize_item(self, serialized_item: Any) -> Item:
         """Deserializes an item from JSON-decoded data."""
@@ -298,3 +256,45 @@ class SRTM(DataSource):
                 tile_store.write_raster_file(
                     item.name, [self.band_name], UPath(local_fname)
                 )
+
+    def get_item_by_name(self, name: str) -> Item:
+        """Gets an item by name.
+
+        Args:
+            name: the name of the item to get. For SRTM, the item name is the filename
+                of the zip file containing the hgt file.
+
+        Returns:
+            the Item object
+        """
+        if not name.endswith(self.FILENAME_SUFFIX):
+            raise ValueError(
+                f"expected item name to end with {self.FILENAME_SUFFIX}, but got {name}"
+            )
+        # Parse the first seven characters, e.g. S28W055.
+        # We do this to reconstruct the geometry of the item.
+        lat_sign = name[0]
+        lat_degrees = int(name[1:3])
+        lon_sign = name[4]
+        lon_degrees = int(name[5:8])
+
+        if lat_sign == "N":
+            lat_min = lat_degrees
+        elif lat_sign == "S":
+            lat_min = -lat_degrees
+        else:
+            raise ValueError(f"invalid item name {name}")
+
+        if lon_sign == "E":
+            lon_min = lon_degrees
+        elif lon_sign == "W":
+            lon_min = -lon_degrees
+        else:
+            raise ValueError(f"invalid item name {name}")
+
+        geometry = STGeometry(
+            WGS84_PROJECTION,
+            shapely.box(lon_min, lat_min, lon_min + 1, lat_min + 1),
+            None,
+        )
+        return Item(name, geometry)
