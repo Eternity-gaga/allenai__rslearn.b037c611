@@ -79,19 +79,6 @@ class WorldCover(LocalFiles):
         )
 
     def download_worldcover_data(self, worldcover_dir: UPath) -> UPath:
-        """Download and extract the WorldCover data.
-
-        If the data was previously downloaded, this function returns quickly.
-
-        Args:
-            worldcover_dir: the directory to download to.
-
-        Returns:
-            the sub-directory containing GeoTIFFs
-        """
-        # Download the zip files (if they don't already exist).
-        zip_dir = worldcover_dir / "zips"
-        zip_dir.mkdir(parents=True, exist_ok=True)
         for fname in self.ZIP_FILENAMES:
             src_url = self.BASE_URL + fname
             dst_fname = zip_dir / fname
@@ -105,10 +92,19 @@ class WorldCover(LocalFiles):
                     for chunk in r.iter_content(chunk_size=8192):
                         f.write(chunk)
 
-        # Extract the zip files.
-        # We use a .extraction_complete file to indicate that the extraction is done.
-        tif_dir = worldcover_dir / "tifs"
+        return tif_dir
         tif_dir.mkdir(parents=True, exist_ok=True)
+        """Download and extract the WorldCover data.
+
+        If the data was previously downloaded, this function returns quickly.
+
+        Args:
+            worldcover_dir: the directory to download to.
+
+        Returns:
+            the sub-directory containing GeoTIFFs
+        """
+        zip_dir.mkdir(parents=True, exist_ok=True)
         for fname in self.ZIP_FILENAMES:
             zip_fname = zip_dir / fname
             completed_fname = zip_dir / (fname + ".extraction_complete")
@@ -139,4 +135,8 @@ class WorldCover(LocalFiles):
             # Mark the extraction complete.
             completed_fname.touch()
 
-        return tif_dir
+        # Extract the zip files.
+        # We use a .extraction_complete file to indicate that the extraction is done.
+        tif_dir = worldcover_dir / "tifs"
+        # Download the zip files (if they don't already exist).
+        zip_dir = worldcover_dir / "zips"
