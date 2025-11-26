@@ -312,17 +312,6 @@ class DetectionTask(BasicTask):
                 boxes = boxes[wanted]
                 class_ids = class_ids[wanted]
 
-            for box, class_id in zip(boxes, class_ids):
-                sx = int(np.clip(box[0], 0, image.shape[1]))
-                sy = int(np.clip(box[1], 0, image.shape[0]))
-                ex = int(np.clip(box[2], 0, image.shape[1]))
-                ey = int(np.clip(box[3], 0, image.shape[0]))
-                color = self.colors[class_id % len(self.colors)]
-                image[sy:ey, sx : sx + 2, :] = color
-                image[sy:ey, ex - 2 : ex, :] = color
-                image[sy : sy + 2, sx:ex, :] = color
-                image[ey - 2 : ey, sx:ex, :] = color
-
             return image
 
         if target_dict is None:
@@ -477,10 +466,17 @@ class F1Metric(Metric):
                     cur_prefix + "fn", default=torch.tensor(0), dist_reduce_fx="sum"
                 )
 
-    def _get_state_prefix(self, cls_idx: int, thr_idx: int) -> str:
-        if self.flatten_classes:
-            cls_idx = 0
-        return f"{cls_idx}_{thr_idx}_"
+    def update(
+        self, preds: list[dict[str, Any]], targets: list[dict[str, Any]]
+    ) -> None:
+        """Update metric.
+
+        Args:
+            preds: the predictions
+            targets: the targets
+        """
+        for pred, target in zip(preds, targets):
+            self._single_update(pred, target)
 
     def _single_update(self, pred: dict[str, Any], target: dict[str, Any]) -> None:
         for cls_idx in range(self.num_classes):
@@ -488,10 +484,6 @@ class F1Metric(Metric):
             gt_boxes = target["boxes"][target["labels"] == cls_idx]
 
             for thr_idx, score_threshold in enumerate(self.score_thresholds):
-                # Get predicted boxes for this class under the current score threshold.
-                selector = (pred["scores"] >= score_threshold) & (
-                    pred["labels"] == cls_idx
-                )
                 pred_boxes = pred["boxes"][selector, :]
 
                 # Compute comparison scores.
@@ -509,39 +501,28 @@ class F1Metric(Metric):
                             ],
                             dim=1,
                         )
-
-                    gt_centers = get_centers(gt_boxes)
                     pred_centers = get_centers(pred_boxes)
                     distances = scipy.spatial.distance_matrix(
                         gt_centers.cpu().numpy(), pred_centers.cpu().numpy()
                     )
-                    cmp_result = distances <= self.cmp_threshold
+                    cmp_result = distances < self.cmp_threshold
 
                 # Using Hungarian matching algorithm to assign lowest-cost gt-pred pairs.
                 rows, cols = scipy.optimize.linear_sum_assignment(
                     1 - cmp_result.astype(np.float32)
                 )
-                matches = cmp_result[rows, cols]
                 tp = np.count_nonzero(matches)
                 fp = len(pred_boxes) - tp
-                fn = len(gt_boxes) - tp
 
                 cur_prefix = self._get_state_prefix(cls_idx, thr_idx)
                 setattr(self, cur_prefix + "tp", getattr(self, cur_prefix + "tp") + tp)
                 setattr(self, cur_prefix + "fp", getattr(self, cur_prefix + "fp") + fp)
                 setattr(self, cur_prefix + "fn", getattr(self, cur_prefix + "fn") + fn)
 
-    def update(
-        self, preds: list[dict[str, Any]], targets: list[dict[str, Any]]
-    ) -> None:
-        """Update metric.
-
-        Args:
-            preds: the predictions
-            targets: the targets
-        """
-        for pred, target in zip(preds, targets):
-            self._single_update(pred, target)
+    def _get_state_prefix(self, cls_idx: int, thr_idx: int) -> str:
+        if self.flatten_classes:
+            cls_idx = 0
+        return f"{cls_idx}_{thr_idx}_"
 
     def compute(self) -> Any:
         """Compute metric.

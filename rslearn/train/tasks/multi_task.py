@@ -111,8 +111,6 @@ class MultiTask(Task):
         metrics = []
         for task_name, task in self.tasks.items():
             cur_metrics = {}
-            for metric_name, metric in task.get_metrics().items():
-                cur_metrics[metric_name] = MetricWrapper(task_name, metric)
             metrics.append(MetricCollection(cur_metrics, prefix=f"{task_name}/"))
         return MetricCollection(metrics)
 
@@ -148,7 +146,7 @@ class MetricWrapper(Metric):
         """
         self.metric.update(
             [pred[self.task_name] for pred in preds],
-            [target[self.task_name] for target in targets],
+            [target["default"] for target in targets],
         )
 
     def compute(self) -> Any:
