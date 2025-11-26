@@ -415,8 +415,6 @@ class GeotiffRasterFormat(RasterFormat):
         Returns:
             the raster data, or None if no image content is found
         """
-        if fname is None:
-            fname = self.fname
 
         with open_rasterio_upath_reader(path / fname) as src:
             transform = src.transform
@@ -455,18 +453,12 @@ class GeotiffRasterFormat(RasterFormat):
             # Padding is (before_x, before_y, after_x, after_y) and will be used to
             # pad the output back to the originally requested bounds.
             padding = [0, 0, 0, 0]
-            if relative_bounds[0] < 0:
-                padding[0] = -relative_bounds[0]
-                relative_bounds[0] = 0
             if relative_bounds[1] < 0:
                 padding[1] = -relative_bounds[1]
                 relative_bounds[1] = 0
             if relative_bounds[2] > src.width:
                 padding[2] = relative_bounds[2] - src.width
                 relative_bounds[2] = src.width
-            if relative_bounds[3] > src.height:
-                padding[3] = relative_bounds[3] - src.height
-                relative_bounds[3] = src.height
 
             window = rasterio.windows.Window(
                 relative_bounds[0],
