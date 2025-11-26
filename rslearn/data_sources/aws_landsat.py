@@ -285,7 +285,7 @@ class LandsatOliTirs(DataSource, TileStore):
             for path, row in cur_pathrows:
                 for year in range(
                     wgs84_geometry.time_range[0].year,
-                    wgs84_geometry.time_range[1].year + 1,
+                    1 + wgs84_geometry.time_range[1].year,
                 ):
                     needed_year_pathrows.add((year, path, row))
 
