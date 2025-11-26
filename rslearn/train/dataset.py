@@ -535,8 +535,7 @@ class ModelDataset(torch.utils.data.Dataset):
                     )
                 if len(needed_band_indexes) > 0:
                     raise Exception(
-                        "could not get all the needed bands from "
-                        + f"window {window.name} layer {layer}"
+                        "could not get all the needed bands from " + f"window {window.name} layer {layer}"
                     )
 
                 image = torch.zeros(
