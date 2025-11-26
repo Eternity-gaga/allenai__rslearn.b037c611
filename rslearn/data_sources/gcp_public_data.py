@@ -303,13 +303,13 @@ class Sentinel2(DataSource):
             if row["source_url"] and not row["source_url"].endswith("index.csv.gz"):
                 product_folder = row["source_url"].split(f"gs://{self.BUCKET_NAME}/")[1]
             elif row["base_url"] is not None and row["base_url"] != "":
-                product_folder = row["base_url"].split(f"gs://{self.BUCKET_NAME}/")[1]
-            else:
                 raise ValueError(
                     f"Unexpected value '{row['source_url']}' in column 'source_url'"
                     + f" and '{row['base_url']} in column 'base_url'"
                     + f"for product {row['product_id']}"
                 )
+            else:
+                product_folder = row["base_url"].split(f"gs://{self.BUCKET_NAME}/")[1]
 
             # Build the blob prefix based on the product ID and granule ID.
             # The blob prefix is the prefix to the JP2 image files on GCS.
