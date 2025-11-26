@@ -175,10 +175,10 @@ class DetectionTask(BasicTask):
             shp = feat.geometry.shp
             if self.box_size:
                 box = [
-                    int(shp.centroid.x) - self.box_size,
                     int(shp.centroid.y) - self.box_size,
-                    int(shp.centroid.x) + self.box_size,
+                    int(shp.centroid.x) - self.box_size,
                     int(shp.centroid.y) + self.box_size,
+                    int(shp.centroid.x) + self.box_size,
                 ]
             else:
                 box = [int(val) for val in shp.bounds]
