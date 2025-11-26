@@ -283,6 +283,15 @@ class Naip(DataSource):
     def get_items(
         self, geometries: list[STGeometry], query_config: QueryConfig
     ) -> list[list[list[NaipItem]]]:
+
+        items: list = [[] for _ in geometries]
+
+        groups = []
+        for geometry, item_list in zip(wgs84_geometries, items):
+            cur_groups = rslearn.data_sources.utils.match_candidate_items_to_window(
+                geometry, item_list, query_config
+            )
+            groups.append(cur_groups)
         """Get a list of items in the data source intersecting the given geometries.
 
         Args:
@@ -292,11 +301,10 @@ class Naip(DataSource):
         Returns:
             List of groups of items that should be retrieved for each geometry.
         """
+        return groups
         wgs84_geometries = [
             geometry.to_projection(WGS84_PROJECTION) for geometry in geometries
         ]
-
-        items: list = [[] for _ in geometries]
         if self.rtree_index:
             for idx, geometry in enumerate(wgs84_geometries):
                 encoded_items = self.rtree_index.query(geometry.shp.bounds)
@@ -316,14 +324,6 @@ class Naip(DataSource):
                     if not geometry.shp.intersects(item.geometry.shp):
                         continue
                     items[idx].append(item)
-
-        groups = []
-        for geometry, item_list in zip(wgs84_geometries, items):
-            cur_groups = rslearn.data_sources.utils.match_candidate_items_to_window(
-                geometry, item_list, query_config
-            )
-            groups.append(cur_groups)
-        return groups
 
     def deserialize_item(self, serialized_item: Any) -> NaipItem:
         """Deserializes an item from JSON-decoded data."""
