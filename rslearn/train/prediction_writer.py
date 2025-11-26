@@ -44,14 +44,9 @@ class RslearnWriter(BasePredictionWriter):
     for each window being processed.
     """
 
-    def __init__(
-        self,
-        path: str,
-        output_layer: str,
-        path_options: dict[str, Any] = {},
-        selector: list[str] = [],
-        merger: PatchPredictionMerger | None = None,
-    ):
+    def __init__(self, path: str, output_layer: str, path_options: dict[str,
+        Any]={}, selector: list[str]=[], merger: (PatchPredictionMerger | None)
+        =None):
         """Create a new RslearnWriter.
 
         Args:
@@ -62,32 +57,20 @@ class RslearnWriter(BasePredictionWriter):
                 e.g ["key1", "key2"] gets output["key1"]["key2"]
             merger: merger to use to merge outputs from overlapped patches.
         """
-        super().__init__(write_interval="batch")
+        """TODO: Implement this function"""
+        self.dataset = Dataset(UPath(path, **path_options))
         self.output_layer = output_layer
-        self.selector = selector
-        self.path = UPath(path, **path_options)
-        self.dataset = Dataset(self.path)
-        self.layer_config = self.dataset.layers[self.output_layer]
-        # TODO: This is a bit of a hack to get the type checker to be happy.
-        self.format: Any
+        self.layer_config = self.dataset.get_layer_config(output_layer)
+    
         if self.layer_config.layer_type == LayerType.RASTER:
             assert isinstance(self.layer_config, RasterLayerConfig)
-            band_cfg = self.layer_config.band_sets[0]
-            self.format = load_raster_format(
-                RasterFormatConfig(band_cfg.format["name"], band_cfg.format)
-            )
+            self.format = load_raster_format(RasterFormatConfig())
         elif self.layer_config.layer_type == LayerType.VECTOR:
-            assert isinstance(self.layer_config, VectorLayerConfig)
-            self.format = load_vector_format(self.layer_config.format)
-        else:
-            raise ValueError(f"invalid layer type {self.layer_config.layer_type}")
-
+            self.format = load_vector_format()
+    
+        self.pending_outputs = {}
+        self.selector = selector
         self.merger = merger
-
-        # Map from window name to pending data to write.
-        # This is used when windows are split up into patches, so the data from all the
-        # patches of each window need to be reconstituted.
-        self.pending_outputs: dict[str, Any] = {}
 
     def write_on_batch_end(
         self,
