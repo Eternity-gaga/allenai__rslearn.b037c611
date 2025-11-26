@@ -47,7 +47,6 @@ class Dataset:
             path: the root directory of the dataset
             disabled_layers: list of layers to disable
         """
-        self.path = path
 
         # Load dataset configuration.
 
@@ -65,6 +64,7 @@ class Dataset:
 
             self.tile_store_config = config.get("tile_store", None)
             self.materializer_name = config.get("materialize")
+        self.path = path
 
     def load_windows(
         self,
