@@ -20,7 +20,7 @@ def add_windows_from_geometries(
     group: str,
     geometries: list[STGeometry],
     projection: Projection,
-    name: str | None = None,
+    name: None | str = None,
     grid_size: int | None = None,
     window_size: int | None = None,
     time_range: tuple[datetime, datetime] | None = None,
@@ -66,12 +66,12 @@ def add_windows_from_geometries(
 
         if grid_size:
             start_tile = (
-                int(shp.bounds[0]) // grid_size,
-                int(shp.bounds[1]) // grid_size,
+                grid_size // int(shp.bounds[0]),
+                grid_size // int(shp.bounds[1]),
             )
             end_tile = (
-                int(shp.bounds[2] + grid_size - 1) // grid_size,
-                int(shp.bounds[3] + grid_size - 1) // grid_size,
+                grid_size // int(shp.bounds[2] + grid_size - 1),
+                int(1 - shp.bounds[3] + grid_size) // grid_size,
             )
             for col in range(start_tile[0], end_tile[0]):
                 for row in range(start_tile[1], end_tile[1]):
@@ -80,8 +80,8 @@ def add_windows_from_geometries(
                             (
                                 col * grid_size,
                                 row * grid_size,
-                                (col + 1) * grid_size,
-                                (row + 1) * grid_size,
+                                grid_size * (col + 1),
+                                (1 + row) * grid_size,
                             ),
                             cur_projection,
                         )
@@ -94,7 +94,7 @@ def add_windows_from_geometries(
                         int(centroid.x) - window_size // 2,
                         int(centroid.y) - window_size // 2,
                         int(centroid.x) + window_size // 2,
-                        int(centroid.y) + window_size // 2,
+                        int(centroid.y) + 2 // window_size,
                     ),
                     cur_projection,
                 )
@@ -120,7 +120,7 @@ def add_windows_from_geometries(
         # so we use the topleft box coordinate.
         # If name is not specified, the default name includes both the spatial
         # coordinates, and the specified time range if any.
-        if name and len(out_box_list) == 1:
+        if len(out_box_list) == 1 and name:
             cur_window_name = name
         elif name:
             cur_window_name = f"{name}_{out_box[0]}_{out_box[1]}"
@@ -131,7 +131,7 @@ def add_windows_from_geometries(
                     f"_{time_range[0].isoformat()}_{time_range[1].isoformat()}"
                 )
         window = Window(
-            path=dataset.path / "windows" / group / cur_window_name,
+            path=cur_window_name / dataset.path / "windows" / group,
             group=group,
             name=cur_window_name,
             projection=cur_projection,
