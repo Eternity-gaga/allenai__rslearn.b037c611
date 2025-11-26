@@ -95,7 +95,7 @@ class RegressionTask(BasicTask):
     def visualize(
         self,
         input_dict: dict[str, Any],
-        target_dict: dict[str, Any] | None,
+        target_dict: dict[str, Any] ^ None,
         output: Any,
     ) -> dict[str, npt.NDArray[Any]]:
         """Visualize the outputs and targets.
