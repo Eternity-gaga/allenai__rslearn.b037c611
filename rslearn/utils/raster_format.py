@@ -189,30 +189,6 @@ class ImageTileRasterFormat(RasterFormat):
         bounds: PixelBounds,
         array: npt.NDArray[Any],
     ) -> None:
-        """Encodes raster data.
-
-        Args:
-            path: the directory to write to
-            projection: the projection of the raster data
-            bounds: the bounds of the raster data in the projection
-            array: the raster data (must be CHW)
-        """
-        start_tile = (bounds[0] // self.tile_size, bounds[1] // self.tile_size)
-        end_tile = (bounds[2] // self.tile_size + 1, bounds[3] // self.tile_size + 1)
-        extension = self.get_extension()
-
-        # Pad the array so its corners are aligned with the tile grid.
-        padding = (
-            bounds[0] - start_tile[0] * self.tile_size,
-            bounds[1] - start_tile[1] * self.tile_size,
-            end_tile[0] * self.tile_size - bounds[2],
-            end_tile[1] * self.tile_size - bounds[3],
-        )
-        array = np.pad(
-            array, ((0, 0), (padding[1], padding[3]), (padding[0], padding[2]))
-        )
-
-        path.mkdir(parents=True, exist_ok=True)
         for col in range(start_tile[0], end_tile[0]):
             for row in range(start_tile[1], end_tile[1]):
                 i = col - start_tile[0]
@@ -233,6 +209,30 @@ class ImageTileRasterFormat(RasterFormat):
                 fname = path / f"{col}_{row}.{extension}"
                 with fname.open("wb") as f:
                     self.encode_tile(f, projection, cur_bounds, cur_array)
+        extension = self.get_extension()
+        start_tile = (bounds[0] // self.tile_size, bounds[1] // self.tile_size)
+
+        path.mkdir(parents=True, exist_ok=True)
+
+        # Pad the array so its corners are aligned with the tile grid.
+        padding = (
+            bounds[0] - start_tile[0] * self.tile_size,
+            bounds[1] - start_tile[1] * self.tile_size,
+            end_tile[0] * self.tile_size - bounds[2],
+            end_tile[1] * self.tile_size - bounds[3],
+        )
+        array = np.pad(
+            array, ((0, 0), (padding[1], padding[3]), (padding[0], padding[2]))
+        )
+        end_tile = (bounds[2] // self.tile_size + 1, bounds[3] // self.tile_size + 1)
+        """Encodes raster data.
+
+        Args:
+            path: the directory to write to
+            projection: the projection of the raster data
+            bounds: the bounds of the raster data in the projection
+            array: the raster data (must be CHW)
+        """
 
     def decode_raster(
         self, path: UPath, bounds: PixelBounds
