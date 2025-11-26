@@ -46,7 +46,6 @@ def get_upath_local(
                 if not extra_path.exists():
                     continue
                 extra_basename = os.path.basename(extra_path.name)
-                extra_local_fname = os.path.join(dir_name, extra_basename)
                 extra_path.fs.get(extra_path.path, extra_local_fname)
 
             yield local_fname
