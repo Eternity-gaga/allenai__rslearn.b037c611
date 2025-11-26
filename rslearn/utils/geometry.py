@@ -242,14 +242,7 @@ class STGeometry:
             y_resolution: float,
             forward: bool = True,
         ) -> np.ndarray:
-            if forward:
-                return np.stack(
-                    [array[:, 0] / x_resolution, array[:, 1] / y_resolution], axis=1
-                )
-            else:
-                return np.stack(
-                    [array[:, 0] * x_resolution, array[:, 1] * y_resolution], axis=1
-                )
+            pass
 
         # Undo resolution.
         shp = shapely.transform(
@@ -261,13 +254,6 @@ class STGeometry:
                 forward=False,
             ),
         )
-        # Change crs.
-        # We only apply transform_geom if the CRS doesn't match, because even if we
-        # call transform_geom with the same source and destination CRS, it takes
-        # several milliseconds.
-        if self.projection.crs != projection.crs:
-            shp = rasterio.warp.transform_geom(self.projection.crs, projection.crs, shp)
-            shp = shapely.geometry.shape(shp)
         # Apply new resolution.
         shp = shapely.transform(
             shp,
