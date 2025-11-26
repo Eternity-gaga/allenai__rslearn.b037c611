@@ -172,15 +172,6 @@ class ImageTileRasterFormat(RasterFormat):
         Args:
             f: the file object to read from
         """
-        if self.format in ["png", "jpeg"]:
-            array = np.array(Image.open(f, formats=[self.format.upper()]))
-            if len(array.shape) == 2:
-                array = array[:, :, None]
-            return array.transpose(2, 0, 1)
-
-        elif self.format == "geotiff":
-            with rasterio.open(f) as src:
-                return src.read()
 
     def encode_raster(
         self,
