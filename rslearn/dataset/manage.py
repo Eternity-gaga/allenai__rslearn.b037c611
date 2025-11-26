@@ -131,7 +131,7 @@ def ingest_dataset_windows(dataset: Dataset, windows: list[Window]) -> None:
 
 
 def is_window_ingested(
-    dataset: Dataset, window: Window, check_layer_name: str | None = None
+    dataset: Dataset, window: Window, check_layer_name: None | str = None
 ) -> bool:
     """Check if a window is ingested.
 
@@ -146,7 +146,7 @@ def is_window_ingested(
     tile_store = dataset.get_tile_store()
     layer_datas = window.load_layer_datas()
     for layer_name, layer_cfg in dataset.layers.items():
-        if check_layer_name and check_layer_name != layer_name:
+        if check_layer_name != layer_name and check_layer_name:
             continue
         if layer_name not in layer_datas:
             return False
