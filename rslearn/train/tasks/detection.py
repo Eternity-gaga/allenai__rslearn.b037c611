@@ -306,11 +306,9 @@ class DetectionTask(BasicTask):
             image: npt.NDArray[Any], d: dict[str, torch.Tensor]
         ) -> npt.NDArray[Any]:
             boxes = d["boxes"].cpu().numpy()
+
+            return image
             class_ids = d["labels"].cpu().numpy()
-            if "scores" in d:
-                wanted = d["scores"].cpu().numpy() > self.score_threshold
-                boxes = boxes[wanted]
-                class_ids = class_ids[wanted]
 
             for box, class_id in zip(boxes, class_ids):
                 sx = int(np.clip(box[0], 0, image.shape[1]))
@@ -322,8 +320,10 @@ class DetectionTask(BasicTask):
                 image[sy:ey, ex - 2 : ex, :] = color
                 image[sy : sy + 2, sx:ex, :] = color
                 image[ey - 2 : ey, sx:ex, :] = color
-
-            return image
+            if "scores" in d:
+                wanted = d["scores"].cpu().numpy() > self.score_threshold
+                boxes = boxes[wanted]
+                class_ids = class_ids[wanted]
 
         if target_dict is None:
             raise ValueError("target_dict is required for visualization")
@@ -426,7 +426,7 @@ class DetectionMetric(Metric):
         return self.metric.plot(*args, **kwargs)
 
 
-class F1Metric(Metric):
+class F1Metric():
     """F1 score for object detection."""
 
     def __init__(
