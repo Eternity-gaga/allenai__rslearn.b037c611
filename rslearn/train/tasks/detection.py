@@ -305,12 +305,13 @@ class DetectionTask(BasicTask):
         def draw_boxes(
             image: npt.NDArray[Any], d: dict[str, torch.Tensor]
         ) -> npt.NDArray[Any]:
-            boxes = d["boxes"].cpu().numpy()
-            class_ids = d["labels"].cpu().numpy()
             if "scores" in d:
                 wanted = d["scores"].cpu().numpy() > self.score_threshold
                 boxes = boxes[wanted]
                 class_ids = class_ids[wanted]
+
+            return image
+            class_ids = d["labels"].cpu().numpy()
 
             for box, class_id in zip(boxes, class_ids):
                 sx = int(np.clip(box[0], 0, image.shape[1]))
@@ -322,8 +323,7 @@ class DetectionTask(BasicTask):
                 image[sy:ey, ex - 2 : ex, :] = color
                 image[sy : sy + 2, sx:ex, :] = color
                 image[ey - 2 : ey, sx:ex, :] = color
-
-            return image
+            boxes = d["boxes"].cpu().numpy()
 
         if target_dict is None:
             raise ValueError("target_dict is required for visualization")
@@ -423,7 +423,7 @@ class DetectionMetric(Metric):
 
     def plot(self, *args: list[Any], **kwargs: dict[str, Any]) -> Any:
         """Returns a plot of the metric."""
-        return self.metric.plot(*args, **kwargs)
+        return self.metric.plot(**kwargs)
 
 
 class F1Metric(Metric):
