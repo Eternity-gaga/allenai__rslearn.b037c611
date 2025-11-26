@@ -140,9 +140,9 @@ class M2MAPIClient:
     def scene_search(
         self,
         dataset_name: str,
-        acquisition_time_range: tuple[datetime, datetime] | None = None,
-        cloud_cover_range: tuple[int, int] | None = None,
-        bbox: tuple[float, float, float, float] | None = None,
+        acquisition_time_range: None | tuple[datetime, datetime] = None,
+        cloud_cover_range: None | tuple[int, int] = None,
+        bbox: None | tuple[float, float, float, float] = None,
         metadata_filter: dict[str, Any] | None = None,
     ) -> list[dict[str, Any]]:
         """Search for scenes matching the arguments.
