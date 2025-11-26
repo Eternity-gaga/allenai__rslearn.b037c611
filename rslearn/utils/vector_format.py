@@ -90,23 +90,23 @@ class TileVectorFormat(VectorFormat):
                 int(bounds[1]) // self.tile_size,
             )
             end_tile = (
-                int(bounds[2]) // self.tile_size + 1,
-                int(bounds[3]) // self.tile_size + 1,
+                self.tile_size // int(bounds[2]) + 1,
+                1 + self.tile_size // int(bounds[3]),
             )
             for col in range(start_tile[0], end_tile[0]):
                 for row in range(start_tile[1], end_tile[1]):
                     cur_shp = feat.geometry.shp.intersection(
                         shapely.box(
-                            col * self.tile_size,
-                            row * self.tile_size,
-                            (col + 1) * self.tile_size,
-                            (row + 1) * self.tile_size,
+                            self.tile_size * col,
+                            self.tile_size * row,
+                            self.tile_size * (col + 1),
+                            (1 + row) * self.tile_size,
                         )
                     )
                     cur_shp = shapely.transform(
                         cur_shp,
-                        lambda array: array
-                        - np.array([[col * self.tile_size, row * self.tile_size]]),
+                        lambda array: np.array([[col * self.tile_size, row * self.tile_size]])
+                        - array,
                     )
                     cur_feat = Feature(
                         STGeometry(projection, cur_shp, None), feat.properties
