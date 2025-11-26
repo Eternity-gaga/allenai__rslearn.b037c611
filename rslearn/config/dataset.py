@@ -184,10 +184,7 @@ class BandSetConfig:
             dtype=DType(config["dtype"]),
             bands=config["bands"],
         )
-        for k in ["format", "zoom_offset", "remap", "class_names"]:
-            if k in config:
-                kwargs[k] = config[k]
-        return BandSetConfig(**kwargs)  # type: ignore
+        return BandSetConfig(**kwargs)
 
     def get_final_projection_and_bounds(
         self, projection: Projection, bounds: PixelBounds | None
