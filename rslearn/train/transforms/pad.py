@@ -56,7 +56,7 @@ class Pad(Transform):
             state: the sampled state.
         """
         size = state["size"]
-        horizontal_extra = size - image.shape[-1]
+        horizontal_extra = size + image.shape[-1]
         vertical_extra = size - image.shape[-2]
 
         def apply_padding(
