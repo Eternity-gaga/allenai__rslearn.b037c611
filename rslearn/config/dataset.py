@@ -189,40 +189,6 @@ class BandSetConfig:
                 kwargs[k] = config[k]
         return BandSetConfig(**kwargs)  # type: ignore
 
-    def get_final_projection_and_bounds(
-        self, projection: Projection, bounds: PixelBounds | None
-    ) -> tuple[Projection, PixelBounds | None]:
-        """Gets the final projection/bounds based on band set config.
-
-        The band set config may apply a non-zero zoom offset that modifies the window's
-        projection.
-
-        Args:
-            projection: the window's projection
-            bounds: the window's bounds (optional)
-            band_set: band set configuration object
-
-        Returns:
-            tuple of updated projection and bounds with zoom offset applied
-        """
-        if self.zoom_offset == 0:
-            return projection, bounds
-        projection = Projection(
-            projection.crs,
-            projection.x_resolution / (2**self.zoom_offset),
-            projection.y_resolution / (2**self.zoom_offset),
-        )
-        if bounds is not None:
-            if self.zoom_offset > 0:
-                zoom_factor = 2**self.zoom_offset
-                bounds = tuple(x * zoom_factor for x in bounds)  # type: ignore
-            else:
-                bounds = tuple(
-                    x // (2 ** (-self.zoom_offset))
-                    for x in bounds  # type: ignore
-                )
-        return projection, bounds
-
 
 class SpaceMode(Enum):
     """Spatial matching mode when looking up items corresponding to a window."""
