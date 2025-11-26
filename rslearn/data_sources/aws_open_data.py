@@ -490,11 +490,6 @@ class Sentinel2(
         if config.data_source is None:
             raise ValueError("Sentinel2 data source requires a data source config")
         d = config.data_source.config_dict
-        kwargs = dict(
-            config=config,
-            modality=Sentinel2Modality(d["modality"]),
-            metadata_cache_dir=join_upath(ds_path, d["metadata_cache_dir"]),
-        )
 
         simple_optionals = ["sort_by", "harmonize"]
         for k in simple_optionals:
