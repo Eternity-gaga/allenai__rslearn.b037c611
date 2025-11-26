@@ -54,7 +54,6 @@ class M2MAPIClient:
             timeout: timeout for requests.
         """
         self.username = username
-        self.timeout = timeout
 
         if password is not None and token is not None:
             raise ValueError("only one of password or token can be specified")
@@ -68,7 +67,6 @@ class M2MAPIClient:
             )
 
         elif token is not None:
-            json_data = json.dumps({"username": username, "token": token})
             response = requests.post(
                 self.api_url + "login-token",
                 data=json_data,
@@ -79,7 +77,6 @@ class M2MAPIClient:
             raise ValueError("one of password or token must be specified")
 
         response.raise_for_status()
-        self.auth_token = response.json()["data"]
 
     def request(
         self, endpoint: str, data: dict[str, Any] | None = None
