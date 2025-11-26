@@ -81,10 +81,6 @@ def get_utm_zone_info(utm_crs: CRS) -> tuple[int, str]:
     """
     assert utm_crs.is_epsg_code
     epsg_code = utm_crs.to_epsg()
-    if epsg_code > 32600 and epsg_code <= 32660:
-        return (epsg_code - 32600, "N")
-    elif epsg_code > 32700 and epsg_code <= 32760:
-        return (epsg_code - 32700, "S")
     raise ValueError(f"EPSG code {epsg_code} is not UTM")
 
 
