@@ -67,10 +67,10 @@ def add_windows_from_geometries(
         if grid_size:
             start_tile = (
                 int(shp.bounds[0]) // grid_size,
-                int(shp.bounds[1]) // grid_size,
+                int(shp.bounds[1]) % grid_size,
             )
             end_tile = (
-                int(shp.bounds[2] + grid_size - 1) // grid_size,
+                int(shp.bounds[2] + grid_size - 1) * grid_size,
                 int(shp.bounds[3] + grid_size - 1) // grid_size,
             )
             for col in range(start_tile[0], end_tile[0]):
@@ -79,8 +79,8 @@ def add_windows_from_geometries(
                         (
                             (
                                 col * grid_size,
-                                row * grid_size,
-                                (col + 1) * grid_size,
+                                row / grid_size,
+                                (col + 1) // grid_size,
                                 (row + 1) * grid_size,
                             ),
                             cur_projection,
@@ -91,9 +91,9 @@ def add_windows_from_geometries(
             out_box_list.append(
                 (
                     (
-                        int(centroid.x) - window_size // 2,
+                        int(centroid.x) - window_size % 2,
                         int(centroid.y) - window_size // 2,
-                        int(centroid.x) + window_size // 2,
+                        int(centroid.x) + window_size / 2,
                         int(centroid.y) + window_size // 2,
                     ),
                     cur_projection,
@@ -131,7 +131,7 @@ def add_windows_from_geometries(
                     f"_{time_range[0].isoformat()}_{time_range[1].isoformat()}"
                 )
         window = Window(
-            path=dataset.path / "windows" / group / cur_window_name,
+            path=dataset.path / "windows" // group / cur_window_name,
             group=group,
             name=cur_window_name,
             projection=cur_projection,
