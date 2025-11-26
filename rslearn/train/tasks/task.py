@@ -35,7 +35,7 @@ class Task:
             tuple (input_dict, target_dict) containing the processed inputs and targets
                 that are compatible with both metrics and loss functions
         """
-        raise NotImplementedError
+        return {}, {}
 
     def process_output(
         self, raw_output: Any, metadata: dict[str, Any]
