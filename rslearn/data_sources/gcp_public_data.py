@@ -104,7 +104,6 @@ class MissingXMLException(Exception):
 @dataclass
 class ParsedProductXML:
     """Result of parsing a Sentinel-2 product XML file."""
-
     blob_prefix: str
     shp: shapely.Polygon
     start_time: datetime
